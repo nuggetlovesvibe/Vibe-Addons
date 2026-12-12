@@ -223,11 +223,15 @@ public final class BlazeSlayer extends Feature {
          }
          String plain = Skyblock.strip(message.getString());
          Matcher m = STRIKE.matcher(plain);
+         boolean mini = !this.bossFound && !c().minibosses;
          if (m.find()) {
+            if (mini) {
+               return true;
+            }
             this.onStrikeWarning(Att.parse(m.group(1)));
             return !c().hideWarnings;
          }
-         return !(plain.contains(REDUCED) && c().hideWarnings);
+         return !(plain.contains(REDUCED) && c().hideWarnings && !mini);
       });
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
          if (!this.isEnabled() || mc.player == null || mc.level == null) {
@@ -954,6 +958,8 @@ public final class BlazeSlayer extends Feature {
       public boolean firePits = true;
       public boolean bigPillar = true;
       public boolean hideWarnings = true;
+      /** Attunement popups / chat hiding for minibosses too (off: only while your boss is up). */
+      public boolean minibosses = true;
       public boolean clearView = false;
       public boolean divider = true;
       public boolean background = true;
@@ -1000,6 +1006,7 @@ public final class BlazeSlayer extends Feature {
          this.rows.add(new Header("Attunement Popup"));
          this.rows.add(new Toggle("Centre-screen switch popup", () -> c.popup, v -> c.popup = v));
          this.rows.add(new Toggle("Popup sound", () -> c.popupSound, v -> c.popupSound = v));
+         this.rows.add(new Toggle("Attunements on minibosses", () -> c.minibosses, v -> c.minibosses = v));
          this.rows.add(new Slider("Early warning at hits left", 0.0, 7.0, 1.0, () -> c.earlyHits, v -> c.earlyHits = (int)Math.round(v),
             v -> Math.round(v) == 0 ? "Off" : String.valueOf(Math.round(v))));
          this.rows.add(new Toggle("Early warning sound", () -> c.earlySound, v -> c.earlySound = v));
