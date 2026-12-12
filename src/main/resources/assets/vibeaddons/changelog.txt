@@ -1,6 +1,11 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.32.8
+- Blaze Slayer: the miniboss toggle is now "Demon attunements (Quazii / Typhoeus)". Turn it off to ignore the demons' attunements and only follow the main boss
+- Blaze Slayer: reads the demons' circled-letter names and their own SLAYER BOSS tags, so a demon's shield is no longer mistaken for the boss's
+- Blaze Slayer: boss timer read from the "SPIRIT ♨8 04:09" / "IMMUNE 03:54" line
+
 ## 1.32.7
 - Item Animations: 1.8 sword blocking. Hold right-click with a sword (vanilla or any SkyBlock sword) to get the old block pose, also in third person. Visual only, toggles in Item Animations settings
 
