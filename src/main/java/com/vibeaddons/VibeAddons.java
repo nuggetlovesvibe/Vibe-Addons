@@ -134,7 +134,7 @@ public final class VibeAddons implements ClientModInitializer {
       HudMessage.register();
       Updater.checkAsync();
       // Right Shift opens the main menu by default.
-      menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.vibeaddons.menu", InputConstants.Type.KEYSYM, 344, KEY_CATEGORY));
+      menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.vibeaddons.menu", InputConstants.Type.KEYSYM, InputConstants.KEY_RSHIFT, KEY_CATEGORY));
       ClientTickEvents.END_CLIENT_TICK.register(client -> {
          while (menuKey.consumeClick()) {
             openMenu = true;

@@ -1,5 +1,7 @@
 package com.vibeaddons.features.storageoverlay;
 
+import com.vibeaddons.core.util.Keys;
+
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -268,8 +270,8 @@ public final class StorageOverlay extends Feature {
       }
       LiveSlot ls = this.liveAt(e.x(), e.y());
       if (ls != null) {
-         if (e.button() == 0 || e.button() == 1) {
-            input(s, ls.menuIndex, e.button(), ContainerHooks.shift(e) ? ContainerInput.QUICK_MOVE : ContainerInput.PICKUP);
+         if (Keys.button(e) == 0 || Keys.button(e) == 1) {
+            input(s, ls.menuIndex, Keys.button(e), ContainerHooks.shift(e) ? ContainerInput.QUICK_MOVE : ContainerInput.PICKUP);
          }
          return true;
       }
@@ -330,6 +332,37 @@ public final class StorageOverlay extends Feature {
 
    /** Character for a key press on a US layout, or 0. */
    private static char typed(int k, boolean shift) {
+      // 26.3 (SDL) key codes are scancodes: A-Z, then 1-9, then 0; keypad 1-9 then 0.
+      //#if MC >= 26.3
+      //$$ if (k >= InputConstants.KEY_A && k <= InputConstants.KEY_Z) {
+      //$$    char c = (char)('a' + k - InputConstants.KEY_A);
+      //$$    return shift ? Character.toUpperCase(c) : c;
+      //$$ }
+      //$$ if (k >= InputConstants.KEY_1 && k <= InputConstants.KEY_9) {
+      //$$    int d = k - InputConstants.KEY_1 + 1;
+      //$$    return shift ? ")!@#$%^&*(".charAt(d) : (char)('0' + d);
+      //$$ }
+      //$$ if (k == InputConstants.KEY_0) {
+      //$$    return shift ? ')' : '0';
+      //$$ }
+      //$$ if (k >= InputConstants.KEY_NUMPAD1 && k <= InputConstants.KEY_NUMPAD9) {
+      //$$    return (char)('1' + k - InputConstants.KEY_NUMPAD1);
+      //$$ }
+      //$$ return switch (k) {
+      //$$    case InputConstants.KEY_NUMPAD0 -> '0';
+      //$$    case InputConstants.KEY_SPACE -> ' ';
+      //$$    case InputConstants.KEY_MINUS -> shift ? '_' : '-';
+      //$$    case InputConstants.KEY_APOSTROPHE -> shift ? '"' : '\'';
+      //$$    case InputConstants.KEY_PERIOD -> shift ? '>' : '.';
+      //$$    case InputConstants.KEY_COMMA -> shift ? '<' : ',';
+      //$$    case InputConstants.KEY_SLASH -> shift ? '?' : '/';
+      //$$    case InputConstants.KEY_SEMICOLON -> shift ? ':' : ';';
+      //$$    case InputConstants.KEY_EQUALS -> shift ? '+' : '=';
+      //$$    case InputConstants.KEY_LBRACKET -> shift ? '{' : '[';
+      //$$    case InputConstants.KEY_RBRACKET -> shift ? '}' : ']';
+      //$$    default -> (char)0;
+      //$$ };
+      //#else
       if (k >= GLFW.GLFW_KEY_A && k <= GLFW.GLFW_KEY_Z) {
          return (char)(shift ? k : k + 32);
       }
@@ -352,6 +385,7 @@ public final class StorageOverlay extends Feature {
          case GLFW.GLFW_KEY_RIGHT_BRACKET -> shift ? '}' : ']';
          default -> (char)0;
       };
+      //#endif
    }
 
    private void commitEdit() {

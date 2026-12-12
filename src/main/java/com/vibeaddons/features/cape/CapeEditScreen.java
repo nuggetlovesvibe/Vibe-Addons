@@ -1,5 +1,7 @@
 package com.vibeaddons.features.cape;
 
+import com.vibeaddons.core.util.Keys;
+
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -124,7 +126,7 @@ public class CapeEditScreen extends CapeBaseScreen {
    @Override
    public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
       CapeImage img = this.ready();
-      if (img != null && this.iw > 0 && e.button() == 0) {
+      if (img != null && this.iw > 0 && Keys.button(e) == 0) {
          int[] r = this.frameRect(img);
          double mx = e.x();
          double my = e.y();

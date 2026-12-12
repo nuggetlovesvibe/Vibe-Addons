@@ -61,7 +61,7 @@ public final class ChatPeek extends Feature {
    public void init() {
       c();
       // Z by default.
-      key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.vibeaddons.chatpeek", InputConstants.Type.KEYSYM, 90, VibeAddons.KEY_CATEGORY));
+      key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.vibeaddons.chatpeek", InputConstants.Type.KEYSYM, InputConstants.KEY_Z, VibeAddons.KEY_CATEGORY));
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
          boolean on = peeking;
          if (!this.isEnabled() || mc.player == null) {

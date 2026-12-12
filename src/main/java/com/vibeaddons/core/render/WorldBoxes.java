@@ -47,6 +47,16 @@ public final class WorldBoxes {
    private static final RenderType LINES_XRAY = RenderType.create("vibe_lines_xray", RenderSetup.builder(lines("lines_xray", true)).setLayeringTransform(LayeringTransform.NO_LAYERING).createRenderSetup());
    private static final RenderType FILLED = RenderType.create("vibe_filled", RenderSetup.builder(filled("filled", false)).createRenderSetup());
    private static final RenderType FILLED_XRAY = RenderType.create("vibe_filled_xray", RenderSetup.builder(filled("filled_xray", true)).createRenderSetup());
+   //#if MC >= 26.3
+   //$$ /** See-through coloured quads (position + colour), used by Player ESP on 26.3 where textBackgroundSeeThrough is gone. */
+   //$$ public static final RenderType QUADS_XRAY = RenderType.create("vibe_quads_xray", RenderSetup.builder(RenderPipeline.builder(new Snippet[]{RenderPipelines.DEBUG_FILLED_SNIPPET})
+   //$$    .withLocation(VibeAddons.id("boxes/quads_xray"))
+   //$$    .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+   //$$    .withPrimitiveTopology(PrimitiveTopology.QUADS)
+   //$$    .withCull(false)
+   //$$    .withDepthStencilState(Optional.empty())
+   //$$    .build()).createRenderSetup());
+   //#endif
 
    private WorldBoxes() {
    }

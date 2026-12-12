@@ -16,7 +16,7 @@ import org.gradle.api.tasks.*
  *        //#endif
  *    The branch that matches is uncommented, the others get "//$$ " in front. Operators: >= > <= < == !=.
  *    "//#elseif MC ..." is supported; blocks don't nest.
- * 3. versions/<version>.remap: "old new" per line, plain text replacements (package moves, renames).
+ * 3. versions/<version>.remap: "old -> new" per line ("old" alone deletes), plain text replacements in order.
  */
 abstract class PreprocessTask extends DefaultTask {
 	@InputDirectory @PathSensitive(PathSensitivity.RELATIVE)
@@ -44,8 +44,8 @@ abstract class PreprocessTask extends DefaultTask {
 			remap.get().asFile.eachLine { l ->
 				l = l.trim()
 				if (l && !l.startsWith('#')) {
-					def p = l.split(/\s+/, 2)
-					remaps << ([p[0], p[1]] as String[])
+					int i = l.indexOf(' -> ')
+					remaps << (i < 0 ? [l, ''] : [l.substring(0, i), l.substring(i + 4)]) as String[]
 				}
 			}
 		}

@@ -24,6 +24,10 @@
 		{
 			"config": "vibeaddons.mixins.json",
 			"environment": "client"
+		},
+		{
+			"config": "vibeaddons.mc.mixins.json",
+			"environment": "client"
 		}
 	],
 	"depends": {

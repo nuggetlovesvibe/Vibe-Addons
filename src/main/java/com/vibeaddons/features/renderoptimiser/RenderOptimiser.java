@@ -162,7 +162,11 @@ public final class RenderOptimiser extends Feature {
          return c.hideBlindness && player != null && p.getEntityId() == player.getId() && p.getEffect().equals(MobEffects.BLINDNESS);
       }
       if (packet instanceof ClientboundLevelParticlesPacket p) {
+         //#if MC >= 26.3
+         //$$ return hideParticle(p.particle().getType() == ParticleTypes.ENTITY_EFFECT);
+         //#else
          return hideParticle(p.getParticle().getType() == ParticleTypes.ENTITY_EFFECT);
+         //#endif
       }
       return false;
    }

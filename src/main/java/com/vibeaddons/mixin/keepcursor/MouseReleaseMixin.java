@@ -33,7 +33,11 @@ public class MouseReleaseMixin {
       if (p != null) {
          this.xpos = p[0];
          this.ypos = p[1];
+         //#if MC >= 26.3
+         //$$ com.mojang.blaze3d.platform.InputConstants.releaseMouse(this.minecraft.getWindow(), p[0], p[1]);
+         //#else
          GLFW.glfwSetCursorPos(this.minecraft.getWindow().handle(), p[0], p[1]);
+         //#endif
       }
    }
 }
