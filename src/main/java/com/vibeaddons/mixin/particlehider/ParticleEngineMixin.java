@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class ParticleEngineMixin {
    @Inject(method = "createParticle", at = @At("HEAD"), cancellable = true)
    private void vibe$hideType(ParticleOptions options, double x, double y, double z, double dx, double dy, double dz, CallbackInfoReturnable<Particle> cir) {
-      if (ParticleHider.hidden(options.getType())) {
+      if (ParticleHider.hidden(options.getType()) || com.vibeaddons.features.blazeslayer.BlazeSlayer.clearView()) {
          cir.setReturnValue(null);
       }
    }
