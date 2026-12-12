@@ -71,12 +71,12 @@ abstract class PreprocessTask extends DefaultTask {
 		}
 	}
 
-	private static void write(File f, String text) {
+	static void write(File f, String text) {
 		f.parentFile.mkdirs()
 		f.setText(text, 'UTF-8')
 	}
 
-	private String process(String text, String file, List<String[]> remaps) {
+	String process(String text, String file, List<String[]> remaps) {
 		if (!file.endsWith('.java')) {
 			return text
 		}
@@ -131,7 +131,7 @@ abstract class PreprocessTask extends DefaultTask {
 		return s
 	}
 
-	private boolean cond(String c, String file, int i) {
+	boolean cond(String c, String file, int i) {
 		def m = c.trim() =~ /^MC\s*(>=|<=|==|!=|>|<)\s*([0-9.]+)$/
 		if (!m.matches()) throw new IllegalStateException("$file:${i + 1}: bad condition '$c'")
 		int cmp = compare(mc.get(), m.group(2))
@@ -145,7 +145,7 @@ abstract class PreprocessTask extends DefaultTask {
 		}
 	}
 
-	private static int compare(String a, String b) {
+	static int compare(String a, String b) {
 		def x = a.tokenize('.')*.toInteger()
 		def y = b.tokenize('.')*.toInteger()
 		for (int i = 0; i < Math.max(x.size(), y.size()); i++) {
