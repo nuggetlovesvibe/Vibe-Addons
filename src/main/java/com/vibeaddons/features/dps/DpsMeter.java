@@ -38,7 +38,6 @@ import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
@@ -213,7 +212,7 @@ public final class DpsMeter extends Feature {
    private void trackArrows(Minecraft mc) {
       long now = System.currentTimeMillis();
       for (Entity e : mc.level.entitiesForRendering()) {
-         if (!(e instanceof Projectile a) || (e.getType() != EntityType.ARROW && e.getType() != EntityType.SPECTRAL_ARROW) || a.tickCount > 3 || this.arrows.containsKey(e)) {
+         if (!(e instanceof Projectile a) || !net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath().endsWith("arrow") || a.tickCount > 3 || this.arrows.containsKey(e)) {
             continue;
          }
          boolean mine = a.getOwner() == mc.player
@@ -294,7 +293,7 @@ public final class DpsMeter extends Feature {
    }
 
    /** Damage from a damage-tag name, or 0 if the name isn't one. */
-   static double parse(String raw) {
+   public static double parse(String raw) {
       String s = Skyblock.strip(raw);
       if (s.indexOf('❤') >= 0 || s.indexOf('/') >= 0 || s.indexOf(':') >= 0) {
          return 0.0;
