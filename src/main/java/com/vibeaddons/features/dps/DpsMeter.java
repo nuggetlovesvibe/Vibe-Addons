@@ -13,9 +13,14 @@ import com.vibeaddons.core.hud.PosElement;
 import com.vibeaddons.core.ui.Colors;
 import com.vibeaddons.core.ui.Fonts;
 import com.vibeaddons.core.ui.VibeScreen;
+import com.vibeaddons.core.util.PacketHooks;
 import com.vibeaddons.core.util.Skyblock;
+import com.vibeaddons.features.compactdamage.CompactDamage;
 import java.util.ArrayDeque;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -23,25 +28,55 @@ import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.decoration.ArmorStand;
 
 /**
- * DPS Meter: adds up the damage numbers that pop up around you (SkyBlock shows each hit as a floating armor stand) and shows
- * damage per second over a rolling window, plus peak and total for the current fight.
+ * DPS Meter: adds up your damage numbers (SkyBlock shows each hit as a floating armor stand) and shows damage per second
+ * over a rolling window, your last hit, plus peak and total for the current fight.
+ *
+ * <p>With "Only my damage" on, a damage number counts only if it pops up close to, and right after, something you did:
+ * a mob you hit, where one of your arrows landed, a Ferocity proc on a mob you hit, or around you right after you used an
+ * ability. Other players' numbers outside those moments are ignored (one hitting your exact mob at the same instant can
+ * still slip through).
  */
 public final class DpsMeter extends Feature {
    public static final DpsMeter INSTANCE = new DpsMeter();
    /** A damage tag once symbols are removed: "1,234", "12.5k", "1.2M". */
-   private static final Pattern NUMBER = Pattern.compile("^([\\d,]+(?:\\.\\d+)?)([kKmMbB]?)$");
+   private static final Pattern NUMBER = Pattern.compile("^([\\d,]+(?:\\.\\d+)?)([kKmMbBtT]?)$");
    static final String[] STYLES = {"Bubble", "Simple"};
 
    private record Hit(long at, double dmg) {
    }
+
+   /** Something you did that a damage number may come from: a spot (or a mob), a time and how far numbers can pop. */
+   private record Anchor(Entity mob, Vec3 pos, long at, double radius) {
+      Vec3 where() {
+         return this.mob != null && !this.mob.isRemoved() ? this.mob.position() : this.pos;
+      }
+   }
+
+   private final ArrayDeque<Anchor> anchors = new ArrayDeque<>();
+   /** Mobs you hit recently, by entity id → last hit time (for Ferocity procs). */
+   private final Map<Integer, Long> targets = new HashMap<>();
+   /** Your arrows in flight: entity → last position. */
+   private final Map<Entity, Vec3> arrows = new HashMap<>();
+   private long lastShot;
+   private boolean prevAttackDown;
+   private double lastSingle;
 
    private final ArrayDeque<Hit> hits = new ArrayDeque<>();
    private final Set<Integer> seen = new HashSet<>();
@@ -97,10 +132,48 @@ public final class DpsMeter extends Feature {
          this.draw(g, false);
          g.pose().popMatrix();
       });
+      AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+         Minecraft mc = Minecraft.getInstance();
+         if (this.isEnabled() && player == mc.player) {
+            long now = System.currentTimeMillis();
+            this.anchors.addLast(new Anchor(entity, entity.position(), now, 4.0));
+            this.targets.put(entity.getId(), now);
+         }
+         return InteractionResult.PASS;
+      });
+      UseItemCallback.EVENT.register((player, level, hand) -> {
+         Minecraft mc = Minecraft.getInstance();
+         if (this.isEnabled() && player == mc.player) {
+            long now = System.currentTimeMillis();
+            ItemStack s = player.getItemInHand(hand);
+            if (s.getItem() instanceof BowItem) {
+               this.lastShot = now;
+            } else if (c().countAbilities && !s.isEmpty()) {
+               this.anchors.addLast(new Anchor(null, player.position(), now, c().abilityRadius));
+            }
+         }
+         return InteractionResult.PASS;
+      });
+      PacketHooks.register(packet -> {
+         if (this.isEnabled() && packet instanceof ClientboundSoundPacket p && p.getSound().value() == SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR) {
+            Vec3 at = new Vec3(p.getX(), p.getY(), p.getZ());
+            Minecraft mc = Minecraft.getInstance();
+            mc.execute(() -> this.onFerocity(mc, at));
+         }
+         return false;
+      });
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
          if (!this.isEnabled() || mc.player == null || mc.level == null) {
+            this.prevAttackDown = false;
             return;
          }
+         // Shortbows (Terminator etc.) shoot on left click, which isn't an entity attack.
+         boolean down = mc.options.keyAttack.isDown();
+         if (down && !this.prevAttackDown && mc.gui.screen() == null && mc.player.getMainHandItem().getItem() instanceof BowItem) {
+            this.lastShot = System.currentTimeMillis();
+         }
+         this.prevAttackDown = down;
+         this.trackArrows(mc);
          this.scan(mc);
          long now = System.currentTimeMillis();
          if (this.fightStart >= 0L && now - this.lastHit > c().resetAfter * 1000L) {
@@ -115,15 +188,77 @@ public final class DpsMeter extends Feature {
 
    void reset() {
       this.hits.clear();
+      this.lastSingle = 0.0;
       this.fightStart = -1L;
       this.total = 0.0;
       this.peak = 0.0;
+   }
+
+   private void onFerocity(Minecraft mc, Vec3 at) {
+      if (mc.level == null) {
+         return;
+      }
+      long now = System.currentTimeMillis();
+      for (Entity e : mc.level.entitiesForRendering()) {
+         Long t = this.targets.get(e.getId());
+         if (t != null && now - t < 3000L && e.position().distanceToSqr(at) < 16.0) {
+            this.anchors.addLast(new Anchor(e, at, now, 4.0));
+            return;
+         }
+      }
+   }
+
+   /** Follows your arrows; where one stops or vanishes (hit something) becomes an anchor. */
+   private void trackArrows(Minecraft mc) {
+      long now = System.currentTimeMillis();
+      for (Entity e : mc.level.entitiesForRendering()) {
+         if (!(e instanceof Projectile a) || !net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath().endsWith("arrow") || a.tickCount > 3 || this.arrows.containsKey(e)) {
+            continue;
+         }
+         boolean mine = a.getOwner() == mc.player
+            || (a.getOwner() == null && now - this.lastShot < 600L && a.distanceToSqr(mc.player) < 16.0);
+         if (mine) {
+            this.arrows.put(e, a.position());
+         }
+      }
+      Iterator<Map.Entry<Entity, Vec3>> it = this.arrows.entrySet().iterator();
+      while (it.hasNext()) {
+         Map.Entry<Entity, Vec3> en = it.next();
+         Entity a = en.getKey();
+         Vec3 last = en.getValue();
+         if (a.isRemoved() || a.tickCount > 200) {
+            this.anchors.addLast(new Anchor(null, last, now, 4.0));
+            it.remove();
+         } else if (a.position().distanceToSqr(last) < 0.0025) {
+            it.remove(); // stuck in a block
+         } else {
+            en.setValue(a.position());
+         }
+      }
+   }
+
+   /** Whether a damage number that just popped up at this spot is plausibly yours. */
+   private boolean mine(Vec3 at, long now) {
+      long window = c().hitWindow;
+      for (Anchor a : this.anchors) {
+         if (now - a.at <= window && a.where().distanceToSqr(at) <= a.radius * a.radius) {
+            return true;
+         }
+      }
+      return false;
    }
 
    private void scan(Minecraft mc) {
       Config c = c();
       double r2 = c.radius * c.radius;
       long now = System.currentTimeMillis();
+      while (!this.anchors.isEmpty() && now - this.anchors.peekFirst().at > Math.max(c.hitWindow, 100)) {
+         this.anchors.pollFirst();
+      }
+      if (this.anchors.size() > 512) {
+         this.anchors.pollFirst();
+      }
+      this.targets.values().removeIf(t -> now - t > 5000L);
       for (Entity e : mc.level.entitiesForRendering()) {
          if (!(e instanceof ArmorStand stand) || stand.tickCount > 10 || !stand.hasCustomName() || this.seen.contains(stand.getId())) {
             continue;
@@ -131,11 +266,16 @@ public final class DpsMeter extends Feature {
          if (stand.distanceToSqr(mc.player) > r2) {
             continue;
          }
-         double dmg = parse(stand.getName().getString());
+         Double exact = CompactDamage.original(stand.getId());
+         double dmg = exact != null ? exact : parse(stand.getName().getString());
          if (dmg <= 0.0) {
             continue;
          }
          this.seen.add(stand.getId());
+         if (c.onlyMine && !this.mine(stand.position(), now)) {
+            continue;
+         }
+         this.lastSingle = dmg;
          this.hits.addLast(new Hit(now, dmg));
          this.total += dmg;
          if (this.fightStart < 0L) {
@@ -153,15 +293,15 @@ public final class DpsMeter extends Feature {
    }
 
    /** Damage from a damage-tag name, or 0 if the name isn't one. */
-   static double parse(String raw) {
+   public static double parse(String raw) {
       String s = Skyblock.strip(raw);
-      if (s.indexOf('❤') >= 0 || s.indexOf('/') >= 0) {
+      if (s.indexOf('❤') >= 0 || s.indexOf('/') >= 0 || s.indexOf(':') >= 0) {
          return 0.0;
       }
       StringBuilder b = new StringBuilder();
       for (int i = 0; i < s.length(); i++) {
          char ch = s.charAt(i);
-         if (Character.isDigit(ch) || ch == ',' || ch == '.' || "kKmMbB".indexOf(ch) >= 0) {
+         if (Character.isDigit(ch) || ch == ',' || ch == '.' || "kKmMbBtT".indexOf(ch) >= 0) {
             b.append(ch);
          } else if (Character.isLetter(ch)) {
             return 0.0; // a mob name, not a damage number
@@ -177,6 +317,7 @@ public final class DpsMeter extends Feature {
             case "k" -> v * 1e3;
             case "m" -> v * 1e6;
             case "b" -> v * 1e9;
+            case "t" -> v * 1e12;
             default -> v;
          };
       } catch (NumberFormatException e) {
@@ -210,10 +351,15 @@ public final class DpsMeter extends Feature {
       double dps = sample ? 1_234_567 : this.dps();
       double peak = sample ? 2_050_000 : this.peak;
       double total = sample ? 18_400_000 : this.total;
+      double single = sample ? 3_865_659 : this.lastSingle;
       long time = sample ? 9 : this.fightStart < 0L ? 0 : (System.currentTimeMillis() - this.fightStart) / 1000L;
       String top = "DPS: " + num(dps);
       StringBuilder sub = new StringBuilder();
+      if (c.showHit) {
+         sub.append("Hit ").append(num(single));
+      }
       if (c.showPeak) {
+         sub.append(sub.isEmpty() ? "" : "  ");
          sub.append("Peak ").append(num(peak));
       }
       if (c.showTotal) {
@@ -274,6 +420,11 @@ public final class DpsMeter extends Feature {
       public int radius = 16;
       public int resetAfter = 5;
       public boolean hideOutOfCombat = true;
+      public boolean onlyMine = true;
+      public int hitWindow = 700;
+      public boolean countAbilities = true;
+      public int abilityRadius = 10;
+      public boolean showHit = true;
       public boolean showPeak = true;
       public boolean showTotal = true;
       public boolean showTime = false;
@@ -317,12 +468,17 @@ public final class DpsMeter extends Feature {
             return null;
          }));
          this.rows.add(new Header("Counting"));
+         this.rows.add(new Toggle("Only my damage", () -> c.onlyMine, v -> c.onlyMine = v));
+         this.rows.add(new Slider("Hit window", 200.0, 2000.0, 50.0, () -> c.hitWindow, v -> c.hitWindow = (int)Math.round(v), v -> Math.round(v) + "ms"));
+         this.rows.add(new Toggle("Count ability damage", () -> c.countAbilities, v -> c.countAbilities = v));
+         this.rows.add(new Slider("Ability radius", 3.0, 20.0, 1.0, () -> c.abilityRadius, v -> c.abilityRadius = (int)Math.round(v), v -> Math.round(v) + " blocks"));
          this.rows.add(new Slider("DPS window", 1.0, 30.0, 1.0, () -> c.window, v -> c.window = (int)Math.round(v), v -> Math.round(v) + "s"));
          this.rows.add(new Slider("Damage radius", 4.0, 40.0, 1.0, () -> c.radius, v -> c.radius = (int)Math.round(v), v -> Math.round(v) + " blocks"));
          this.rows.add(new Slider("End fight after", 2.0, 30.0, 1.0, () -> c.resetAfter, v -> c.resetAfter = (int)Math.round(v), v -> Math.round(v) + "s idle"));
          this.rows.add(new Header("Look"));
          this.rows.add(new Dropdown("Style", STYLES, () -> c.style, v -> c.style = v));
          this.rows.add(new Toggle("Hide out of combat", () -> c.hideOutOfCombat, v -> c.hideOutOfCombat = v));
+         this.rows.add(new Toggle("Show single hit", () -> c.showHit, v -> c.showHit = v));
          this.rows.add(new Toggle("Show peak", () -> c.showPeak, v -> c.showPeak = v));
          this.rows.add(new Toggle("Show total", () -> c.showTotal, v -> c.showTotal = v));
          this.rows.add(new Toggle("Show fight time", () -> c.showTime, v -> c.showTime = v));
