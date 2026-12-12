@@ -1,6 +1,11 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.30.3
+- New Enderman Ferocity Tracker (Slayers): counts Ferocity procs on your Voidgloom, with procs per second and a session total
+- Shows your Fatal Tempo bonus (+10% Ferocity per level per hit for 3s, max +200%, Terminator shots count 3 hits) and time left
+- Chat summary after each Voidgloom: procs, procs/s and procs per hit
+
 ## 1.30.2
 - Modules are now sorted alphabetically in every menu category
 - New Cosmetics category: Kippy Hat and Body Shape moved there from Visual
