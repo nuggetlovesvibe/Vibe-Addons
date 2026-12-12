@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.29.1
+- New Body Shape (Visual): clothed chest and hips shape with size sliders, synced
+
 ## 1.29.0
 - New Changelog tab in the menu: every update's changes, newest first
 
