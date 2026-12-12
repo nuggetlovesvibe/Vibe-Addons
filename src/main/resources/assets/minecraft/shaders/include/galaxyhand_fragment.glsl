@@ -8,7 +8,6 @@
 //   C = (starDensity 0..0.5, vaporAngle 0..1 (0 = up, clockwise; 1.0 = random/multi), outline 0/1, followLook 0/1)
 
 #define GALAXY_LINE_PX 1.25        // outline thickness in screen pixels
-#define GALAXY_GLOW_PX 12.0        // how far the edge glow reaches inward, in pixels
 #define GALAXY_STYLES 17
 #define GALAXY_PERIOD 12.0        // galaxy units per full 360-degree turn (pattern repeats seamlessly)
 
@@ -254,9 +253,8 @@ vec3 galaxy_apply(vec3 original, vec4 clip, float shade, float edgePx, vec4 A, v
     int st = galaxy_style(A);
     vec3 col = galaxy_color(clip, A, B, C, D);
     col *= mix(0.6, 1.08, shade);
-    float pulse = 0.85 + 0.15 * sin(galaxy_time() * 2.0);
+    // Outline is only the thin edge line: no glow bleeding into the rest of the model.
     float line = 1.0 - smoothstep(GALAXY_LINE_PX, GALAXY_LINE_PX + 1.0, edgePx);
-    float glow = exp(-edgePx / GALAXY_GLOW_PX) * 0.55 * D.w;
     vec3 glowCol = G_GLOW[st];
     vec3 lineCol = G_LINE[st];
     if (st == 7) {
@@ -264,8 +262,8 @@ vec3 galaxy_apply(vec3 original, vec4 clip, float shade, float edgePx, vec4 A, v
         glowCol = g_hue_rotate(vec3(0.95, 0.42, 0.90), h);
         lineCol = mix(vec3(1.0), glowCol, 0.3);
     }
-    if (st == 5) col = mix(col, glowCol, clamp(glow * pulse, 0.0, 1.0));   // dark edge glow on white
-    else col += glowCol * glow * pulse * A.y;
-    col = mix(col, lineCol * D.w, line);
+    // Outline brightness D.w (0..2): below 1 fades the line out, above 1 pushes it to full white (black on Void).
+    lineCol = mix(lineCol, st == 5 ? vec3(0.0) : vec3(1.0), clamp(D.w - 1.0, 0.0, 1.0));
+    col = mix(col, lineCol, line * min(D.w, 1.0));
     return mix(original, col, B.x);
 }
