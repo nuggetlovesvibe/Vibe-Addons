@@ -6,7 +6,7 @@ All-in-one Hypixel Skyblock client mod. Fabric, Minecraft Java 26.2, needs Fabri
 `./gradlew build` (Java 25). Jar lands in `build/libs/`. Every push is also built by GitHub Actions (download the jar from the run's artifacts).
 
 ## Install
-Download the jar from [`vibe addons/`](vibe%20addons/) into your `mods` folder (needs Fabric API). One jar has every module.
+**[⬇ Download Vibe Addons (latest)](https://github.com/nuggetlovesvibe/vibe-addons/releases/latest/download/Vibe-Addons.jar)**, then put it in your `mods` folder with [Fabric API](https://modrinth.com/mod/fabric-api) (Fabric, Minecraft 26.2). One jar has every module.
 
 ## Updates
 The mod checks `vibe addons/version.json` on start and every 5-10 minutes. When a newer version is listed, a popup with an Update button shows in the bottom-right of menus (or run `/vibe update`).
@@ -19,7 +19,7 @@ The whole mod needs a license key. Make keys on the Vibe dashboard (License keys
 ## Commands
 - `/vibe` (or Right Shift) opens the menu. Pick a category on the left (Skills, Dungeons, Mining, Foraging, Farming, Combat, Slayers, Visual, Misc; each shows on/total). Click a module card to turn it on or off (lit cards are on), click its gear or right-click it for settings. Search looks across every category.
 - **Edit GUI** (button in the /vibe sidebar): move and scale every on-screen element at once (Tunnel Maps list, messages). Drag to move, scroll to scale, right click to reset. Elements snap to the screen centre and to other elements' edges and centres with guide lines (hold Shift to place freely).
-- `/vibe list` prints modules in chat. `/vibe toggle <id>` flips one. `/vibe update` checks for and installs updates.
+- `/vibe list` prints modules in chat. `/vibe toggle <id>` flips one. `/vibe disableall` turns every module off. `/vibe update` checks for and installs updates.
 
 ## Features
 | Feature | Category | What it does |

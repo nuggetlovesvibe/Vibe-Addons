@@ -50,3 +50,20 @@ jobs:
           git add "vibe addons"
           git commit -m "Release Vibe Addons $V"
           git push
+          # GitHub Release with a stable-named copy so the README's
+          # releases/latest/download/Vibe-Addons.jar link always works.
+          cp "vibe addons/$JAR" Vibe-Addons.jar
+          {
+            echo "## [⬇ Download Vibe Addons $V](https://github.com/${{ github.repository }}/releases/download/v$V/Vibe-Addons.jar)"
+            echo
+            echo "1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for Minecraft $MC."
+            echo "2. Get [Fabric API](https://modrinth.com/mod/fabric-api) for $MC."
+            echo "3. Put both jars in your \`.minecraft/mods\` folder and launch the Fabric profile."
+            echo "4. In game: \`/vibe key <your key>\`, then \`/vibe\` or Right Shift. Updates install themselves (\`/vibe update\`)."
+            echo
+            echo "### Changes"
+            awk -v v="## $V" '$0==v{f=1;next} /^## /{f=0} f&&/^- /' src/main/resources/assets/vibeaddons/changelog.txt
+          } > notes.md
+          gh release create "v$V" Vibe-Addons.jar "vibe addons/$JAR" --title "Vibe Addons $V" --notes-file notes.md --latest
+        env:
+          GH_TOKEN: ${{ github.token }}
