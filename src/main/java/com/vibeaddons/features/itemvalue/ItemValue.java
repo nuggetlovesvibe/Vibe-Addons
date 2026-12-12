@@ -14,12 +14,12 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
@@ -27,14 +27,17 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Item Value: adds the item's price to the bottom of its tooltip. Bazaar items show instant buy / sell from
- * Hypixel's Bazaar API (refreshed every minute); everything else shows the lowest BIN on the Auction House from
- * public lowest-BIN trackers (refreshed every 5 minutes). Pets and enchanted books are looked up by tier / level.
+ * Item Value: adds the item's price to the bottom of its tooltip, using SkyCofl (sky.coflnet.com) data.
+ * Auction House items show the lowest matching BIN, Cofl's estimate from similar sales (median), its sell volume and the
+ * full craft cost (base craft plus every modifier). Bazaar items show instant buy / sell for the stack, weekly buy / sell
+ * volume and craft cost. See {@link CoflPrices} for fetching, caching and rate limits.
+ *
+ * <p>{@link #unitPrice} (used by the Profit Tracker) still reads bulk price lists.
  */
 public final class ItemValue extends Feature {
    public static final ItemValue INSTANCE = new ItemValue();
    private static final String BAZAAR = "https://api.hypixel.net/v2/skyblock/bazaar";
-   private static final String[] BIN_SOURCES = {"https://lb.tricked.dev/lowestbins", "https://sky.coflnet.com/api/prices/neu"};
+   private static final String[] BIN_SOURCES = {"https://sky.coflnet.com/api/prices/neu", "https://lb.tricked.dev/lowestbins"};
    private static final String[] TIERS = {"COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC"};
    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
    private static final Gson GSON = new Gson();
@@ -48,7 +51,7 @@ public final class ItemValue extends Feature {
    private static boolean binsBusy;
 
    private ItemValue() {
-      super("itemvalue", "Item Value", "Adds Bazaar prices or the lowest Auction House BIN to the bottom of item tooltips", Category.MISC, false);
+      super("itemvalue", "Item Value", "Adds SkyCofl prices to item tooltips: lowest BIN, value of similar auctions, volume and full craft cost, or Bazaar buy / sell", Category.MISC, false);
    }
 
    @Override
@@ -73,11 +76,7 @@ public final class ItemValue extends Feature {
    @Override
    public void init() {
       Config.get();
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-         if (this.isEnabled() && mc.player != null) {
-            refresh(false);
-         }
-      });
+      CoflPrices.start();
       ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
          if (this.isEnabled() && Skyblock.inSkyblock()) {
             try {
@@ -212,58 +211,137 @@ public final class ItemValue extends Feature {
       return id;
    }
 
+   /** SkyCofl item tag: PET_TYPE for pets, ENCHANTMENT_NAME_LEVEL for single-enchant books, RUNE_TYPE for runes. */
+   static String coflTag(ItemStack stack) {
+      String id = ItemData.id(stack);
+      if (id.isEmpty()) {
+         return null;
+      }
+      CompoundTag tag = ItemData.tag(stack);
+      if (id.equals("PET")) {
+         String info = tag.getStringOr("petInfo", "");
+         if (!info.isEmpty()) {
+            JsonObject p = GSON.fromJson(info, JsonObject.class);
+            if (p.has("type")) {
+               return "PET_" + p.get("type").getAsString();
+            }
+         }
+      }
+      if (id.equals("ENCHANTED_BOOK")) {
+         CompoundTag ench = tag.getCompoundOrEmpty("enchantments");
+         if (ench.size() == 1) {
+            String name = ench.keySet().iterator().next();
+            return "ENCHANTMENT_" + name.toUpperCase(Locale.ROOT) + "_" + ench.getIntOr(name, 1);
+         }
+      }
+      if (id.equals("RUNE") || id.equals("UNIQUE_RUNE")) {
+         CompoundTag runes = tag.getCompoundOrEmpty("runes");
+         if (runes.size() == 1) {
+            return "RUNE_" + runes.keySet().iterator().next().toUpperCase(Locale.ROOT);
+         }
+      }
+      return id;
+   }
+
    private static void append(ItemStack stack, List<Component> lines) {
-      String key = key(stack);
-      if (key == null) {
+      String tag = coflTag(stack);
+      if (tag == null || !CoflPrices.tagsLoaded()) {
+         CoflPrices.start();
          return;
       }
       Config c = c();
       int count = Math.max(1, stack.getCount());
-      boolean multiply = c.multiplyStack && count > 1;
-      double[] bz = bazaar.get(key);
-      if (bz == null && key.contains(";")) {
-         // Books on the Bazaar: ENCHANTMENT_ULTIMATE_WISE_5.
-         String[] parts = key.split(";");
-         bz = bazaar.get("ENCHANTMENT_" + parts[0] + "_" + parts[1]);
+      List<Component> out = new ArrayList<>();
+      if (CoflPrices.onBazaar(tag)) {
+         CoflPrices.Bz bz = CoflPrices.bz(stack, tag);
+         if (bz == null) {
+            return;
+         }
+         int n = c.multiplyStack ? count : 1;
+         String buy = c.showBuy ? L + "Buy: " + V + priced(bz.buy(), n) : "";
+         String sell = c.showSell ? L + "Sell: " + V + priced(bz.sell(), n) : "";
+         if (!buy.isEmpty() || !sell.isEmpty()) {
+            out.add(Component.literal(buy + (buy.isEmpty() || sell.isEmpty() ? "" : " ") + sell));
+         }
+         if (c.showVolume) {
+            out.add(Component.literal(L + "Vol: " + V + shortNum(bz.buyWeek()) + "/" + shortNum(bz.sellWeek())));
+         }
+         if (c.showCraft && bz.craft() > 0) {
+            out.add(Component.literal(L + "Full Craft Cost: " + V + priced(bz.craft(), n)));
+         }
+      } else {
+         CoflPrices.Ah ah = CoflPrices.ah(stack, tag);
+         if (ah == null) {
+            return;
+         }
+         int n = c.multiplyStack ? count : 1;
+         if (c.showLbin && ah.lbin() > 0) {
+            out.add(Component.literal(L + "lbin: " + V + big(ah.lbin() * (double) n)));
+         }
+         String med = c.showMedian && ah.median() > 0 ? L + "Med: " + V + big(ah.median() * (double) n) : "";
+         String vol = c.showVolume ? L + "Vol: " + V + volume(ah.volume()) : "";
+         if (!med.isEmpty() || !vol.isEmpty()) {
+            out.add(Component.literal(med + (med.isEmpty() || vol.isEmpty() ? "" : " ") + vol));
+         }
+         if (c.showCraft && ah.craft() > 0) {
+            out.add(Component.literal(L + "Full Craft Cost: " + V + shortNum(ah.craft() * (double) n)));
+         }
       }
-      Double bin = bins.get(key);
-      if (bz == null && bin == null) {
+      if (out.isEmpty()) {
          return;
       }
       if (c.blankLine) {
          lines.add(Component.empty());
       }
-      String suffix = multiply ? " §8(x" + count + ")" : "";
-      if (bz != null) {
-         double buy = bz[0] * (multiply ? count : 1);
-         double sell = bz[1] * (multiply ? count : 1);
-         if (c.showBuy) {
-            lines.add(Component.literal("§6Bazaar Buy: §e" + coins(buy) + suffix));
-         }
-         if (c.showSell) {
-            lines.add(Component.literal("§6Bazaar Sell: §e" + coins(sell) + suffix));
-         }
-      } else {
-         lines.add(Component.literal("§6Lowest BIN: §e" + coins(bin * (multiply ? count : 1)) + suffix));
-      }
+      lines.addAll(out);
    }
 
-   static String coins(double v) {
-      if (!c().shortNumbers) {
-         return String.format(Locale.ROOT, "%,.0f coins", v);
+   private static final String L = "§e";
+   private static final String V = "§6";
+
+   /** Stack total, with the per-item price in brackets when there is more than one. */
+   private static String priced(double each, int n) {
+      return n > 1 ? shortNum(each * n) + " §7(" + V + shortNum(each) + " each§7)" : shortNum(each);
+   }
+
+   /** Full number with commas (7,587,900), or short when "Short numbers" is on. */
+   private static String big(double v) {
+      return c().shortNumbers ? shortNum(v) : String.format(Locale.ROOT, "%,.0f", v);
+   }
+
+   private static String volume(double v) {
+      return v >= 10 || v == Math.rint(v) ? shortNum(Math.round(v)) : trim(String.format(Locale.ROOT, "%.1f", v));
+   }
+
+   /** 7.5M, 32.5K, 28.13K, 984.9. */
+   static String shortNum(double v) {
+      double a = Math.abs(v);
+      if (a >= 1e12) return trim(String.format(Locale.ROOT, "%.2f", v / 1e12)) + "T";
+      if (a >= 1e9) return trim(String.format(Locale.ROOT, "%.2f", v / 1e9)) + "B";
+      if (a >= 1e6) return trim(String.format(Locale.ROOT, "%.2f", v / 1e6)) + "M";
+      if (a >= 1e3) return trim(String.format(Locale.ROOT, "%.2f", v / 1e3)) + "K";
+      return trim(String.format(Locale.ROOT, "%.1f", v));
+   }
+
+   private static String trim(String s) {
+      if (s.indexOf('.') < 0) {
+         return s;
       }
-      if (v >= 1e9) return String.format(Locale.ROOT, "%.2fB", v / 1e9);
-      if (v >= 1e6) return String.format(Locale.ROOT, "%.2fM", v / 1e6);
-      if (v >= 1e3) return String.format(Locale.ROOT, "%.1fk", v / 1e3);
-      return String.format(Locale.ROOT, "%.1f", v);
+      s = s.replaceAll("0+$", "");
+      return s.endsWith(".") ? s.substring(0, s.length() - 1) : s;
    }
 
    public static final class Config {
       private static Config instance;
       public boolean showBuy = true;
       public boolean showSell = true;
+      public boolean showLbin = true;
+      public boolean showMedian = true;
+      public boolean showVolume = true;
+      public boolean showCraft = true;
       public boolean multiplyStack = true;
-      public boolean shortNumbers = true;
+      /** Short lbin / median (7.59M) instead of full numbers (7,587,900). */
+      public boolean shortNumbers = false;
       public boolean blankLine = true;
 
       public static Config get() {
@@ -287,15 +365,21 @@ public final class ItemValue extends Feature {
       protected void buildRows() {
          Config c = Config.get();
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
+         this.rows.add(new Toggle("Lowest BIN (lbin)", () -> c.showLbin, v -> c.showLbin = v));
+         this.rows.add(new Toggle("Value of similar auctions (Med)", () -> c.showMedian, v -> c.showMedian = v));
+         this.rows.add(new Toggle("Volume", () -> c.showVolume, v -> c.showVolume = v));
+         this.rows.add(new Toggle("Full craft cost", () -> c.showCraft, v -> c.showCraft = v));
          this.rows.add(new Toggle("Bazaar instant buy price", () -> c.showBuy, v -> c.showBuy = v));
          this.rows.add(new Toggle("Bazaar instant sell price", () -> c.showSell, v -> c.showSell = v));
          this.rows.add(new Toggle("Price for the whole stack", () -> c.multiplyStack, v -> c.multiplyStack = v));
-         this.rows.add(new Toggle("Short numbers (1.2M)", () -> c.shortNumbers, v -> c.shortNumbers = v));
+         this.rows.add(new Toggle("Short lbin / Med (7.59M)", () -> c.shortNumbers, v -> c.shortNumbers = v));
          this.rows.add(new Toggle("Empty line above price", () -> c.blankLine, v -> c.blankLine = v));
-         this.rows.add(new Link("Refresh prices now", () -> bazaar.size() + " bz / " + bins.size() + " ah", () -> {
+         this.rows.add(new Link("Refresh prices now", () -> CoflPrices.cached() + " cached", () -> {
+            CoflPrices.clear();
             refresh(true);
             return null;
          }));
+         this.rows.add(new Link("Prices provided by SkyCofl", () -> "sky.coflnet.com", () -> null));
       }
 
       @Override
