@@ -1,0 +1,92 @@
+# Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
+# "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
+
+## 1.29.1
+- New Body Shape (Visual): clothed chest and hips shape with size sliders, synced
+
+## 1.29.0
+- New Changelog tab in the menu: every update's changes, newest first
+
+## 1.28.1
+- Mining Ability Alert: ready bubble also fires from the tab widget
+- Mining Ability Alert: more reliable chat detection
+
+## 1.28.0
+- New Pickobulus Outline: shows the ores Pickobulus would mine
+- Pickobulus radius read from HOTM and Blue Cheese, with override
+- Edit GUI: elements snap to screen centre and each other (Shift = free)
+
+## 1.27.0
+- Break Ticks: live countdown while mining, optional crosshair counter
+- Custom Break Sounds: bundled "creamy" mining sound and clay preset
+- Custom Break Sounds: option to play only on block break / XP pickup
+- New Organ Donor Mute: mutes the Frozen Corpse ding in Mineshafts
+
+## 1.26.1
+- Party Slayer: tracks your own bosses too, better boss detection
+- Profit Tracker: NPC prices from Hypixel, price source option
+- Profit Tracker: compacted items netted out, per hour after 1 minute
+
+## 1.26.0
+- New Arrows module: quiver HUD and low arrows popup
+
+## 1.25.1
+- Performance: faster sound toggles, timers and HUDs (no changes in behaviour)
+
+## 1.25.0
+- Break Ticks: swipe countdown for ping gliding, shows SWIPE at 0
+- Break Ticks: TPS adjust, offset, progress bar and click sound
+
+## 1.24.1
+- Performance: faster text, HUDs, ESP and tooltips (no changes in behaviour)
+
+## 1.24.0
+- Deployable Timer: Will-o'-wisp, "1m 30s" style times
+- Custom Break Sounds: replace or mute the digging sound too
+- New Sound Toggles: mute all sounds, by group, or one at a time
+
+## 1.23.0
+- New DPS Meter: rolling DPS, peak and total
+- New Break Ticks: ticks to break the block you look at
+- New Profit Tracker: inventory and sack gains with profit per hour
+- New Party Slayer Alert: alert when a party member's boss spawns
+
+## 1.22.0
+- New Custom Break Sounds: replace or mute block break sounds
+- New Deployable Timer: power orbs, flares, Umberella with expiry warning
+- Etherwarp Overlay: preview while holding an AOTV without crouching
+
+## 1.21.0
+- Settings panels no longer jump around
+- Storage Overlay: "Normal view" button
+- Failed galaxy, scale and hat uploads retry automatically
+
+## 1.20.1
+- Kippy hat synced between Vibe users
+
+## 1.20.0
+- Galaxy: other players shown with their own settings
+- Galaxy: armor fix, whole-body preview
+- Mining Ability HUD works in every mining area, new ready bubble
+
+## 1.19.1
+- Real ping measurement
+- Mining Ability Alert: cooldown HUD
+- Chat Peek: peek height slider
+
+## 1.19.0
+- Galaxy synced between Vibe users, "Galaxy on cape" toggle
+- Player Scale shared on join
+
+## 1.18.1
+- Custom Scoreboard stays pinned to its screen edge when it resizes
+
+## 1.18.0
+- New Command Shortcuts, Item Value tooltips, Toggle Sprint
+- New Enchant Colours, Mining Ability Alert, Particle Hider
+- Storage Overlay is now a full-screen GUI
+- Galaxy Hand renamed to Galaxy, separate hand and body outlines
+- Capes work with Wavey Capes
+
+## 1.17.1
+- New Wabi HUD style, centred HUD text
