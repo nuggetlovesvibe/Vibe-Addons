@@ -4,7 +4,7 @@
 // Live settings come from the mod (see galaxyhand_vertex.glsl):
 //   A = (style, brightness, vaporPhase, vaporOpacity)
 //   B = (galaxyOpacity, yaw 0..1, pitch 0..1, valid)
-//   D = (twinkleAmount 0..1, twinkleOn 0/1, starDrift 0..9 (0-7 = N..NW, 8 = random, 9 = still), 0)
+//   D = (twinkleAmount 0..1, twinkleOn 0/1, starDrift 0..9 (0-7 = N..NW, 8 = random, 9 = still), outlineBrightness 0..2)
 //   C = (starDensity 0..0.5, vaporAngle 0..1 (0 = up, clockwise; 1.0 = random/multi), outline 0/1, followLook 0/1)
 
 #define GALAXY_LINE_PX 1.25        // outline thickness in screen pixels
@@ -256,7 +256,7 @@ vec3 galaxy_apply(vec3 original, vec4 clip, float shade, float edgePx, vec4 A, v
     col *= mix(0.6, 1.08, shade);
     float pulse = 0.85 + 0.15 * sin(galaxy_time() * 2.0);
     float line = 1.0 - smoothstep(GALAXY_LINE_PX, GALAXY_LINE_PX + 1.0, edgePx);
-    float glow = exp(-edgePx / GALAXY_GLOW_PX) * 0.55;
+    float glow = exp(-edgePx / GALAXY_GLOW_PX) * 0.55 * D.w;
     vec3 glowCol = G_GLOW[st];
     vec3 lineCol = G_LINE[st];
     if (st == 7) {
@@ -266,6 +266,6 @@ vec3 galaxy_apply(vec3 original, vec4 clip, float shade, float edgePx, vec4 A, v
     }
     if (st == 5) col = mix(col, glowCol, clamp(glow * pulse, 0.0, 1.0));   // dark edge glow on white
     else col += glowCol * glow * pulse * A.y;
-    col = mix(col, lineCol, line);
+    col = mix(col, lineCol * D.w, line);
     return mix(original, col, B.x);
 }

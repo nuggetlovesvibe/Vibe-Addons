@@ -164,6 +164,7 @@ public final class GalaxySync {
       a.add(s.twinkleBrightness);
       a.add(s.outline ? 1 : 0);
       a.add(s.bodyOutline ? 1 : 0);
+      a.add(s.outlineBrightness);
       return a;
    }
 
@@ -182,6 +183,9 @@ public final class GalaxySync {
       s.twinkleBrightness = a.get(10).getAsFloat();
       s.outline = a.get(11).getAsInt() != 0;
       s.bodyOutline = a.get(12).getAsInt() != 0;
+      if (a.size() > 13) {
+         s.outlineBrightness = a.get(13).getAsFloat();
+      }
       s.clamp();
       return s;
    }

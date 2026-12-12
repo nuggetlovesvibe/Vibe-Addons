@@ -52,6 +52,8 @@ public final class GalaxySettings {
    /** Galaxy on your whole character (seen in F5), not just the hand. */
    public boolean wholeBody = false;
    public boolean bodyOutline = true;
+   /** Outline line + edge glow brightness (1 = original look). */
+   public float outlineBrightness = 1.0F;
    /** Draw other Vibe Addons users' galaxy. */
    public boolean showOthers = true;
    /** Let the whole-body galaxy cover capes too. */
@@ -117,6 +119,7 @@ public final class GalaxySettings {
       this.galaxyOpacity = o.galaxyOpacity;
       this.wholeBody = o.wholeBody;
       this.bodyOutline = o.bodyOutline;
+      this.outlineBrightness = o.outlineBrightness;
       this.showOthers = o.showOthers;
       this.galaxyCape = o.galaxyCape;
    }
@@ -127,6 +130,7 @@ public final class GalaxySettings {
       this.vaporSpeed = Math.max(0.0F, Math.min(3.0F, this.vaporSpeed));
       this.vaporOpacity = Math.max(0.0F, Math.min(1.0F, this.vaporOpacity));
       this.galaxyOpacity = Math.max(0.0F, Math.min(1.0F, this.galaxyOpacity));
+      this.outlineBrightness = Math.max(0.0F, Math.min(2.0F, this.outlineBrightness));
       this.starDensity = Math.max(0.0F, Math.min(0.5F, this.starDensity));
       this.vaporDirection = Math.floorMod(this.vaporDirection, VAPOR_DIRECTIONS.length);
       this.backgroundMode = Math.floorMod(this.backgroundMode, BACKGROUND_MODES.length);

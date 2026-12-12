@@ -277,7 +277,8 @@ public final class GalaxyPreview {
    public static void renderPreview(int[] out, GalaxySettings s, double t, double phase, double vaporAngle, double yaw01, double pitch01, double pxPerScreenPx, double body) {
       int st = Math.floorMod(s.style, PAL.length);
       double[] glow = PAL[st][4];
-      double[] line = PAL[st][5];
+      double ob = s.outlineBrightness;
+      double[] line = {PAL[st][5][0] * ob, PAL[st][5][1] * ob, PAL[st][5][2] * ob};
       if (st == 7) {
          double[] c = hueRotate(0.95, 0.42, 0.9, t * 0.6 + yaw01 * Math.PI * 2.0);
          glow = c;
@@ -335,7 +336,7 @@ public final class GalaxyPreview {
                double b = c[2] * shade;
                boolean outline = useBody ? s.bodyOutline : s.outline;
                double ePx = outline ? edge / pxPerScreenPx : 10000.0;
-               double gl = Math.exp(-ePx / 12.0) * 0.55 * pulse * s.brightness;
+               double gl = Math.exp(-ePx / 12.0) * 0.55 * pulse * s.brightness * ob;
                if (st == 5) {
                   double k3 = Math.min(1.0, gl);
                   r += (glow[0] - r) * k3;

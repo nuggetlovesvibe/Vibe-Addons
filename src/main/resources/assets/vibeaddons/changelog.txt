@@ -1,5 +1,8 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
-# "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
+# "## 1.32.3
+- Galaxy: new "Outline brightness" slider (0-200%) for the outline and edge glow. Default 100% keeps the current look, and other players see your setting
+
+## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
 ## 1.32.2
 - DPS Meter now only counts your own damage: numbers must pop up on a mob you just hit, where your arrow landed, on a Ferocity proc, or around you after an ability. Other players' damage is ignored (toggle "Only my damage")
