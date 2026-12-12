@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Set;
@@ -39,13 +40,14 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Party Slayer Alert: scans entities for slayer bosses, reads the boss's name tags (boss name, tier, "Spawned by"),
+ * Party Slayer Alert: scans entities for slayer bosses, reads the boss's name tags (boss name, tier, "<Name>'s SLAYER BOSS" or "Spawned by"),
  * and when the owner is in your party (or on your name list) alerts you and highlights the boss with ESP and a
  * tracer (direct line or a walking path).
  */
 public final class PartySlayer extends Feature {
    public static final PartySlayer INSTANCE = new PartySlayer();
-   private static final Pattern SPAWNED_BY = Pattern.compile("Spawned by:?\\s*(?:\\[[^]]+]\\s*)?(\\w{1,16})");
+   /** "INinoI's SLAYER BOSS", possibly with a rank: everything before "'s SLAYER BOSS". */
+   private static final Pattern OWNER_TAG = Pattern.compile("^(.{1,40}?)['’]s\\s+SLAYER BOSS", Pattern.CASE_INSENSITIVE);
    private static final Pattern TIER = Pattern.compile("\\b([IVX]{1,4})\\b");
    private static final String[] BOSSES = {
       "Revenant Horror", "Atoned Horror", "Tarantula Broodfather", "Conjoined Brood", "Sven Packmaster", "Voidgloom Seraph",
@@ -193,16 +195,37 @@ public final class PartySlayer extends Feature {
          }
       }
       for (int i = 0; i < tags.size(); i++) {
-         Matcher m = SPAWNED_BY.matcher(texts.get(i));
-         if (!m.find()) {
+         String text = texts.get(i);
+         String lower = text.toLowerCase(Locale.ROOT);
+         // Owner tag: "<Name>'s SLAYER BOSS" (current Hypixel) or "Spawned by: <Name>" (older).
+         String names;
+         Matcher m;
+         if ((m = OWNER_TAG.matcher(text)).find()) {
+            names = m.group(1);
+         } else if (lower.contains("spawned by")) {
+            names = text.substring(lower.indexOf("spawned by") + 10);
+         } else {
             continue;
          }
          Entity s = tags.get(i);
-         String owner = m.group(1);
+         // Any word that is a tracked name (survives ranks, symbols and odd formatting), else the last word (the name after any rank).
+         String owner = null;
+         boolean track = false;
+         for (String word : names.split("[^A-Za-z0-9_]+")) {
+            if (word.isEmpty()) {
+               continue;
+            }
+            if (this.tracked(word, self)) {
+               owner = word;
+               track = true;
+               break;
+            }
+            owner = word;
+         }
+         final String ownerName = owner == null ? "?" : owner;
          String bossName = bossName(tags, texts, s);
-         boolean track = this.tracked(owner, self);
          if (c().debug && this.debugged.add(s.getId())) {
-            Chat.mod("§7Found §f" + (bossName == null ? "boss" : bossName) + " §7of §f" + owner
+            Chat.mod("§7Found §f" + (bossName == null ? "boss" : bossName) + " §7of §f" + ownerName
                + (track ? " §a(tracked)" : " §c(not tracked, party: "
                   + (PartyTracker.MEMBERS.isEmpty() ? "empty" : String.join(", ", PartyTracker.MEMBERS)) + ")"));
          }
@@ -210,7 +233,7 @@ public final class PartySlayer extends Feature {
             continue;
          }
          alive.add(s.getId());
-         Boss b = this.bosses.computeIfAbsent(s.getId(), id -> new Boss(id, owner));
+         Boss b = this.bosses.computeIfAbsent(s.getId(), id -> new Boss(id, ownerName));
          if (b.name == null) {
             b.name = bossName;
          }
@@ -228,6 +251,37 @@ public final class PartySlayer extends Feature {
       }
       if (this.debugged.size() > 256) {
          this.debugged.clear();
+      }
+   }
+
+   /** /vibe slayerdebug: every name tag within 20 blocks, the party list, and what the module makes of it. */
+   public static void dump() {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.player == null || mc.level == null) {
+         return;
+      }
+      String self = mc.player.getName().getString();
+      Chat.mod("§7Enabled: §f" + INSTANCE.isEnabled() + " §7Whose: §f" + WHOSE[c().whose] + " §7Party: §f"
+         + (PartyTracker.MEMBERS.isEmpty() ? "empty" : String.join(", ", PartyTracker.MEMBERS)) + " §7Tracked bosses: §f" + INSTANCE.bosses.size());
+      int n = 0;
+      for (Entity e : mc.level.entitiesForRendering()) {
+         if (e == mc.player || e.distanceToSqr(mc.player) > 400.0) {
+            continue;
+         }
+         String t = tagText(e);
+         String raw = e.hasCustomName() ? Skyblock.strip(e.getCustomName().getString()) : null;
+         if ((t == null || t.isEmpty()) && raw == null) {
+            continue;
+         }
+         String line = "§8" + e.getClass().getSimpleName() + " §7" + (int)Math.sqrt(e.distanceToSqr(mc.player)) + "m §f" + (t != null ? t : raw);
+         Chat.mod(line);
+         if (++n >= 25) {
+            Chat.mod("§7(stopped at 25)");
+            break;
+         }
+      }
+      if (n == 0) {
+         Chat.mod("§7No name tags within 20 blocks.");
       }
    }
 

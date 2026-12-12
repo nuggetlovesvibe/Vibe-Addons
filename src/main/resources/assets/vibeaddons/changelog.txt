@@ -1,6 +1,10 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.29.4
+- Party Slayer Alert: fixed, now reads Hypixel's new "<Name>'s SLAYER BOSS" tag (it was only looking for the old "Spawned by" tag)
+- New /vibe slayerdebug: lists nearby name tags, your party and what Party Slayer Alert sees
+
 ## 1.29.3
 - Party Slayer Alert rewritten: reads each boss's name, tier and owner and checks it against your party
 - ESP: box outline, filled in and wires, each with colour, opacity and thickness settings
