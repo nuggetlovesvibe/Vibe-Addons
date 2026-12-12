@@ -1,0 +1,4 @@
+net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer
+net.minecraft.client.player.FirstPersonHandsAndItems
+net.minecraft.client.renderer.ShaderManager
+net.minecraft.client.renderer.entity.player.AvatarRenderer
