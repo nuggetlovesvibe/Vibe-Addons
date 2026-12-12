@@ -9,7 +9,7 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.network.chat.Component;
 
-/** /vibe opens the menu, /vibe list lists features, /vibe toggle &lt;id&gt; flips one, /vibe update checks for / installs updates. Stand-in until the main menu exists. */
+/** /vibe opens the menu, /vibe list lists features, /vibe toggle &lt;id&gt; flips one, /vibe disableall turns every module off, /vibe update checks for / installs updates. Stand-in until the main menu exists. */
 public final class VibeCommand {
    private VibeCommand() {
    }
@@ -51,6 +51,7 @@ public final class VibeCommand {
                return 1;
             }))
             .then(ClientCommands.literal("update").executes(ctx -> update(ctx.getSource())))
+            .then(ClientCommands.literal("disableall").executes(ctx -> disableAll(ctx.getSource())))
             .then(ClientCommands.literal("toggle")
                .then(ClientCommands.argument("feature", StringArgumentType.word())
                   .suggests((ctx, b) -> {
@@ -108,6 +109,22 @@ public final class VibeCommand {
             src.sendFeedback(t("§7Checking for updates... run /vibe update again to install"));
          }
       }
+      return 1;
+   }
+
+   /** Turns every module off (saved to config). Core services (updater, license, cosmetic sync, menu settings) aren't modules, so they keep running. */
+   private static int disableAll(FabricClientCommandSource src) {
+      if (!License.allowed()) {
+         return keyHelp(src);
+      }
+      int n = 0;
+      for (Feature f : FeatureManager.all()) {
+         if (f.isEnabled()) {
+            f.setEnabled(false);
+            n++;
+         }
+      }
+      src.sendFeedback(t("§dDisabled " + n + " module" + (n == 1 ? "" : "s")));
       return 1;
    }
 
