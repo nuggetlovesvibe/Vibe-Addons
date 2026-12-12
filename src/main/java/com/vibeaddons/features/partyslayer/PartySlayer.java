@@ -53,6 +53,17 @@ public final class PartySlayer extends Feature {
       "Revenant Horror", "Atoned Horror", "Tarantula Broodfather", "Conjoined Brood", "Sven Packmaster", "Voidgloom Seraph",
       "Inferno Demonlord", "Riftstalker Bloodfiend", "Bloodfiend"
    };
+   /** Slayer minibosses for every slayer, all tiers. */
+   private static final String[] MINIBOSSES = {
+      "Revenant Sycophant", "Revenant Champion", "Deformed Revenant", "Atoned Champion", "Atoned Revenant",
+      "Tarantula Vermin", "Tarantula Beast", "Mutant Tarantula",
+      "Pack Enforcer", "Sven Follower", "Sven Alpha",
+      "Voidling Devotee", "Voidling Radical", "Voidcrazed Maniac",
+      "Flare Demon", "Kindleheart Demon", "Burningsoul Demon"
+   };
+   /** Party chat coords from another Vibe Addons user: "x: 1 y: 2 z: 3 | Revenant Horror 4". */
+   private static final Pattern SHARED = Pattern.compile(
+      "^Party > (?:\\[[^]]+] ?)?(\\w{1,16}): x: (-?\\d+),? y: (-?\\d+),? z: (-?\\d+) \\| (.+)$");
    static final String[] WHOSE = {"Mine + party", "Party only", "Everyone's"};
    static final int WHOSE_ME_AND_PARTY = 0;
    static final int WHOSE_PARTY = 1;
@@ -69,6 +80,7 @@ public final class PartySlayer extends Feature {
       Entity mob;
       Vec3 last;
       List<Vec3> path;
+      long expires;
       BlockPos pathFrom;
       BlockPos pathTo;
 
@@ -79,6 +91,10 @@ public final class PartySlayer extends Feature {
    }
 
    private final Map<Integer, Boss> bosses = new HashMap<>();
+   /** Bosses a party member shared in party chat, by lower-case owner (may be out of render distance). */
+   private final Map<String, Boss> remote = new HashMap<>();
+   private final Set<Integer> shared = new HashSet<>();
+   private final List<Entity> minis = new ArrayList<>();
    private final Set<Integer> announced = new HashSet<>();
    private final Set<Integer> debugged = new HashSet<>();
    private String[] extraSplit = new String[0];
@@ -119,14 +135,29 @@ public final class PartySlayer extends Feature {
          PartyTracker.wanted = this.isEnabled() && c().whose != WHOSE_EVERYONE;
          if (!this.isEnabled() || mc.player == null || mc.level == null) {
             this.bosses.clear();
+            this.remote.clear();
+            this.minis.clear();
             return;
          }
          if (mc.player.tickCount % 5 == 0) {
             this.scan(mc);
+            long now = System.currentTimeMillis();
+            this.remote.values().removeIf(b -> now > b.expires);
          }
          if (c().tracerMode == TRACER_PATH && mc.player.tickCount % 10 == 0) {
             for (Boss b : this.bosses.values()) {
                this.updatePath(mc, b);
+            }
+            for (Boss b : this.remote.values()) {
+               this.updatePath(mc, b);
+            }
+         }
+      });
+      net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+         if (!overlay && this.isEnabled() && c().readShared) {
+            String plain = Skyblock.strip(message.getString()).trim();
+            if (plain.startsWith("Party > ")) {
+               this.onShared(plain);
             }
          }
       });
@@ -229,9 +260,16 @@ public final class PartySlayer extends Feature {
                + (track ? " §a(tracked)" : " §c(not tracked, party: "
                   + (PartyTracker.MEMBERS.isEmpty() ? "empty" : String.join(", ", PartyTracker.MEMBERS)) + ")"));
          }
+         if (ownerName.equalsIgnoreCase(self) && bossName != null && c().shareCoords && PartyTracker.inParty
+            && PartyTracker.MEMBERS.size() > 1 && this.shared.add(s.getId())) {
+            Entity mob = findMob(mc, s);
+            BlockPos at = mob != null ? mob.blockPosition() : BlockPos.containing(s.position().add(0.0, -2.0, 0.0));
+            Chat.command("pc x: " + at.getX() + " y: " + at.getY() + " z: " + at.getZ() + " | " + arabicTier(bossName));
+         }
          if (!track) {
             continue;
          }
+         this.remote.remove(ownerName.toLowerCase(Locale.ROOT));
          alive.add(s.getId());
          Boss b = this.bosses.computeIfAbsent(s.getId(), id -> new Boss(id, ownerName));
          if (b.name == null) {
@@ -246,11 +284,74 @@ public final class PartySlayer extends Feature {
          }
       }
       this.bosses.keySet().retainAll(alive);
+      this.minis.clear();
+      if (c().miniTracers) {
+         for (int i = 0; i < tags.size(); i++) {
+            String t = texts.get(i);
+            for (String mini : MINIBOSSES) {
+               if (t.contains(mini)) {
+                  Entity mob = findMob(mc, tags.get(i));
+                  if (mob != null && !this.minis.contains(mob)) {
+                     this.minis.add(mob);
+                  }
+                  break;
+               }
+            }
+         }
+      }
+      if (this.shared.size() > 64) {
+         this.shared.retainAll(alive);
+      }
       if (this.announced.size() > 256) {
          this.announced.retainAll(alive);
       }
       if (this.debugged.size() > 256) {
          this.debugged.clear();
+      }
+   }
+
+   private static final String[] ROMAN = {"I", "II", "III", "IV", "V"};
+
+   /** "Revenant Horror IV" -> "Revenant Horror 4". */
+   static String arabicTier(String name) {
+      int sp = name.lastIndexOf(' ');
+      if (sp > 0) {
+         String t = name.substring(sp + 1);
+         for (int i = 0; i < ROMAN.length; i++) {
+            if (ROMAN[i].equals(t)) {
+               return name.substring(0, sp + 1) + (i + 1);
+            }
+         }
+      }
+      return name;
+   }
+
+   /** A party member's shared boss coords: waypoint, tracer and alert even when it's out of render distance. */
+   private void onShared(String line) {
+      Matcher m = SHARED.matcher(line);
+      Minecraft mc = Minecraft.getInstance();
+      if (!m.find() || mc.player == null) {
+         return;
+      }
+      String owner = m.group(1);
+      if (owner.equalsIgnoreCase(mc.player.getName().getString())) {
+         return;
+      }
+      for (Boss local : this.bosses.values()) {
+         if (local.owner.equalsIgnoreCase(owner)) {
+            return;
+         }
+      }
+      int x = Integer.parseInt(m.group(2));
+      int y = Integer.parseInt(m.group(3));
+      int z = Integer.parseInt(m.group(4));
+      Boss b = new Boss(-1, owner);
+      b.name = m.group(5).trim();
+      b.last = new Vec3(x + 0.5, y + 2.5, z + 0.5);
+      b.expires = System.currentTimeMillis() + 240000L;
+      boolean fresh = this.remote.put(owner.toLowerCase(Locale.ROOT), b) == null;
+      if (fresh) {
+         this.announce(b);
       }
    }
 
@@ -346,7 +447,8 @@ public final class PartySlayer extends Feature {
       }
       if (c.chat) {
          Chat.mod("§c" + b.owner + "§7's §f" + boss + " §7spawned" + (mc.player == null || b.last == null ? "" :
-            " §8(" + (int)Math.sqrt(mc.player.position().distanceToSqr(b.last)) + "m away)"));
+            " §8(" + (b.standId < 0 ? (int)Math.floor(b.last.x) + ", " + (int)Math.floor(b.last.y - 2.5) + ", " + (int)Math.floor(b.last.z) + ", " : "")
+            + (int)Math.sqrt(mc.player.position().distanceToSqr(b.last)) + "m away)"));
       }
       if (c.sound) {
          mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 1.4F, 0.8F));
@@ -490,7 +592,7 @@ public final class PartySlayer extends Feature {
    private void render(LevelRenderContext ctx) {
       Minecraft mc = Minecraft.getInstance();
       Config c = c();
-      if (!this.isEnabled() || mc.player == null || this.bosses.isEmpty()) {
+      if (!this.isEnabled() || mc.player == null || this.bosses.isEmpty() && this.remote.isEmpty() && this.minis.isEmpty()) {
          return;
       }
       float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
@@ -499,7 +601,21 @@ public final class PartySlayer extends Feature {
       int tracerColor = Palette.argb(c.tracerColor);
       Vec3 eye = mc.player.getEyePosition(pt);
       Vec3 start = eye.add(mc.player.getViewVector(pt).scale(0.6));
-      for (Boss b : this.bosses.values()) {
+      if (c.miniTracers) {
+         int mc2 = Palette.argb(c.miniColor);
+         for (Entity e : this.minis) {
+            if (e.isRemoved()) {
+               continue;
+            }
+            Vec3 p = e.getPosition(pt);
+            AABB box = e.getBoundingBox().move(p.subtract(e.position()));
+            WorldBoxes.outline(ctx, box, mc2, c.lineWidth, c.throughWalls);
+            WorldBoxes.line(ctx, start, box.getCenter(), mc2, c.tracerWidth, true);
+         }
+      }
+      List<Boss> all = new ArrayList<>(this.bosses.values());
+      all.addAll(this.remote.values());
+      for (Boss b : all) {
          AABB box;
          if (b.mob != null && !b.mob.isRemoved()) {
             Vec3 p = b.mob.getPosition(pt);
@@ -591,6 +707,11 @@ public final class PartySlayer extends Feature {
       public boolean chat = true;
       public boolean bubbleOn = true;
       public boolean sound = true;
+      // Party sharing + minibosses
+      public boolean shareCoords = true;
+      public boolean readShared = true;
+      public boolean miniTracers = true;
+      public int miniColor = 6;
       public Bubble.Style bubble = defaultStyle();
       public HudPos bubblePos = new HudPos(0.42F, 0.12F);
 
@@ -652,6 +773,12 @@ public final class PartySlayer extends Feature {
          this.rows.add(new Toggle("Chat message", () -> c.chat, v -> c.chat = v));
          this.rows.add(new Toggle("Bubble notification", () -> c.bubbleOn, v -> c.bubbleOn = v));
          this.rows.add(new Toggle("Sound", () -> c.sound, v -> c.sound = v));
+         this.rows.add(new Header("Party coords"));
+         this.rows.add(new Toggle("Post my boss coords in party chat", () -> c.shareCoords, v -> c.shareCoords = v));
+         this.rows.add(new Toggle("Waypoint from party coords", () -> c.readShared, v -> c.readShared = v));
+         this.rows.add(new Header("Minibosses"));
+         this.rows.add(new Toggle("Miniboss tracers", () -> c.miniTracers, v -> c.miniTracers = v));
+         this.rows.add(new ColorPicker("Miniboss colour", () -> c.miniColor, v -> c.miniColor = v));
          this.rows.add(new Link("Test alert", () -> "Test", () -> {
             PartySlayer.test();
             return null;
