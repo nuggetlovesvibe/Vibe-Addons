@@ -11,6 +11,7 @@ public enum Category {
    COMBAT("Combat", 0xFFFFAA00, "⚔"),
    SLAYERS("Slayers", 0xFFAA55FF, "☣"),
    VISUAL("Visual", 0xFFFF77FF, "✦"),
+   COSMETICS("Cosmetics", 0xFFFFAAD4, "❀"),
    MISC("Misc", 0xFFAAAAAA, "⚙");
 
    public final String displayName;

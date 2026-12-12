@@ -31,11 +31,13 @@ public final class FeatureManager {
 
    private static final java.util.Map<Category, List<Feature>> BY_CATEGORY = new java.util.EnumMap<>(Category.class);
 
-   /** Modules in a category (ALL = every module). Cached; the menu asks for these every frame. */
+   private static final java.util.Comparator<Feature> BY_NAME = java.util.Comparator.comparing(f -> f.name, String.CASE_INSENSITIVE_ORDER);
+
+   /** Modules in a category (ALL = every module), sorted alphabetically. Cached; the menu asks for these every frame. */
    public static List<Feature> in(Category category) {
       List<Feature> l = BY_CATEGORY.get(category);
       if (l == null || (category == Category.ALL && l.size() != FEATURES.size())) {
-         l = category == Category.ALL ? List.copyOf(FEATURES) : FEATURES.stream().filter(f -> f.category == category).toList();
+         l = FEATURES.stream().filter(f -> category == Category.ALL || f.category == category).sorted(BY_NAME).toList();
          BY_CATEGORY.put(category, l);
       }
       return l;
