@@ -18,6 +18,7 @@ public class SoundManagerMixin {
    @Inject(method = "play", at = @At("HEAD"), cancellable = true)
    private void vibe$breakSound(SoundInstance sound, CallbackInfoReturnable<SoundEngine.PlayResult> cir) {
       SoundLog.record(sound);
+      com.vibeaddons.features.endermanferocity.EndermanFerocity.onSound(sound);
       if (SoundToggles.muted(sound) || OrganDonorMute.muted(sound) || BreakSounds.intercept(sound)) {
          cir.setReturnValue(SoundEngine.PlayResult.NOT_STARTED);
       }
@@ -26,6 +27,7 @@ public class SoundManagerMixin {
    @Inject(method = "playDelayed", at = @At("HEAD"), cancellable = true)
    private void vibe$breakSoundDelayed(SoundInstance sound, int delay, CallbackInfo ci) {
       SoundLog.record(sound);
+      com.vibeaddons.features.endermanferocity.EndermanFerocity.onSound(sound);
       if (SoundToggles.muted(sound) || OrganDonorMute.muted(sound) || BreakSounds.intercept(sound)) {
          ci.cancel();
       }
