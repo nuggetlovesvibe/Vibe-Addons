@@ -111,6 +111,8 @@ public final class BlazeSlayer extends Feature {
    private static final Pattern OWNER_TAG = Pattern.compile("^(.{1,40}?)['’]s\\s+SLAYER BOSS", Pattern.CASE_INSENSITIVE);
    private static final Pattern BOSS = Pattern.compile("Inferno Demonlord\\s+([IVX]{1,4})?.*?([\\d.,]+[kKmMbB]?)(?:/([\\d.,]+[kKmMbB]?))?❤");
    private static final Pattern TIMER = Pattern.compile("^(\\d{1,2}:\\d{2})$");
+   /** "SPIRIT ♨8 04:09" / "IMMUNE 03:54": the timer at the end of the shield line. */
+   private static final Pattern TIMER_TAIL = Pattern.compile("(\\d{1,2}:\\d{2})$");
    private static final Pattern PILLAR = Pattern.compile("^(\\d+)s\\s+(\\d+)\\s+hits?$");
    private static final Pattern ATTUNED = Pattern.compile("Attuned:\\s*(Ashen|Spirit|Auric|Crystal)", Pattern.CASE_INSENSITIVE);
    private static final String[] DEMONS = {"Quazii", "Typhoeus"};
@@ -223,7 +225,8 @@ public final class BlazeSlayer extends Feature {
          }
          String plain = Skyblock.strip(message.getString());
          Matcher m = STRIKE.matcher(plain);
-         boolean mini = !this.bossFound && !c().minibosses;
+         // Demons up and the boss immune: the warning is about a demon.
+         boolean mini = !c().demonAttunements && !this.demons.isEmpty() && (this.boss == null || this.boss.att == null);
          if (m.find()) {
             if (mini) {
                return true;
@@ -318,17 +321,56 @@ public final class BlazeSlayer extends Feature {
    private static String tagText(Entity e) {
       try {
          if (e instanceof ArmorStand s && s.hasCustomName()) {
-            return Skyblock.strip(s.getName().getString()).trim();
+            return plain(s.getName().getString());
          }
          if (e instanceof Display.TextDisplay t && t.textRenderState() != null) {
-            return Skyblock.strip(t.textRenderState().text().getString()).trim();
+            return plain(t.textRenderState().text().getString());
          }
          if (e.hasCustomName() && e.isCustomNameVisible()) {
-            return Skyblock.strip(e.getCustomName().getString()).trim();
+            return plain(e.getCustomName().getString());
          }
       } catch (Throwable ignored) {
       }
       return null;
+   }
+
+   /** Strips colours and turns circled letters ("ⓆⓊⒶⓏⒾⒾ", the demons' names) into plain ones ("QUAZII"). */
+   static String plain(String raw) {
+      String t = Skyblock.strip(raw);
+      StringBuilder sb = new StringBuilder(t.length());
+      for (int i = 0; i < t.length(); i++) {
+         char ch = t.charAt(i);
+         if (ch >= '\u24B6' && ch <= '\u24CF') {
+            sb.append((char)('A' + (ch - '\u24B6')));
+         } else if (ch >= '\u24D0' && ch <= '\u24E9') {
+            sb.append((char)('A' + (ch - '\u24D0')));
+         } else {
+            sb.append(ch);
+         }
+      }
+      return sb.toString().trim();
+   }
+
+   /** The demon a name tag names ("Quazii" / "Typhoeus"), or null. */
+   private static String demonName(String t) {
+      String up = t.toUpperCase(Locale.ROOT);
+      for (String d : DEMONS) {
+         if (up.contains(d.toUpperCase(Locale.ROOT))) {
+            return d;
+         }
+      }
+      return null;
+   }
+
+   /** True when tag e sits closer to a demon's name tag than to the boss's owner tag. */
+   private static boolean closerToDemon(Entity e, Entity owner, List<Entity> demonTags) {
+      double d = e.distanceToSqr(owner);
+      for (Entity dt : demonTags) {
+         if (e.distanceToSqr(dt) < d) {
+            return true;
+         }
+      }
+      return false;
    }
 
    private static boolean near(Entity a, Entity b, double horiz2, double dyMin, double dyMax) {
@@ -355,6 +397,14 @@ public final class BlazeSlayer extends Feature {
       }
       // Own boss: the "<you>'s SLAYER BOSS" tag, then the tags stacked with it.
       Entity owner = null;
+      Entity fallback = null;
+      List<Entity> demonTags = new ArrayList<>();
+      for (int i = 0; i < tags.size(); i++) {
+         String dn = OWNER_TAG.matcher(texts.get(i)).find() ? null : demonName(texts.get(i));
+         if (dn != null) {
+            demonTags.add(tags.get(i));
+         }
+      }
       for (int i = 0; i < tags.size(); i++) {
          Matcher m = OWNER_TAG.matcher(texts.get(i));
          String names = null;
@@ -364,11 +414,29 @@ public final class BlazeSlayer extends Feature {
             names = texts.get(i).substring(texts.get(i).toLowerCase(Locale.ROOT).indexOf("spawned by") + 10);
          }
          if (names != null && names.matches("(?s).*\\b" + Pattern.quote(self) + "\\b.*")) {
-            owner = tags.get(i);
-            break;
+            Entity o = tags.get(i);
+            boolean demon = false;
+            boolean lord = false;
+            for (int j = 0; j < tags.size(); j++) {
+               if (j != i && near(tags.get(j), o, 1.0, -1.5, 1.5)) {
+                  lord |= texts.get(j).contains("Inferno Demonlord");
+                  demon |= demonName(texts.get(j)) != null;
+               }
+            }
+            if (lord) {
+               owner = o;
+               break;
+            }
+            if (!demon && fallback == null) {
+               fallback = o;
+            }
          }
       }
+      if (owner == null) {
+         owner = fallback;
+      }
       Target newBoss = null;
+      double shieldD = Double.MAX_VALUE;
       if (owner != null) {
          for (int i = 0; i < tags.size(); i++) {
             Entity e = tags.get(i);
@@ -376,6 +444,10 @@ public final class BlazeSlayer extends Feature {
                continue;
             }
             String t = texts.get(i);
+            Matcher tl = TIMER_TAIL.matcher(t);
+            if ((t.contains("♨") || t.contains("IMMUNE")) && tl.find() && !closerToDemon(e, owner, demonTags)) {
+               this.timer = tl.group(1);
+            }
             Matcher bm = BOSS.matcher(t);
             if (bm.find()) {
                this.tier = bm.group(1) == null ? "" : bm.group(1);
@@ -400,6 +472,11 @@ public final class BlazeSlayer extends Feature {
             }
             Matcher sm = SHIELD.matcher(t);
             if (sm.find()) {
+               double d = e.distanceToSqr(owner);
+               if (d >= shieldD || closerToDemon(e, owner, demonTags)) {
+                  continue;
+               }
+               shieldD = d;
                if (newBoss == null) {
                   newBoss = new Target("Boss", true);
                }
@@ -437,20 +514,22 @@ public final class BlazeSlayer extends Feature {
          for (int i = 0; i < tags.size(); i++) {
             String t = texts.get(i);
             for (String d : DEMONS) {
-               if (!t.contains(d) || t.contains("SLAYER BOSS")) {
+               if (!d.equals(demonName(t)) || t.contains("SLAYER BOSS")) {
                   continue;
                }
                Entity de = tags.get(i);
                Target target = new Target(d, false);
+               double bestD = Double.MAX_VALUE;
                for (int j = 0; j < tags.size(); j++) {
                   if (j == i || !near(tags.get(j), de, 4.0, -3.0, 3.0)) {
                      continue;
                   }
                   Matcher sm = SHIELD.matcher(texts.get(j));
-                  if (sm.find()) {
+                  double dd = tags.get(j).distanceToSqr(de);
+                  if (sm.find() && dd < bestD) {
+                     bestD = dd;
                      target.att = Att.parse(sm.group(1));
                      target.hits = parseInt(sm.group(2));
-                     break;
                   }
                }
                target.at = findMob(mc, de);
@@ -613,7 +692,10 @@ public final class BlazeSlayer extends Feature {
    private Target nearest(LocalPlayer p) {
       Target best = null;
       double bestD = 12 * 12;
-      List<Target> all = new ArrayList<>(this.demons);
+      List<Target> all = new ArrayList<>();
+      if (c().demonAttunements) {
+         all.addAll(this.demons);
+      }
       if (this.boss != null) {
          all.add(this.boss);
       }
@@ -761,7 +843,9 @@ public final class BlazeSlayer extends Feature {
                sb.append("  ");
             }
             sb.append("§7").append(d.name);
-            if (d.att != null) {
+            if (!c.demonAttunements) {
+               continue;
+            } else if (d.att != null) {
                sb.append(" ").append(d.att.bold()).append(" §7♨").append(d.hits);
             } else {
                sb.append(" §8immune");
@@ -958,8 +1042,8 @@ public final class BlazeSlayer extends Feature {
       public boolean firePits = true;
       public boolean bigPillar = true;
       public boolean hideWarnings = true;
-      /** Attunement popups / chat hiding for minibosses too (off: only while your boss is up). */
-      public boolean minibosses = true;
+      /** Attunement popups / HUD for the boss's demons (Quazii / Typhoeus); off: main boss only. */
+      public boolean demonAttunements = true;
       public boolean clearView = false;
       public boolean divider = true;
       public boolean background = true;
@@ -1006,7 +1090,7 @@ public final class BlazeSlayer extends Feature {
          this.rows.add(new Header("Attunement Popup"));
          this.rows.add(new Toggle("Centre-screen switch popup", () -> c.popup, v -> c.popup = v));
          this.rows.add(new Toggle("Popup sound", () -> c.popupSound, v -> c.popupSound = v));
-         this.rows.add(new Toggle("Attunements on minibosses", () -> c.minibosses, v -> c.minibosses = v));
+         this.rows.add(new Toggle("Demon attunements (Quazii / Typhoeus)", () -> c.demonAttunements, v -> c.demonAttunements = v));
          this.rows.add(new Slider("Early warning at hits left", 0.0, 7.0, 1.0, () -> c.earlyHits, v -> c.earlyHits = (int)Math.round(v),
             v -> Math.round(v) == 0 ? "Off" : String.valueOf(Math.round(v))));
          this.rows.add(new Toggle("Early warning sound", () -> c.earlySound, v -> c.earlySound = v));
