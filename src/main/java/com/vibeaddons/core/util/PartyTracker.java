@@ -4,7 +4,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 
 /** Tracks your Hypixel party from chat. Ported from Odin's PartyUtils (odtheking), BSD-3-Clause. */
 public final class PartyTracker {
@@ -40,7 +43,47 @@ public final class PartyTracker {
    public static String leader;
    public static boolean inParty;
 
+   /** Set by features that need the party list (Party Slayer, Party ESP): enables the quiet /p list on world join. */
+   public static volatile boolean wanted;
+   private static boolean registered;
+   private static ClientLevel lastLevel;
+   private static int refreshIn = -1;
+   private static long lastRefresh;
+   private static long hideUntil;
+
    private PartyTracker() {
+   }
+
+   /** Feeds every chat message to the tracker and refreshes the list after joining a world. Safe to call more than once. */
+   public static synchronized void register() {
+      if (registered) {
+         return;
+      }
+      registered = true;
+      ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
+         if (overlay) {
+            return true;
+         }
+         String plain = Skyblock.strip(message.getString());
+         onChat(plain);
+         // Hide the reply to our own automatic /p list.
+         return !(System.currentTimeMillis() < hideUntil
+            && (plain.contains("Party Members (") || plain.contains("You are not currently in a party.")));
+      });
+      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         if (mc.level != lastLevel) {
+            lastLevel = mc.level;
+            refreshIn = mc.level == null ? -1 : 60;
+         }
+         if (refreshIn > 0 && --refreshIn == 0 && wanted && mc.getConnection() != null && Skyblock.inSkyblock()) {
+            long now = System.currentTimeMillis();
+            if (now - lastRefresh > 30000L) {
+               lastRefresh = now;
+               hideUntil = now + 4000L;
+               mc.getConnection().sendCommand("party list");
+            }
+         }
+      });
    }
 
    private static String self() {
@@ -88,8 +131,24 @@ public final class PartyTracker {
       return m.find() ? m : null;
    }
 
-   /** Feed every plain (colour-stripped) chat line here. */
+   /**
+    * Feed every plain (colour-stripped) chat message here. Hypixel wraps party messages in "-----" lines inside one
+    * message, so each line is matched on its own.
+    */
    public static void onChat(String msg) {
+      if (msg.indexOf('\n') < 0) {
+         onLine(msg.trim());
+         return;
+      }
+      for (String line : msg.split("\n")) {
+         line = line.trim();
+         if (!line.isEmpty() && !line.startsWith("---")) {
+            onLine(line);
+         }
+      }
+   }
+
+   private static void onLine(String msg) {
       Matcher m;
       if ((m = m(JOINED_OTHER, msg)) != null) { add(m.group(2)); return; }
       if ((m = m(JOINED_SELF, msg)) != null) { add(m.group(2)); leader = m.group(2); add(self()); return; }
