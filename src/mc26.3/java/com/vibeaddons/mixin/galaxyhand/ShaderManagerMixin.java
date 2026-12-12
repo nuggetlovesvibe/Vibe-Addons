@@ -23,4 +23,14 @@ public class ShaderManagerMixin {
          return source;
       }
    }
+
+   @WrapOperation(method = "loadInclude", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/packs/resources/Resource;readAllAsString()Ljava/lang/String;"))
+   private static String galaxyhand$patchInclude(Resource resource, Operation<String> original, @Local(argsOnly = true) Identifier location) {
+      String source = original.call(resource);
+      try {
+         return ShaderPatcher.patchInclude(location.getPath(), source);
+      } catch (Throwable t) {
+         return source;
+      }
+   }
 }

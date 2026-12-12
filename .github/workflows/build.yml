@@ -36,6 +36,8 @@ jobs:
           mkdir -p run
           LIBGL_ALWAYS_SOFTWARE=1 VIBE_MIXIN_AUDIT=1 timeout 300 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -Pmc=${{ matrix.mc }} > client.log 2>&1 || true
           grep -E "Mixin apply|InvalidInjection|VIBE_AUDIT" client.log | cut -c1-400 || true
+          # Shader/pipeline compile problems (Galaxy Hand patches vanilla item/entity shaders).
+          grep -iE "shader|pipeline|glsl" client.log | grep -iE "error|fail|couldn|invalid" | cut -c1-600 | head -40 || true
           grep -q "VIBE_AUDIT_OK" client.log
       - name: capture build artifacts
         uses: actions/upload-artifact@v7
