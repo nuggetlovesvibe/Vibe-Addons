@@ -6,8 +6,10 @@ import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.FeatureManager;
 import com.vibeaddons.core.update.Updater;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -19,7 +21,8 @@ import net.minecraft.network.chat.Component;
  * Main menu (/vibe). A rounded window in the theme from the Settings tab (accent, background, opacity). The sidebar lists every
  * category with an on/total count; the content shows the selected category's modules as cards. A card is a
  * button: click it to turn the module on or off (switch on the right), click its gear (or right-click) for settings.
- * Search looks across all categories.
+ * Search looks across all categories and matches module names, descriptions and setting names. A module found by
+ * one of its settings shows that setting on its card; clicking the card opens the settings with it highlighted.
  */
 public class VibeMenuScreen extends VibeBaseScreen {
    private static final int SIDEBAR_W = 124;
@@ -53,6 +56,8 @@ public class VibeMenuScreen extends VibeBaseScreen {
    private long lastFrame = System.nanoTime();
    private float dt;
    private final List<Card> cards = new ArrayList<>();
+   /** Setting labels per module, read once per menu opening on the first search. */
+   private final Map<Feature, List<String>> settingLabels = new HashMap<>();
    private final float[] catHover = new float[Category.values().length];
 
    /** Opens the menu in the layout chosen in Settings. */
@@ -89,7 +94,7 @@ public class VibeMenuScreen extends VibeBaseScreen {
 
       int sw = Math.min(130, this.cw / 2 - 10);
       this.search = new EditBox(this.font, this.wx + this.ww - sw - 12, this.wy + 10, sw, 12, Component.literal("Search"));
-      this.search.setHint(Component.literal("§8Search all modules..."));
+      this.search.setHint(Component.literal("§8Search modules & settings..."));
       this.search.setBordered(false);
       this.search.setValue(this.query);
       this.search.setResponder(v -> {
@@ -106,22 +111,59 @@ public class VibeMenuScreen extends VibeBaseScreen {
    }
 
    private boolean matches(Feature f) {
+      return this.nameMatches(f) || this.settingMatch(f) != null;
+   }
+
+   private boolean nameMatches(Feature f) {
       String q = this.query.toLowerCase(Locale.ROOT).trim();
       return f.name.toLowerCase(Locale.ROOT).contains(q) || f.description.toLowerCase(Locale.ROOT).contains(q)
          || f.category.displayName.toLowerCase(Locale.ROOT).contains(q);
+   }
+
+   private List<String> settingsOf(Feature f) {
+      return this.settingLabels.computeIfAbsent(f, k -> {
+         try {
+            return k.createSettingsScreen(null) instanceof VibeScreen vs ? vs.rowLabels() : List.of();
+         } catch (Throwable t) {
+            return List.of();
+         }
+      });
+   }
+
+   /** First setting of this module whose name contains the query, or null. */
+   private String settingMatch(Feature f) {
+      String q = this.query.toLowerCase(Locale.ROOT).trim();
+      if (q.isEmpty()) {
+         return null;
+      }
+      for (String l : this.settingsOf(f)) {
+         if (l.toLowerCase(Locale.ROOT).contains(q) || Draw.title(l).toLowerCase(Locale.ROOT).contains(q)) {
+            return l;
+         }
+      }
+      return null;
    }
 
    private List<Feature> shown() {
       if (!this.searching()) {
          return FeatureManager.in(selected);
       }
+      // Name matches first, then modules found only through a setting.
       List<Feature> out = new ArrayList<>();
+      List<Feature> bySetting = new ArrayList<>();
       for (Category c : Category.values()) {
          if (c == Category.ALL) {
             continue;
          }
-         FeatureManager.in(c).stream().filter(this::matches).forEach(out::add);
+         for (Feature f : FeatureManager.in(c)) {
+            if (this.nameMatches(f)) {
+               out.add(f);
+            } else if (this.settingMatch(f) != null) {
+               bySetting.add(f);
+            }
+         }
       }
+      out.addAll(bySetting);
       return out;
    }
 
@@ -137,6 +179,10 @@ public class VibeMenuScreen extends VibeBaseScreen {
       for (int i = 0; i < fs.size(); i++) {
          Feature f = fs.get(i);
          Card c = new Card(f, i % cols * (cardW + GAP), i / cols * (this.cardH + GAP), cardW);
+         if (this.searching()) {
+            c.setting = this.settingMatch(f);
+            c.settingOnly = c.setting != null && !this.nameMatches(f);
+         }
          for (Card o : old) {
             if (o.feature == f) {
                c.lit = o.lit;
@@ -442,7 +488,24 @@ public class VibeMenuScreen extends VibeBaseScreen {
             }
             Fonts.text(g, f, "⚙", gx + 1, y + 8, gearHover ? VibeScreen.ACCENT : mix(0xFF707080, 0xFFD8D8E4, l), false);
          }
-         if (Theme.get().descriptions && this.cardH >= CARD_H) {
+         if (c.setting != null && this.cardH >= CARD_H) {
+            String line = "⚙ " + Draw.title(c.setting);
+            int maxW = c.w - 16 - (this.searching() ? Fonts.width(f, c.feature.category.displayName) + 6 : 0);
+            while (line.length() > 3 && Fonts.width(f, line) > maxW) {
+               line = line.substring(0, line.length() - 1);
+            }
+            Fonts.text(g, f, line, x + 9, y + 22, Theme.accentLight(), false);
+         } else if (c.setting != null) {
+            String line = "⚙ " + Draw.title(c.setting);
+            int lx = x + 19 + Fonts.width(f, name) + 10;
+            int maxW = sx - (c.hasSettings ? 17 : 2) - Fonts.width(f, "OFF") - 8 - lx;
+            while (line.length() > 3 && Fonts.width(f, line) > maxW) {
+               line = line.substring(0, line.length() - 1);
+            }
+            if (maxW > 20) {
+               Fonts.text(g, f, line, lx, y + 8, Theme.accentLight(), false);
+            }
+         } else if (Theme.get().descriptions && this.cardH >= CARD_H) {
             int descCol = mix(LABEL, VibeScreen.TEXT_DIM, Math.max(l, c.hover));
             if (c.desc == null) {
                c.desc = wrap(Draw.title(c.feature.description), c.w - 16, 2);
@@ -458,7 +521,7 @@ public class VibeMenuScreen extends VibeBaseScreen {
          }
       }
       if (this.cards.isEmpty()) {
-         String none = this.searching() ? "No modules match \"" + this.query + "\"" : "No " + selected.displayName + " modules yet";
+         String none = this.searching() ? "No modules or settings match \"" + this.query + "\"" : "No " + selected.displayName + " modules yet";
          Fonts.text(g, f, none, this.cx + (this.cw - Fonts.width(f, none)) / 2, this.cy + 24, VibeScreen.TEXT_DIM, false);
       }
       g.disableScissor();
@@ -567,8 +630,13 @@ public class VibeMenuScreen extends VibeBaseScreen {
             int y = this.sy(c.y);
             if (mx >= x && mx < x + c.w && my >= y && my < y + this.cardH) {
                Screen settings = c.hasSettings ? c.feature.createSettingsScreen(this) : null;
+               if (settings instanceof VibeScreen vs && c.setting != null) {
+                  vs.highlight(c.setting);
+               }
                boolean gear = settings != null && mx >= x + c.w - 41 && mx < x + c.w - 26 && my < y + 20;
-               if (gear || (e.button() == 1 && settings != null)) {
+               // Found only through a setting: clicking the card (not its switch) goes straight to that setting.
+               boolean toSetting = c.settingOnly && settings != null && mx < x + c.w - 8 - 16 - 2;
+               if (gear || toSetting || (e.button() == 1 && settings != null)) {
                   this.minecraft.gui.setScreen(settings);
                } else if (e.button() == 0) {
                   c.feature.setEnabled(!c.feature.isEnabled());
@@ -613,6 +681,10 @@ public class VibeMenuScreen extends VibeBaseScreen {
       float lit;
       /** Wrapped description, worked out once instead of every frame. */
       List<String> desc;
+      /** Setting that matched the search, or null. */
+      String setting;
+      /** True when the module was found only through {@link #setting}. */
+      boolean settingOnly;
       /** When the mouse started hovering this card (0 = not hovered). */
       long hoverSince;
 

@@ -66,6 +66,37 @@ public abstract class VibeScreen extends VibeBaseScreen {
       this.parent = parent;
    }
 
+   /** Row label to point out when the screen opens (set by menu search), or null. */
+   private String highlight;
+   private boolean highlightScrolled;
+   private long highlightAt;
+
+   /** Scrolls to the row with this label when the screen opens and pulses an outline around it. */
+   public VibeScreen highlight(String label) {
+      this.highlight = label;
+      this.highlightScrolled = false;
+      return this;
+   }
+
+   /** Labels of this screen's rows, built without showing it. Used by menu search. */
+   public List<String> rowLabels() {
+      List<String> out = new ArrayList<>();
+      try {
+         this.rows.clear();
+         this.buildRows();
+         for (Row r : this.rows) {
+            String l = r.label == null ? "" : r.label.trim();
+            if (!l.isEmpty() && !l.equalsIgnoreCase("Enabled") && !out.contains(l)) {
+               out.add(l);
+            }
+         }
+      } catch (Throwable ignored) {
+         // Some screens need the game state to build; search just skips what it can't read.
+      }
+      this.rows.clear();
+      return out;
+   }
+
    /** Add this screen's rows with {@code rows.add(...)}. The button row is added after. */
    protected abstract void buildRows();
 
@@ -175,6 +206,17 @@ public abstract class VibeScreen extends VibeBaseScreen {
       this.buttons.y = this.listTop + this.listH + 5;
       this.buttons.w = PANEL_W - 2 * PAD;
       this.scroll = Math.max(0.0, Math.min(this.scroll, this.contentH - this.listH));
+      if (this.highlight != null && !this.highlightScrolled) {
+         this.highlightScrolled = true;
+         this.highlightAt = System.currentTimeMillis();
+         for (int i = 0; i < this.rows.size(); i++) {
+            if (this.rows.get(i).label != null && this.rows.get(i).label.trim().equalsIgnoreCase(this.highlight)) {
+               double target = i * (ROW_H + GAP) - (this.listH - ROW_H) / 2.0;
+               this.scroll = Math.max(0.0, Math.min(target, Math.max(0, this.contentH - this.listH)));
+               break;
+            }
+         }
+      }
       this.layout();
    }
 
@@ -260,6 +302,7 @@ public abstract class VibeScreen extends VibeBaseScreen {
          r.tickHover(hover);
          if (r.y + ROW_H >= this.listTop && r.y < this.listTop + this.listH) {
             r.draw(g);
+            this.drawHighlight(g, r);
          }
       }
       g.disableScissor();
@@ -289,6 +332,21 @@ public abstract class VibeScreen extends VibeBaseScreen {
       if (this.openDropdown != null) {
          this.openDropdown.drawList(g, this.openAnim, mx, my, true);
       }
+   }
+
+   /** Pulsing accent outline on the row menu search pointed at, fading out after a few seconds. */
+   private void drawHighlight(GuiGraphicsExtractor g, Row r) {
+      if (this.highlight == null || r.label == null || !r.label.trim().equalsIgnoreCase(this.highlight)) {
+         return;
+      }
+      long age = System.currentTimeMillis() - this.highlightAt;
+      if (age > 4000L) {
+         return;
+      }
+      float fade = age < 3000L ? 1.0F : 1.0F - (age - 3000L) / 1000.0F;
+      float pulse = 0.55F + 0.45F * (float)Math.abs(Math.sin(age / 250.0));
+      Draw.roundFill(g, r.x, r.y, r.w, r.h, Theme.radius(), Theme.accent(0.18F * fade));
+      Draw.roundOutline(g, r.x, r.y, r.w, r.h, Theme.radius(), Theme.accent(pulse * fade));
    }
 
    /** Keybind row waiting for a key, or null. */
