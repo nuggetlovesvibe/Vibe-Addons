@@ -36,6 +36,9 @@ public class ItemAnimationsScreen extends VibeScreen {
       this.rows.add(new Toggle("No swing animation", () -> c.noSwing, v -> c.noSwing = v));
       this.rows.add(new Toggle("No re-equip animation", () -> c.noReequipReset, v -> c.noReequipReset = v));
       this.rows.add(new Toggle("Disable hand sway", () -> c.noHandMovement, v -> c.noHandMovement = v));
+      this.rows.add(new Header("Sword blocking"));
+      this.rows.add(new Toggle("1.8 sword block (hold right-click)", () -> c.swordBlock, v -> c.swordBlock = v));
+      this.rows.add(new Toggle("Block pose in third person", () -> c.swordBlockThirdPerson, v -> c.swordBlockThirdPerson = v));
       this.rows.add(new Header("Third person"));
       this.rows.add(new Toggle("Apply in third person", () -> c.thirdPerson, v -> c.thirdPerson = v));
       this.rows.add(new Toggle("Apply to other players", () -> c.otherPlayers, v -> c.otherPlayers = v));
@@ -65,6 +68,8 @@ public class ItemAnimationsScreen extends VibeScreen {
       c.swingInPlace = d.swingInPlace;
       c.noSwing = d.noSwing;
       c.noHandMovement = d.noHandMovement;
+      c.swordBlock = d.swordBlock;
+      c.swordBlockThirdPerson = d.swordBlockThirdPerson;
       return true;
    }
 

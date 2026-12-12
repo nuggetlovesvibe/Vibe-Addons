@@ -101,4 +101,12 @@ public abstract class ItemInHandRendererMixin {
          original.call(pose, x, y, z);
       }
    }
+
+   @WrapOperation(method = "submitArmWithItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;applyItemArmTransform(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/world/entity/HumanoidArm;F)V"))
+   private void vibe$swordBlock(ItemInHandRenderer self, PoseStack pose, HumanoidArm arm, float f, Operation<Void> original, @Local(argsOnly = true) InteractionHand hand) {
+      original.call(self, pose, arm, f);
+      if (ItemAnimations.swordBlocking(hand)) {
+         ItemAnimations.applySwordBlock(pose, arm);
+      }
+   }
 }

@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.32.6
+- Item Animations: 1.8 sword blocking. Hold right-click with a sword (vanilla or any SkyBlock sword) to get the old block pose, also in third person. Visual only, toggles in Item Animations settings
+
 ## 1.32.5
 - Item Value now uses SkyCofl data
 - Auction items: lbin, Med (value of similar auctions) with Vol, and Full Craft Cost (base craft plus reforge, stars, enchants, recomb, gems, scrolls...)
