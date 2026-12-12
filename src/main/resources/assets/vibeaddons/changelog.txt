@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.32.6
+- Blaze Slayer: new "Attunements on minibosses" toggle. Turn it off to only get attunement popups (and hidden attunement chat) during your actual boss and its demons
+
 ## 1.32.5
 - Item Value now uses SkyCofl data
 - Auction items: lbin, Med (value of similar auctions) with Vol, and Full Craft Cost (base craft plus reforge, stars, enchants, recomb, gems, scrolls...)
