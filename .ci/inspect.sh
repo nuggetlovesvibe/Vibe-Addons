@@ -1,15 +1,12 @@
 set +e
-./gradlew -Pmc=26.3 compileJava --continue -q > c263.log 2>&1
-./gradlew -Pmc=26.2 compileJava -q > /dev/null 2>&1
-echo "=== JARS"; find ~/.gradle .gradle -name "*.jar" 2>/dev/null | grep -iE "minecraft-(merged|client|common)|minecraft.*26\.[23]" | head -20
-J3=$(find ~/.gradle .gradle -name "*.jar" 2>/dev/null | grep -E "26\.3" | grep -iE "minecraft-(merged|client)" | head -1)
-J2=$(find ~/.gradle .gradle -name "*.jar" 2>/dev/null | grep -E "26\.2" | grep -iE "minecraft-(merged|client)" | head -1)
-echo "J3=$J3 J2=$J2"
-jar tf "$J3" | grep '\.class$' | grep -v '\$' | sed 's/\.class$//' | sort > c3.txt
-jar tf "$J2" | grep '\.class$' | grep -v '\$' | sed 's/\.class$//' | sort > c2.txt
-echo "=== REMOVED (in 26.2, not 26.3), client/blaze3d/entity"; comm -23 c2.txt c3.txt | grep -E "blaze3d|client|entity|platform" 
-echo "=== ADDED"; comm -13 c2.txt c3.txt | grep -E "blaze3d|client|entity|platform"
-echo "=== ALL blaze3d 26.3"; grep blaze3d c3.txt
-echo "=== LIBS"; find ~/.gradle/caches/modules-2 -name "*.jar" | grep -iE "lwjgl|sdl" | sed 's#.*/##' | sort -u
-for c in $(cat .ci/javap.txt 2>/dev/null); do echo "=== JAVAP $c"; javap -p -cp "$J3" "$c" 2>&1 | head -150; done
-echo "=== ERRORS"; grep -E "error:|warning:" -A2 c263.log | head -1500
+./gradlew -Pmc=26.3 compileJava -q > /dev/null 2>&1
+J3=$(find ~/.gradle -name "minecraft-merged-deobf-26.3.jar" | head -1)
+CP="$J3:$(find ~/.gradle/caches/modules-2 -name '*.jar' | grep -v sources | tr '\n' ':')"
+echo "=== RENDERPEARL JARS"; find ~/.gradle/caches/modules-2 -name '*.jar' | grep -iE "pearl|blaze" 
+for j in $(find ~/.gradle/caches/modules-2 -name '*.jar' | grep -iE "pearl|blaze" | grep -v sources); do echo "=== CLASSES $j"; jar tf "$j" | grep '\.class$' | sed 's/\.class$//'; done
+jar tf "$J3" | grep '\.class$' | sed 's/\.class$//' > all3.txt
+echo "=== JAVAP-P"
+for c in $(cat .ci/javap.txt); do echo "##### $c"; javap -p -cp "$CP" "$c" 2>&1 | head -400; done
+for n in $(cat .ci/mixtargets.txt); do for c in $(grep -E "/$n$" all3.txt | tr / .); do echo "##### $c"; javap -p -cp "$CP" "$c" 2>&1 | head -600; echo "##### CODE $c"; javap -c -p -cp "$CP" "$c" 2>&1 | grep -E "^  [a-z].*\(|invoke|getfield|putfield" | head -3000; done; done
+for j in $(find ~/.gradle/caches/modules-2 -name '*.jar' | grep -iE "pearl" | grep -v sources); do for c in $(jar tf "$j" | grep '\.class$' | grep -E "pipeline|Primitive|DepthStencil|Topology" | sed 's/\.class$//' | tr / .); do echo "##### $c"; javap -p -cp "$CP" "$c" 2>&1 | head -200; done; done
+echo "=== END"
