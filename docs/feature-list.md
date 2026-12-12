@@ -1,8 +1,8 @@
 # Skyblock feature list (open-source mods)
 
-Every notable feature from open-source Hypixel Skyblock mods, grouped by category, with which mods have it and whether Vibe Addons already does. Built Dec 12 2026 from each mod's README / Modrinth page. ● = mod has it, # = how many of the listed mods have it, ✅ = in Vibe Addons. Coverage is best-effort; small sub-features are folded into the closest row.
+Every notable feature from open-source Hypixel Skyblock mods, grouped by category, with which mods have it and whether Vibe Addons already does. Built Dec 12 2026 (updated for Vibe 1.32.0) from each mod's README / Modrinth page. ● = mod has it, # = how many of the listed mods have it, ✅ = in Vibe Addons. Coverage is best-effort; small sub-features are folded into the closest row.
 
-**Totals:** 153 features listed, Vibe has 39.
+**Totals:** 165 features listed, Vibe covers 55 of them (54 modules as of 1.32.0).
 
 ## Mods
 
@@ -50,6 +50,9 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Corpse ESP / waypoints (Mineshafts) |  |  | ● | ● |  | ● |  |  |  |  | ● | 4 | ✅ |
 | Glacite Tunnels maps / overlay |  |  | ● | ● |  |  | ● |  |  |  |  | 3 | ✅ |
 | Custom break sounds |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
+| Break ticks / ping-glide countdown |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
+| Pickobulus outline |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
+| Organ Donor mute |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 | Crystal Hollows map |  |  | ● |  | ● |  | ● |  |  |  |  | 3 |  |
 | Crystal Hollows waypoints / scanner |  |  | ● | ● | ● |  | ● |  |  |  |  | 4 |  |
 | Metal detector solver |  |  |  | ● | ● |  | ● |  |  |  | ● | 4 |  |
@@ -103,6 +106,8 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Damage splash / compact damage |  | ● |  | ● | ● |  | ● |  |  |  |  | 4 |  |
 | Mob highlight / ESP |  |  | ● | ● | ● |  | ● |  |  |  |  | 4 |  |
 | Ability cooldown HUD |  |  |  |  |  |  | ● |  |  | ● |  | 2 |  |
+| Quiver / low arrows alert |  |  |  | ● |  |  |  |  |  | ● |  | 2 | ✅ |
+| DPS meter |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 | Ragnarock / Tac timers |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
 | Arrow trajectories |  |  | ● |  |  |  |  |  |  |  |  | 1 |  |
 
@@ -111,9 +116,12 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | # | Vibe |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Boss highlight |  |  |  | ● | ● |  | ● |  |  |  | ● | 4 |  |
-| Miniboss / spawn alerts |  |  |  | ● | ● |  | ● |  |  |  | ● | 4 |  |
+| Miniboss / spawn alerts |  |  |  | ● | ● |  | ● |  |  |  | ● | 4 | ✅ |
+| Party slayer alert |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
+| Arrow poison reminder |  |  |  |  |  |  | ● |  |  |  |  | 1 | ✅ |
+| Enderman ferocity tracker |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 | Boss bar / slayer HUD |  |  |  | ● |  |  | ● |  |  | ● |  | 3 |  |
-| Enderman & Blaze helpers |  |  | ● | ● | ● |  | ● |  |  |  |  | 4 |  |
+| Enderman & Blaze helpers |  |  | ● | ● | ● |  | ● |  |  |  |  | 4 | ✅ |
 | Vampire helpers |  |  |  | ● |  |  | ● |  |  |  |  | 2 |  |
 | Slayer profit tracker |  |  |  | ● |  |  |  |  |  |  |  | 1 |  |
 
@@ -206,6 +214,7 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Pet display |  | ● |  | ● |  |  |  |  |  | ● |  | 3 | ✅ |
 | Inventory HUD |  |  | ● |  |  |  |  |  |  |  |  | 1 | ✅ |
 | No recipe book |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
+| Keep cursor position |  |  |  |  |  |  | ● | ● |  |  |  | 2 | ✅ |
 | Item list / recipe viewer |  |  |  |  |  |  | ● | ● | ● |  |  | 3 |  |
 | Inventory search |  | ● | ● | ● |  |  | ● |  | ● |  |  | 5 |  |
 | Wardrobe / loadout / pet keybinds | ● | ● | ● |  |  |  |  |  |  |  |  | 3 |  |
@@ -225,7 +234,7 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Command keybinds | ● |  |  |  |  | ● |  |  |  |  |  | 2 | ✅ |
 | Chat peek |  |  | ● |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Chat filters / compact chat |  |  | ● | ● | ● |  | ● |  | ● | ● |  | 6 |  |
-| Copy chat / infinite history |  |  | ● | ● |  |  |  |  |  |  |  | 2 |  |
+| Copy chat / infinite history |  |  | ● | ● |  |  |  |  |  |  |  | 2 | ✅ |
 | Party helper |  | ● |  | ● |  |  |  |  |  |  |  | 2 |  |
 | Image preview |  |  |  | ● |  |  |  | ● |  |  |  | 2 |  |
 | Custom chat rules |  |  |  |  |  |  | ● |  |  |  |  | 1 |  |
@@ -270,6 +279,7 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Player scale |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 | Kippy hat |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 | Custom inventory look |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
+| Body shape |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 
 ## Misc / QoL
 
@@ -280,7 +290,9 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Warp menu / quicknav |  |  |  | ● |  |  | ● |  |  |  |  | 2 |  |
 | Bazaar helpers |  |  |  | ● |  |  | ● |  |  |  |  | 2 |  |
 | Minion helper |  |  |  | ● |  |  |  |  |  |  |  | 1 |  |
-| Sound manager / mono audio |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
+| Profit tracker (inventory + sacks) |  |  |  | ● |  |  |  |  |  |  |  | 1 | ✅ |
+| Gummy Bear timer |  |  |  | ● |  |  |  |  |  |  |  | 1 | ✅ |
+| Sound manager / toggles |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Arrow hit sound |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
 
 ## ⚠ Automation / macro features (not listed above)
