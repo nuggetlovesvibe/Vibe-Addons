@@ -1,6 +1,11 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.29.2
+- Party Slayer Alert: fixed party members not being detected (party join/leave messages now read correctly)
+- Party list refreshes quietly when you join a SkyBlock server, so parties made earlier are known
+- Party Slayer debug message shows who's in your party
+
 ## 1.29.1
 - New Body Shape (Visual): clothed chest and hips shape with size sliders, synced
 

@@ -101,7 +101,6 @@ public final class ChatCommands extends Feature {
             return;
          }
          String plain = Skyblock.strip(message.getString());
-         PartyTracker.onChat(plain);
          if (this.isEnabled()) {
             this.onChat(plain);
          }

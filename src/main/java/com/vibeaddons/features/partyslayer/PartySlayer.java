@@ -20,7 +20,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
@@ -103,13 +102,8 @@ public final class PartySlayer extends Feature {
       bdef.copy(new Config().bubblePos);
       this.bubble.register("Party Slayer Bubble", "party_slayer_bubble", () -> this.isEnabled() && c().bubbleOn, () -> c().save(),
          "Steve's boss spawned!", "Revenant Horror V", bdef);
-      // Keep the party list current even when Chat Commands (which also feeds it) is off.
-      ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
-         if (!overlay && this.isEnabled()) {
-            PartyTracker.onChat(Skyblock.strip(message.getString()));
-         }
-      });
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         PartyTracker.wanted = this.isEnabled() && c().whose != WHOSE_EVERYONE;
          if (!this.isEnabled() || mc.player == null || mc.level == null) {
             this.bosses.clear();
             return;
@@ -190,7 +184,7 @@ public final class PartySlayer extends Feature {
          boolean track = this.tracked(owner, self);
          if (c().debug && this.debugged.add(s.getId())) {
             mc.player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§d[Party Slayer] §7found boss of §f" + owner
-               + (track ? " §a(tracked)" : " §c(not tracked - check \"Whose bosses\")")));
+               + (track ? " §a(tracked)" : " §c(not tracked, party: " + (PartyTracker.MEMBERS.isEmpty() ? "empty, type /p list" : String.join(", ", PartyTracker.MEMBERS)) + ")")));
          }
          if (!track) {
             continue;
