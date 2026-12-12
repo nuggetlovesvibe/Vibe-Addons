@@ -33,6 +33,21 @@ public abstract class ContainerLabelsMixin {
       }
    }
 
+   /** Storage Overlay handles its own slots: vanilla's (hidden) slots must not take drag/release clicks. */
+   @Inject(method = "mouseReleased", at = @At("HEAD"), cancellable = true, require = 0)
+   private void vibe$storageRelease(CallbackInfoReturnable<Boolean> cir) {
+      if (com.vibeaddons.features.storageoverlay.StorageOverlay.INSTANCE.takesOver((AbstractContainerScreen<?>)(Object)this)) {
+         cir.setReturnValue(true);
+      }
+   }
+
+   @Inject(method = "mouseDragged", at = @At("HEAD"), cancellable = true, require = 0)
+   private void vibe$storageDrag(CallbackInfoReturnable<Boolean> cir) {
+      if (com.vibeaddons.features.storageoverlay.StorageOverlay.INSTANCE.takesOver((AbstractContainerScreen<?>)(Object)this)) {
+         cir.setReturnValue(true);
+      }
+   }
+
    /** Overlays for every other container (chests, SkyBlock menus); recipe-book screens get them from RecipeBookScreenMixin. */
    @Inject(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;extractCarriedItem(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V"))
    private void vibe$overlay(GuiGraphicsExtractor g, int mx, int my, float pt, CallbackInfo ci) {

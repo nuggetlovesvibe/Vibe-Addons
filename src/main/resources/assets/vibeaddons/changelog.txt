@@ -1,6 +1,14 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.31.0
+- Storage Overlay: ender chest pages now show first, then backpacks
+- Storage Overlay: rename any page with the pencil icon next to its name (Enter to save, Esc to cancel)
+- Storage Overlay: new "Keep overlay open on pages" setting (on by default). Opening a page keeps every page on screen, hides the next/previous page bar, and lets you move items in and out of the open page with your inventory shown below
+- New Keep Cursor Position module (Misc): your cursor stays put when a new menu opens instead of jumping to the center
+- Galaxy and Cape moved to the Cosmetics tab
+- Skills tab renamed to Fishing
+
 ## 1.30.3
 - New Enderman Ferocity Tracker (Slayers): counts Ferocity procs on your Voidgloom, with procs per second and a session total
 - Shows your Fatal Tempo bonus (+10% Ferocity per level per hit for 3s, max +200%, Terminator shots count 3 hits) and time left

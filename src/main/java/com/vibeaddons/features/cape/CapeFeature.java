@@ -51,7 +51,7 @@ public final class CapeFeature extends Feature {
    public volatile String syncStatus = "";
 
    private CapeFeature() {
-      super("cape", "Cape", "Wear any image or GIF (Discord, Giphy, Tenor, Imgur...) as a cape. Other Vibe Addons users see it too.", Category.VISUAL, true);
+      super("cape", "Cape", "Wear any image or GIF (Discord, Giphy, Tenor, Imgur...) as a cape. Other Vibe Addons users see it too.", Category.COSMETICS, true);
    }
 
    @Override
