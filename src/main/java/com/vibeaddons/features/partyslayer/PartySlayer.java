@@ -222,12 +222,10 @@ public final class PartySlayer extends Feature {
             }
             owner = word;
          }
-         if (owner == null) {
-            owner = "?";
-         }
+         final String ownerName = owner == null ? "?" : owner;
          String bossName = bossName(tags, texts, s);
          if (c().debug && this.debugged.add(s.getId())) {
-            Chat.mod("§7Found §f" + (bossName == null ? "boss" : bossName) + " §7of §f" + owner
+            Chat.mod("§7Found §f" + (bossName == null ? "boss" : bossName) + " §7of §f" + ownerName
                + (track ? " §a(tracked)" : " §c(not tracked, party: "
                   + (PartyTracker.MEMBERS.isEmpty() ? "empty" : String.join(", ", PartyTracker.MEMBERS)) + ")"));
          }
@@ -235,7 +233,7 @@ public final class PartySlayer extends Feature {
             continue;
          }
          alive.add(s.getId());
-         Boss b = this.bosses.computeIfAbsent(s.getId(), id -> new Boss(id, owner));
+         Boss b = this.bosses.computeIfAbsent(s.getId(), id -> new Boss(id, ownerName));
          if (b.name == null) {
             b.name = bossName;
          }
