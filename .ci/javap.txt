@@ -1,0 +1,3 @@
+com.mojang.blaze3d.platform.InputConstants
+com.mojang.blaze3d.platform.InputConstants$Type
+net.minecraft.client.renderer.RenderPipelines
