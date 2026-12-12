@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.32.11
+- Item Value: auction items now show Raw lbin (lowest BIN of the base item, ignoring its modifiers) next to lbin (toggle in settings)
+
 ## 1.32.10
 - 1.8 sword block now only plays with swords. SkyBlock items count only if their rarity line says SWORD, no matter what item they look like
 

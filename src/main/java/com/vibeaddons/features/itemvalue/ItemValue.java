@@ -275,8 +275,14 @@ public final class ItemValue extends Feature {
             return;
          }
          int n = c.multiplyStack ? count : 1;
-         if (c.showLbin && ah.lbin() > 0) {
-            out.add(Component.literal(L + "lbin: " + V + big(ah.lbin() * (double) n)));
+         // Raw lbin: lowest BIN of the item id, ignoring its modifiers (bulk SkyCofl lowest-BIN list).
+         refresh(false);
+         String rawKey = key(stack);
+         Double raw = rawKey == null ? null : bins.get(rawKey);
+         String lb = c.showLbin && ah.lbin() > 0 ? L + "lbin: " + V + big(ah.lbin() * (double) n) : "";
+         String rl = c.showRawLbin && raw != null && raw > 0 ? L + "Raw lbin: " + V + big(raw * n) : "";
+         if (!lb.isEmpty() || !rl.isEmpty()) {
+            out.add(Component.literal(lb + (lb.isEmpty() || rl.isEmpty() ? "" : " ") + rl));
          }
          String med = c.showMedian && ah.median() > 0 ? L + "Med: " + V + big(ah.median() * (double) n) : "";
          String vol = c.showVolume ? L + "Vol: " + V + volume(ah.volume()) : "";
@@ -336,6 +342,7 @@ public final class ItemValue extends Feature {
       public boolean showBuy = true;
       public boolean showSell = true;
       public boolean showLbin = true;
+      public boolean showRawLbin = true;
       public boolean showMedian = true;
       public boolean showVolume = true;
       public boolean showCraft = true;
@@ -366,6 +373,7 @@ public final class ItemValue extends Feature {
          Config c = Config.get();
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Toggle("Lowest BIN (lbin)", () -> c.showLbin, v -> c.showLbin = v));
+         this.rows.add(new Toggle("Raw lbin (lowest BIN of the base item)", () -> c.showRawLbin, v -> c.showRawLbin = v));
          this.rows.add(new Toggle("Value of similar auctions (Med)", () -> c.showMedian, v -> c.showMedian = v));
          this.rows.add(new Toggle("Volume", () -> c.showVolume, v -> c.showVolume = v));
          this.rows.add(new Toggle("Full craft cost", () -> c.showCraft, v -> c.showCraft = v));
