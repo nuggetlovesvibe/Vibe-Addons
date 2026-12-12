@@ -276,15 +276,19 @@ public final class GalaxyPreview {
     */
    public static void renderPreview(int[] out, GalaxySettings s, double t, double phase, double vaporAngle, double yaw01, double pitch01, double pxPerScreenPx, double body) {
       int st = Math.floorMod(s.style, PAL.length);
-      double[] glow = PAL[st][4];
-      double[] line = PAL[st][5];
+      double ob = s.outlineBrightness;
+      double[] line = PAL[st][5].clone();
       if (st == 7) {
          double[] c = hueRotate(0.95, 0.42, 0.9, t * 0.6 + yaw01 * Math.PI * 2.0);
-         glow = c;
          line = new double[]{0.7 + 0.3 * c[0], 0.7 + 0.3 * c[1], 0.7 + 0.3 * c[2]};
       }
+      // Outline brightness above 100% pushes the line to full white (black on Void).
+      double lift = Math.max(0.0, Math.min(1.0, ob - 1.0));
+      double tgt = st == 5 ? 0.0 : 1.0;
+      for (int i = 0; i < 3; i++) {
+         line[i] += (tgt - line[i]) * lift;
+      }
 
-      double pulse = 0.85 + 0.15 * Math.sin(t * 2.0);
       boolean handOnly = body <= 0.0;
       boolean bodyOnly = body >= 1.0;
       // Dissolve front: sweeps a bit past both ends so the transition starts and ends cleanly.
@@ -335,19 +339,7 @@ public final class GalaxyPreview {
                double b = c[2] * shade;
                boolean outline = useBody ? s.bodyOutline : s.outline;
                double ePx = outline ? edge / pxPerScreenPx : 10000.0;
-               double gl = Math.exp(-ePx / 12.0) * 0.55 * pulse * s.brightness;
-               if (st == 5) {
-                  double k3 = Math.min(1.0, gl);
-                  r += (glow[0] - r) * k3;
-                  g += (glow[1] - g) * k3;
-                  b += (glow[2] - b) * k3;
-               } else {
-                  r += glow[0] * gl;
-                  g += glow[1] * gl;
-                  b += glow[2] * gl;
-               }
-
-               double ln = Math.max(1.0 - ss(1.25, 2.25, ePx), spark);
+               double ln = Math.max((1.0 - ss(1.25, 2.25, ePx)) * Math.min(ob, 1.0), spark);
                r += (line[0] - r) * ln;
                g += (line[1] - g) * ln;
                b += (line[2] - b) * ln;

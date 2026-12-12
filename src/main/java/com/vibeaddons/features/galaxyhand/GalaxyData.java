@@ -75,7 +75,7 @@ public final class GalaxyData {
       }
    }
 
-   /** Writes one set of galaxy settings into texels 0..7 of a row of the overlay texture. */
+   /** Writes one set of galaxy settings into texels 0..8 of a row of the overlay texture. */
    private static void writeRow(NativeImage img, int y, GalaxySettings s, double phase, double yaw01, double pitch01) {
       write(img, 0, y, s.style / 31.0, s.brightness / 3.0);
       write(img, 1, y, phase / 600.0, s.vaporOpacity);
@@ -85,6 +85,7 @@ public final class GalaxyData {
       write(img, 5, y, s.outline ? 1.0 : 0.0, s.backgroundMode == 0 ? 1.0 : 0.0);
       write(img, 6, y, s.twinkleBrightness, s.twinkle ? 1.0 : 0.0);
       write(img, 7, y, s.starDrift / 15.0, s.bodyOutline ? 1.0 : 0.0);
+      write(img, 8, y, s.outlineBrightness / 2.0, 0.0);
    }
 
    private static int u16(double v) {

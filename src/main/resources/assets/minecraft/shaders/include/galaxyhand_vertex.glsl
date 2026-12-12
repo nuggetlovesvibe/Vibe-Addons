@@ -42,7 +42,7 @@ void galaxy_default_settings(out vec4 A, out vec4 B, out vec4 C, out vec4 D) {
     A = vec4(1.0, 1.0, GameTime * 1200.0, 0.35);
     B = vec4(1.0, 0.0, 0.5, 0.0);
     C = vec4(0.10, 0.25, 1.0, 1.0);
-    D = vec4(0.6, 1.0, 8.0, 0.0);
+    D = vec4(0.6, 1.0, 8.0, 1.0);
 }
 
 // ---- live settings, written by the mod into row 0 of the entity overlay texture (Sampler1) ----
@@ -53,7 +53,7 @@ float galaxy_u16(float hi, float lo) {
 
 // A = (style, brightness, vaporPhase, vaporOpacity), B = (galaxyOpacity, yaw 0..1, pitch 0..1, valid)
 // C = (starDensity, vaporAngle 0..1, outline, followLook)
-// D = (twinkleAmount, twinkleOn, 0, 0)
+// D = (twinkleAmount, twinkleOn, starDrift, outlineBrightness 0..2)
 void galaxy_read_settings(sampler2D overlay, out vec4 A, out vec4 B, out vec4 C, out vec4 D) {
     vec4 t0 = texelFetch(overlay, ivec2(0, galaxy_row), 0);
     vec4 t1 = texelFetch(overlay, ivec2(1, galaxy_row), 0);
@@ -63,6 +63,7 @@ void galaxy_read_settings(sampler2D overlay, out vec4 A, out vec4 B, out vec4 C,
     vec4 t5 = texelFetch(overlay, ivec2(5, galaxy_row), 0);
     vec4 t6 = texelFetch(overlay, ivec2(6, galaxy_row), 0);
     vec4 t7 = texelFetch(overlay, ivec2(7, galaxy_row), 0);
+    vec4 t8 = texelFetch(overlay, ivec2(8, galaxy_row), 0);
     bool valid = abs(galaxy_u16(t3.b, t3.a) * 65535.0 - 43981.0) < 0.5;   // 0xABCD
     if (!valid) {
         galaxy_default_settings(A, B, C, D);
@@ -76,5 +77,5 @@ void galaxy_read_settings(sampler2D overlay, out vec4 A, out vec4 B, out vec4 C,
     C = vec4(galaxy_u16(t4.r, t4.g) * 0.5, galaxy_u16(t4.b, t4.a),
              (galaxy_body_flag > 0.5 ? galaxy_u16(t7.b, t7.a) : galaxy_u16(t5.r, t5.g)) > 0.5 ? 1.0 : 0.0,
              galaxy_u16(t5.b, t5.a) > 0.5 ? 1.0 : 0.0);
-    D = vec4(galaxy_u16(t6.r, t6.g), galaxy_u16(t6.b, t6.a) > 0.5 ? 1.0 : 0.0, floor(galaxy_u16(t7.r, t7.g) * 15.0 + 0.5), 0.0);
+    D = vec4(galaxy_u16(t6.r, t6.g), galaxy_u16(t6.b, t6.a) > 0.5 ? 1.0 : 0.0, floor(galaxy_u16(t7.r, t7.g) * 15.0 + 0.5), galaxy_u16(t8.r, t8.g) * 2.0);
 }

@@ -1,11 +1,11 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
-## 1.32.3
+## 1.32.4
+- Galaxy: the outline is now just a thin line on the edges, with no glow spreading into the rest of the galaxy
+- Galaxy: new "Outline brightness" slider (0-200%). Lower fades the outline, higher makes it brighter. Other players see your setting
 - New /vibe disableall command turns off every module at once
 - One-click "Download (latest)" link in the GitHub Install section
-
-## 1.32.2
 - DPS Meter now only counts your own damage: numbers must pop up on a mob you just hit, where your arrow landed, on a Ferocity proc, or around you after an ability. Other players' damage is ignored (toggle "Only my damage")
 - DPS Meter shows your last single hit next to DPS (toggle "Show single hit")
 - New Combat module: Compact Damage. Floating damage numbers show as 3.9m instead of 3865659 (k/m/b/t), with a decimals option
