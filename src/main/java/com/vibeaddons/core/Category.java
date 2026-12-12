@@ -3,7 +3,7 @@ package com.vibeaddons.core;
 /** Menu categories, in sidebar order. Each has an accent colour used for its sidebar icon and card markers. */
 public enum Category {
    ALL("All", 0xFFE6E6EE, "☰"),
-   SKILLS("Skills", 0xFF55FFFF, "✎"),
+   FISHING("Fishing", 0xFF55AAFF, "⚓"),
    DUNGEONS("Dungeons", 0xFFFF5555, "☠"),
    MINING("Mining", 0xFF55FFFF, "⛏"),
    FORAGING("Foraging", 0xFF55FF55, "♣"),
