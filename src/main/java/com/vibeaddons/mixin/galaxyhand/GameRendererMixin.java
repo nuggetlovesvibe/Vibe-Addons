@@ -14,7 +14,7 @@ public class GameRendererMixin {
       method = {"render"},
       at = {@At("HEAD")}
    )
-   private void galaxyhand$updateData(DeltaTracker deltaTracker, boolean renderLevel, CallbackInfo ci) {
+   private void galaxyhand$updateData(CallbackInfo ci) {
       GalaxyData.update();
    }
 }
