@@ -1,5 +1,6 @@
-# On every push to main: build, and if gradle.properties has a new version, publish the jar to
-# "vibe addons/" and update version.json there. The in-game updater reads that folder.
+# On every push to main: if gradle.properties has a new version, build one jar per Minecraft version
+# (mc_versions), publish them to "vibe addons/" with version.json, and make one GitHub Release per
+# Minecraft version. The in-game updater reads version.json and picks the jar for its Minecraft version.
 name: release
 on:
   push:
@@ -27,43 +28,67 @@ jobs:
         id: v
         run: |
           VERSION=$(grep '^version=' gradle.properties | cut -d= -f2)
-          MC=$(grep '^minecraft_version=' gradle.properties | cut -d= -f2)
+          MCS=$(grep '^mc_versions=' gradle.properties | cut -d= -f2 | tr ',' ' ')
           CURRENT=$(jq -r .version "vibe addons/version.json" 2>/dev/null || echo none)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "mc=$MC" >> "$GITHUB_OUTPUT"
+          echo "mcs=$MCS" >> "$GITHUB_OUTPUT"
           if [ "$VERSION" = "$CURRENT" ]; then echo "release=false" >> "$GITHUB_OUTPUT"; else echo "release=true" >> "$GITHUB_OUTPUT"; fi
       - name: build
         if: steps.v.outputs.release == 'true'
-        run: chmod +x ./gradlew && ./gradlew build
-      - name: publish to "vibe addons/"
+        run: |
+          chmod +x ./gradlew
+          for MC in ${{ steps.v.outputs.mcs }}; do ./gradlew build -Pmc=$MC; done
+      - name: publish
         if: steps.v.outputs.release == 'true'
         run: |
           V=${{ steps.v.outputs.version }}
-          MC=${{ steps.v.outputs.mc }}
-          JAR="Vibe-Addons-$V-mc$MC.jar"
+          MCS="${{ steps.v.outputs.mcs }}"
+          DEFAULT=${MCS%% *}
+          REPO=${{ github.repository }}
           mkdir -p "vibe addons"
           rm -f "vibe addons"/*.jar
-          cp "build/libs/vibe-addons-$V.jar" "vibe addons/$JAR"
-          jq -n --arg v "$V" --arg j "$JAR" --arg mc "$MC" '{version:$v, jar:$j, minecraft:$mc}' > "vibe addons/version.json"
+          BUILDS='{}'
+          for MC in $MCS; do
+            JAR="Vibe-Addons-$V-mc$MC.jar"
+            cp "build/libs/vibe-addons-mc$MC-$V.jar" "vibe addons/$JAR"
+            cp "vibe addons/$JAR" "Vibe-Addons-$MC.jar"
+            BUILDS=$(jq -c --arg mc "$MC" --arg j "$JAR" '. + {($mc): $j}' <<< "$BUILDS")
+          done
+          # Top-level jar/minecraft stay the default version's, for updaters older than 1.32.11.
+          jq -n --arg v "$V" --arg j "Vibe-Addons-$V-mc$DEFAULT.jar" --arg mc "$DEFAULT" --argjson b "$BUILDS" \
+            '{version:$v, jar:$j, minecraft:$mc, builds:$b}' > "vibe addons/version.json"
+          # README download links: the default version uses releases/latest, the others their own release tag.
+          for MC in $MCS; do
+            if [ "$MC" != "$DEFAULT" ]; then
+              sed -i -E "s#releases/download/v[^/]+-mc$MC/Vibe-Addons-$MC.jar#releases/download/v$V-mc$MC/Vibe-Addons-$MC.jar#" README.md
+            fi
+          done
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "vibe addons"
+          git add "vibe addons" README.md
           git commit -m "Release Vibe Addons $V"
           git push
-          # GitHub Release with a stable-named copy so the README's
-          # releases/latest/download/Vibe-Addons.jar link always works.
-          cp "vibe addons/$JAR" Vibe-Addons.jar
-          {
-            echo "## [⬇ Download Vibe Addons $V](https://github.com/${{ github.repository }}/releases/download/v$V/Vibe-Addons.jar)"
+          CHANGES=$(awk -v v="## $V" '$0==v{f=1;next} /^## /{f=0} f&&/^- /' src/main/resources/assets/vibeaddons/changelog.txt)
+          notes() {
+            echo "## [⬇ Download Vibe Addons $V for Minecraft $1](https://github.com/$REPO/releases/download/$2/Vibe-Addons-$1.jar)"
             echo
-            echo "1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for Minecraft $MC."
-            echo "2. Get [Fabric API](https://modrinth.com/mod/fabric-api) for $MC."
+            echo "1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for Minecraft $1."
+            echo "2. Get [Fabric API](https://modrinth.com/mod/fabric-api) for $1."
             echo "3. Put both jars in your \`.minecraft/mods\` folder and launch the Fabric profile."
-            echo "4. In game: \`/vibe key <your key>\`, then \`/vibe\` or Right Shift. Updates install themselves (\`/vibe update\`)."
+            echo "4. In game: \`/vibe key <your key>\`, then \`/vibe\` or Right Shift. Updates install themselves (\`/vibe update\`) and match your Minecraft version."
             echo
             echo "### Changes"
-            awk -v v="## $V" '$0==v{f=1;next} /^## /{f=0} f&&/^- /' src/main/resources/assets/vibeaddons/changelog.txt
-          } > notes.md
-          gh release create "v$V" Vibe-Addons.jar "vibe addons/$JAR" --title "Vibe Addons $V" --notes-file notes.md --latest
+            echo "$CHANGES"
+          }
+          # Other versions first, so the default version's release is the newest and "latest".
+          for MC in $MCS; do
+            [ "$MC" = "$DEFAULT" ] && continue
+            notes "$MC" "v$V-mc$MC" > notes.md
+            gh release create "v$V-mc$MC" "Vibe-Addons-$MC.jar" --title "Vibe Addons $V (MC $MC)" --notes-file notes.md --latest=false
+          done
+          # Vibe-Addons.jar is kept as an alias of the default build for older download links.
+          cp "Vibe-Addons-$DEFAULT.jar" Vibe-Addons.jar
+          notes "$DEFAULT" "v$V" > notes.md
+          gh release create "v$V" "Vibe-Addons-$DEFAULT.jar" Vibe-Addons.jar --title "Vibe Addons $V (MC $DEFAULT)" --notes-file notes.md --latest
         env:
           GH_TOKEN: ${{ github.token }}

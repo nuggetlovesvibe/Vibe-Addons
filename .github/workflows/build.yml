@@ -8,6 +8,11 @@ on:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # Keep in sync with mc_versions in gradle.properties.
+        mc: ['26.2', '26.3']
     steps:
       - name: checkout repository
         uses: actions/checkout@v6
@@ -22,18 +27,18 @@ jobs:
       - name: setup gradle
         uses: gradle/actions/setup-gradle@v6
       - name: build
-        run: chmod +x ./gradlew && ./gradlew build
+        run: chmod +x ./gradlew && ./gradlew build -Pmc=${{ matrix.mc }}
       # Starts the real game headless and force-applies every mixin, so a wrong injection target fails the build
       # instead of crashing players on launch.
       - name: check mixins in game
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri > /dev/null
           mkdir -p run
-          LIBGL_ALWAYS_SOFTWARE=1 VIBE_MIXIN_AUDIT=1 timeout 300 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient > client.log 2>&1 || true
+          LIBGL_ALWAYS_SOFTWARE=1 VIBE_MIXIN_AUDIT=1 timeout 300 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -Pmc=${{ matrix.mc }} > client.log 2>&1 || true
           grep -E "Mixin apply|InvalidInjection|VIBE_AUDIT" client.log | cut -c1-400 || true
           grep -q "VIBE_AUDIT_OK" client.log
       - name: capture build artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: vibe-addons
+          name: vibe-addons-mc${{ matrix.mc }}
           path: build/libs/

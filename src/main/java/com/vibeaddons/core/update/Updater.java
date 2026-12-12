@@ -75,9 +75,49 @@ public final class Updater {
          throw new IllegalStateException("Update check failed (" + res.statusCode() + ")");
       }
       JsonObject o = JsonParser.parseString(res.body()).getAsJsonObject();
+      String jar = jarFor(o, minecraftVersion());
+      if (jar == null) {
+         // No build of the newest version for this Minecraft version: nothing to install.
+         return false;
+      }
       latestVersion = o.get("version").getAsString();
-      latestJar = o.get("jar").getAsString();
+      latestJar = jar;
       return compare(latestVersion, currentVersion()) > 0;
+   }
+
+   /** The running Minecraft version, e.g. "26.3" or "26.3.1". */
+   static String minecraftVersion() {
+      return FabricLoader.getInstance().getModContainer("minecraft").map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("");
+   }
+
+   /**
+    * Picks the jar built for this Minecraft version. version.json's "builds" maps Minecraft version to jar name
+    * ("26.2", "26.3"); a patch release like 26.3.1 uses the 26.3 build. Without "builds" (old format), "jar" is used
+    * if its "minecraft" matches. Returns null when there is no matching build.
+    */
+   static String jarFor(JsonObject o, String mc) {
+      String minor = minor(mc);
+      if (o.has("builds") && o.get("builds").isJsonObject()) {
+         JsonObject b = o.getAsJsonObject("builds");
+         if (b.has(mc)) {
+            return b.get(mc).getAsString();
+         }
+         for (String k : b.keySet()) {
+            if (minor(k).equals(minor)) {
+               return b.get(k).getAsString();
+            }
+         }
+         return null;
+      }
+      if (o.has("minecraft") && !minor(o.get("minecraft").getAsString()).equals(minor)) {
+         return null;
+      }
+      return o.get("jar").getAsString();
+   }
+
+   private static String minor(String v) {
+      String[] p = v.split("\\.");
+      return p.length >= 2 ? p[0] + "." + p[1] : v;
    }
 
    private static volatile boolean checking;
