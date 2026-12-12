@@ -40,13 +40,14 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Party Slayer Alert: scans entities for slayer bosses, reads the boss's name tags (boss name, tier, "Spawned by"),
+ * Party Slayer Alert: scans entities for slayer bosses, reads the boss's name tags (boss name, tier, "<Name>'s SLAYER BOSS" or "Spawned by"),
  * and when the owner is in your party (or on your name list) alerts you and highlights the boss with ESP and a
  * tracer (direct line or a walking path).
  */
 public final class PartySlayer extends Feature {
    public static final PartySlayer INSTANCE = new PartySlayer();
-   private static final Pattern SPAWNED_BY = Pattern.compile("(?i)Spawned by:?\\s*(?:\\[[^]]+]\\s*)?(\\w{1,16})");
+   /** "INinoI's SLAYER BOSS", possibly with a rank: everything before "'s SLAYER BOSS". */
+   private static final Pattern OWNER_TAG = Pattern.compile("^(.{1,40}?)['’]s\\s+SLAYER BOSS", Pattern.CASE_INSENSITIVE);
    private static final Pattern TIER = Pattern.compile("\\b([IVX]{1,4})\\b");
    private static final String[] BOSSES = {
       "Revenant Horror", "Atoned Horror", "Tarantula Broodfather", "Conjoined Brood", "Sven Packmaster", "Voidgloom Seraph",
@@ -195,24 +196,34 @@ public final class PartySlayer extends Feature {
       }
       for (int i = 0; i < tags.size(); i++) {
          String text = texts.get(i);
-         if (!text.toLowerCase(Locale.ROOT).contains("spawned by")) {
+         String lower = text.toLowerCase(Locale.ROOT);
+         // Owner tag: "<Name>'s SLAYER BOSS" (current Hypixel) or "Spawned by: <Name>" (older).
+         String names;
+         Matcher m;
+         if ((m = OWNER_TAG.matcher(text)).find()) {
+            names = m.group(1);
+         } else if (lower.contains("spawned by")) {
+            names = text.substring(lower.indexOf("spawned by") + 10);
+         } else {
             continue;
          }
          Entity s = tags.get(i);
-         // Owner: any word on the tag that is a tracked name (survives ranks, symbols and odd formatting),
-         // otherwise the name right after "Spawned by:".
+         // Any word that is a tracked name (survives ranks, symbols and odd formatting), else the last word (the name after any rank).
          String owner = null;
          boolean track = false;
-         for (String word : text.substring(text.toLowerCase(Locale.ROOT).indexOf("spawned by") + 10).split("[^A-Za-z0-9_]+")) {
-            if (!word.isEmpty() && this.tracked(word, self)) {
+         for (String word : names.split("[^A-Za-z0-9_]+")) {
+            if (word.isEmpty()) {
+               continue;
+            }
+            if (this.tracked(word, self)) {
                owner = word;
                track = true;
                break;
             }
+            owner = word;
          }
          if (owner == null) {
-            Matcher m = SPAWNED_BY.matcher(text);
-            owner = m.find() ? m.group(1) : "?";
+            owner = "?";
          }
          String bossName = bossName(tags, texts, s);
          if (c().debug && this.debugged.add(s.getId())) {

@@ -2,7 +2,7 @@
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
 ## 1.29.4
-- Party Slayer Alert: matches the boss owner against your party by any name on the "Spawned by" tag, so ranks and odd formatting no longer break it
+- Party Slayer Alert: fixed, now reads Hypixel's new "<Name>'s SLAYER BOSS" tag (it was only looking for the old "Spawned by" tag)
 - New /vibe slayerdebug: lists nearby name tags, your party and what Party Slayer Alert sees
 
 ## 1.29.3
