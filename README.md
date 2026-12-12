@@ -6,7 +6,7 @@ All-in-one Hypixel Skyblock client mod. Fabric, Minecraft Java 26.2, needs Fabri
 `./gradlew build` (Java 25). Jar lands in `build/libs/`. Every push is also built by GitHub Actions (download the jar from the run's artifacts).
 
 ## Install
-Download the jar from [`vibe addons/`](vibe%20addons/) into your `mods` folder (needs Fabric API). One jar has every module.
+**[⬇ Download Vibe Addons (latest)](https://github.com/nuggetlovesvibe/vibe-addons/releases/latest/download/Vibe-Addons.jar)**, then put it in your `mods` folder with [Fabric API](https://modrinth.com/mod/fabric-api) (Fabric, Minecraft 26.2). One jar has every module.
 
 ## Updates
 The mod checks `vibe addons/version.json` on start and every 5-10 minutes. When a newer version is listed, a popup with an Update button shows in the bottom-right of menus (or run `/vibe update`).
