@@ -1,6 +1,12 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.30.0
+- Party Slayer Alert: when your boss spawns, its coords go in party chat ("x: y: z: | Revenant Horror 4")
+- Party members with the mod get a waypoint, tracer and alert from those coords, even out of render distance
+- Miniboss tracers and outlines for every slayer, with their own colour
+- Works for every tier of every slayer
+
 ## 1.29.4
 - Party Slayer Alert: fixed, now reads Hypixel's new "<Name>'s SLAYER BOSS" tag (it was only looking for the old "Spawned by" tag)
 - New /vibe slayerdebug: lists nearby name tags, your party and what Party Slayer Alert sees
