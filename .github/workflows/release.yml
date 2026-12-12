@@ -92,3 +92,13 @@ jobs:
           gh release create "v$V" "Vibe-Addons-$DEFAULT.jar" Vibe-Addons.jar --title "Vibe Addons $V (MC $DEFAULT)" --notes-file notes.md --latest
         env:
           GH_TOKEN: ${{ github.token }}
+      # Older releases were titled "Vibe Addons X" and were all 26.2 builds: add the Minecraft version to their titles.
+      - name: label older releases
+        if: steps.v.outputs.release == 'true'
+        run: |
+          gh api "repos/${{ github.repository }}/releases?per_page=100" --jq '.[] | select(.name | test("\\(MC ") | not) | "\(.id) \(.tag_name)"' |
+          while read -r ID TAG; do
+            gh api -X PATCH "repos/${{ github.repository }}/releases/$ID" -f name="Vibe Addons ${TAG#v} (MC 26.2)" --silent
+          done
+        env:
+          GH_TOKEN: ${{ github.token }}
