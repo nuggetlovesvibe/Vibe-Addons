@@ -1,6 +1,13 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.29.3
+- Party Slayer Alert rewritten: reads each boss's name, tier and owner and checks it against your party
+- ESP: box outline, filled in and wires, each with colour, opacity and thickness settings
+- Tracer: off, direct or path finding (walks around walls), with colour and thickness
+- Alerts: title on screen, chat message, bubble and sound
+- Extra player names list and a "Check party list" button
+
 ## 1.29.2
 - Party Slayer Alert: fixed party members not being detected (party join/leave messages now read correctly)
 - Party list refreshes quietly when you join a SkyBlock server, so parties made earlier are known

@@ -6,16 +6,17 @@ import com.vibeaddons.core.JsonConfig;
 import com.vibeaddons.core.hud.Bubble;
 import com.vibeaddons.core.hud.HudPos;
 import com.vibeaddons.core.render.WorldBoxes;
-import com.vibeaddons.core.ui.Colors;
+import com.vibeaddons.core.ui.Palette;
 import com.vibeaddons.core.ui.VibeScreen;
+import com.vibeaddons.core.util.Chat;
 import com.vibeaddons.core.util.PartyTracker;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
+import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -24,31 +25,40 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Party Slayer Alert: when a party member (or anyone on your list) spawns a slayer boss near you, pops a bubble
- * notification and draws a tracer and box to the boss, so you can help with the boss you're trading.
+ * Party Slayer Alert: scans entities for slayer bosses, reads the boss's name tags (boss name, tier, "Spawned by"),
+ * and when the owner is in your party (or on your name list) alerts you and highlights the boss with ESP and a
+ * tracer (direct line or a walking path).
  */
 public final class PartySlayer extends Feature {
    public static final PartySlayer INSTANCE = new PartySlayer();
-   private static final Pattern SPAWNED_BY = Pattern.compile("Spawned by:\\s*(?:\\[[^]]+]\\s*)?(\\w{1,16})");
-   /** "Boss ([IVX]+)" per boss name, compiled on first use instead of on every name-tag check. */
-   private static final java.util.Map<String, Pattern> TIER = new java.util.concurrent.ConcurrentHashMap<>();
-   /** extraNames split once per edit instead of once per tag per scan. */
-   private static String extraSplitFor;
-   private static String[] extraSplit = new String[0];
+   private static final Pattern SPAWNED_BY = Pattern.compile("Spawned by:?\\s*(?:\\[[^]]+]\\s*)?(\\w{1,16})");
+   private static final Pattern TIER = Pattern.compile("\\b([IVX]{1,4})\\b");
    private static final String[] BOSSES = {
       "Revenant Horror", "Atoned Horror", "Tarantula Broodfather", "Conjoined Brood", "Sven Packmaster", "Voidgloom Seraph",
       "Inferno Demonlord", "Riftstalker Bloodfiend", "Bloodfiend"
    };
+   static final String[] WHOSE = {"Mine + party", "Party only", "Everyone's"};
+   static final int WHOSE_ME_AND_PARTY = 0;
+   static final int WHOSE_PARTY = 1;
+   static final int WHOSE_EVERYONE = 2;
+   static final String[] TRACER = {"Off", "Direct", "Path finding"};
+   static final int TRACER_OFF = 0;
+   static final int TRACER_DIRECT = 1;
+   static final int TRACER_PATH = 2;
 
    static final class Boss {
       final int standId;
@@ -56,6 +66,9 @@ public final class PartySlayer extends Feature {
       String name;
       Entity mob;
       Vec3 last;
+      List<Vec3> path;
+      BlockPos pathFrom;
+      BlockPos pathTo;
 
       Boss(int standId, String owner) {
          this.standId = standId;
@@ -66,14 +79,12 @@ public final class PartySlayer extends Feature {
    private final Map<Integer, Boss> bosses = new HashMap<>();
    private final Set<Integer> announced = new HashSet<>();
    private final Set<Integer> debugged = new HashSet<>();
-   static final String[] WHOSE = {"Mine + party", "Party only", "Everyone's"};
-   static final int WHOSE_ME_AND_PARTY = 0;
-   static final int WHOSE_PARTY = 1;
-   static final int WHOSE_EVERYONE = 2;
+   private String[] extraSplit = new String[0];
+   private String extraSplitFor;
    private final Bubble bubble = new Bubble("☠", () -> c().bubble, () -> c().bubblePos);
 
    private PartySlayer() {
-      super("partyslayer", "Party Slayer Alert", "ESP, tracer and bubble for your and your party's slayer bosses", Category.SLAYERS, false);
+      super("partyslayer", "Party Slayer Alert", "Alert, ESP and tracer for your party's slayer bosses", Category.SLAYERS, false);
    }
 
    @Override
@@ -111,6 +122,11 @@ public final class PartySlayer extends Feature {
          if (mc.player.tickCount % 5 == 0) {
             this.scan(mc);
          }
+         if (c().tracerMode == TRACER_PATH && mc.player.tickCount % 10 == 0) {
+            for (Boss b : this.bosses.values()) {
+               this.updatePath(mc, b);
+            }
+         }
       });
       LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
          try {
@@ -120,7 +136,9 @@ public final class PartySlayer extends Feature {
       });
    }
 
-   private boolean tracked(String name, String self) {
+   // ---------------------------------------------------------------- detection
+
+   boolean tracked(String name, String self) {
       Config c = c();
       if (c.whose == WHOSE_EVERYONE) {
          return true;
@@ -133,11 +151,11 @@ public final class PartySlayer extends Feature {
             return true;
          }
       }
-      if (!c.extraNames.equals(extraSplitFor)) {
-         extraSplit = c.extraNames.split("[,\\s]+");
-         extraSplitFor = c.extraNames;
+      if (!c.extraNames.equals(this.extraSplitFor)) {
+         this.extraSplit = c.extraNames.trim().split("[,\\s]+");
+         this.extraSplitFor = c.extraNames;
       }
-      for (String n : extraSplit) {
+      for (String n : this.extraSplit) {
          if (!n.isEmpty() && n.equalsIgnoreCase(name)) {
             return true;
          }
@@ -145,7 +163,7 @@ public final class PartySlayer extends Feature {
       return false;
    }
 
-   /** Name-tag text of an entity: armor stand names, or text displays (newer servers use those for tags). */
+   /** Name-tag text of an entity: armor stand names, text displays, or visible custom names. */
    private static String tagText(Entity e) {
       try {
          if (e instanceof ArmorStand s && s.hasCustomName()) {
@@ -181,10 +199,12 @@ public final class PartySlayer extends Feature {
          }
          Entity s = tags.get(i);
          String owner = m.group(1);
+         String bossName = bossName(tags, texts, s);
          boolean track = this.tracked(owner, self);
          if (c().debug && this.debugged.add(s.getId())) {
-            mc.player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§d[Party Slayer] §7found boss of §f" + owner
-               + (track ? " §a(tracked)" : " §c(not tracked, party: " + (PartyTracker.MEMBERS.isEmpty() ? "empty, type /p list" : String.join(", ", PartyTracker.MEMBERS)) + ")")));
+            Chat.mod("§7Found §f" + (bossName == null ? "boss" : bossName) + " §7of §f" + owner
+               + (track ? " §a(tracked)" : " §c(not tracked, party: "
+                  + (PartyTracker.MEMBERS.isEmpty() ? "empty" : String.join(", ", PartyTracker.MEMBERS)) + ")"));
          }
          if (!track) {
             continue;
@@ -192,7 +212,7 @@ public final class PartySlayer extends Feature {
          alive.add(s.getId());
          Boss b = this.bosses.computeIfAbsent(s.getId(), id -> new Boss(id, owner));
          if (b.name == null) {
-            b.name = bossName(tags, texts, s);
+            b.name = bossName;
          }
          if (b.mob == null || b.mob.isRemoved()) {
             b.mob = findMob(mc, s);
@@ -211,9 +231,8 @@ public final class PartySlayer extends Feature {
       }
    }
 
-   /** The boss name tag sits just above the "Spawned by" tag. */
+   /** The boss's own name tag ("☠ Revenant Horror IV 2M❤") sits within a couple of blocks of the "Spawned by" tag. */
    private static String bossName(List<Entity> tags, List<String> texts, Entity spawnedBy) {
-      String best = null;
       for (int i = 0; i < tags.size(); i++) {
          Entity o = tags.get(i);
          if (o == spawnedBy) {
@@ -222,25 +241,26 @@ public final class PartySlayer extends Feature {
          double dx = o.getX() - spawnedBy.getX();
          double dz = o.getZ() - spawnedBy.getZ();
          double dy = o.getY() - spawnedBy.getY();
-         if (dx * dx + dz * dz < 2.0 && dy > -0.5 && dy < 2.0) {
+         if (dx * dx + dz * dz < 4.0 && dy > -1.0 && dy < 2.5) {
             String n = texts.get(i);
             for (String b : BOSSES) {
-               if (n.contains(b)) {
-                  Matcher tier = TIER.computeIfAbsent(b, k -> Pattern.compile(Pattern.quote(k) + " ([IVX]+)")).matcher(n);
-                  return tier.find() ? b + " " + tier.group(1) : b;
+               int at = n.indexOf(b);
+               if (at >= 0) {
+                  Matcher tier = TIER.matcher(n.substring(at + b.length()));
+                  return tier.lookingAt() || tier.find() ? b + " " + tier.group(1) : b;
                }
             }
          }
       }
-      return best;
+      return null;
    }
 
-   /** The boss mob itself: the nearest non-armor-stand creature just below the name tags. */
+   /** The boss mob: the nearest living non-player entity just below the name tags. */
    private static Entity findMob(Minecraft mc, Entity tag) {
       Entity best = null;
       double bestD = 9.0;
       for (Entity e : mc.level.entitiesForRendering()) {
-         if (!(e instanceof LivingEntity) || e instanceof ArmorStand || e instanceof net.minecraft.world.entity.player.Player || e.isRemoved()) {
+         if (!(e instanceof LivingEntity) || e instanceof ArmorStand || e instanceof Player || e.isRemoved()) {
             continue;
          }
          double dx = e.getX() - tag.getX();
@@ -260,54 +280,238 @@ public final class PartySlayer extends Feature {
 
    private void announce(Boss b) {
       Config c = c();
+      Minecraft mc = Minecraft.getInstance();
       String boss = b.name == null ? "Slayer boss" : b.name;
       if (c.bubbleOn) {
          this.bubble.show(b.owner + "'s boss spawned!", boss);
       }
+      if (c.title) {
+         mc.gui.hud.setTimes(0, 40, 10);
+         mc.gui.hud.setTitle(Component.literal("§c§l" + b.owner + "'s boss!"));
+         mc.gui.hud.setSubtitle(Component.literal("§f" + boss));
+      }
+      if (c.chat) {
+         Chat.mod("§c" + b.owner + "§7's §f" + boss + " §7spawned" + (mc.player == null || b.last == null ? "" :
+            " §8(" + (int)Math.sqrt(mc.player.position().distanceToSqr(b.last)) + "m away)"));
+      }
       if (c.sound) {
-         Minecraft mc = Minecraft.getInstance();
          mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 1.4F, 0.8F));
       }
    }
 
+   // ---------------------------------------------------------------- path finding
+
+   private void updatePath(Minecraft mc, Boss b) {
+      Vec3 target = b.mob != null && !b.mob.isRemoved() ? b.mob.position() : b.last == null ? null : b.last.add(0.0, -2.0, 0.0);
+      if (target == null) {
+         b.path = null;
+         return;
+      }
+      BlockPos from = mc.player.blockPosition();
+      BlockPos to = BlockPos.containing(target);
+      if (b.path != null && from.equals(b.pathFrom) && to.closerThan(b.pathTo, 1.5)) {
+         return;
+      }
+      b.pathFrom = from;
+      b.pathTo = to;
+      b.path = PathFinder.find(mc.level, from, to, 3000);
+   }
+
+   /** Small A* over walkable blocks: 8 directions, step up 1, drop up to 3. */
+   static final class PathFinder {
+      private static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
+
+      static final class Node implements Comparable<Node> {
+         final long key;
+         final int x;
+         final int y;
+         final int z;
+         final double g;
+         final double f;
+         final Node parent;
+
+         Node(int x, int y, int z, double g, double h, Node parent) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.key = BlockPos.asLong(x, y, z);
+            this.g = g;
+            this.f = g + h;
+            this.parent = parent;
+         }
+
+         @Override
+         public int compareTo(Node o) {
+            return Double.compare(this.f, o.f);
+         }
+      }
+
+      static boolean solid(ClientLevel l, BlockPos.MutableBlockPos p) {
+         return !l.getBlockState(p).getCollisionShape(l, p).isEmpty();
+      }
+
+      static boolean open(ClientLevel l, BlockPos.MutableBlockPos p, int x, int y, int z) {
+         return !solid(l, p.set(x, y, z)) && !solid(l, p.set(x, y + 1, z));
+      }
+
+      static boolean standable(ClientLevel l, BlockPos.MutableBlockPos p, int x, int y, int z) {
+         return open(l, p, x, y, z) && solid(l, p.set(x, y - 1, z));
+      }
+
+      static double h(int x, int y, int z, BlockPos t) {
+         double dx = x - t.getX();
+         double dy = y - t.getY();
+         double dz = z - t.getZ();
+         return Math.sqrt(dx * dx + dy * dy + dz * dz);
+      }
+
+      /** Path as block-centre points, or the best partial path toward the target; null if nothing found. */
+      static List<Vec3> find(ClientLevel l, BlockPos from, BlockPos to, int limit) {
+         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+         PriorityQueue<Node> open = new PriorityQueue<>();
+         Map<Long, Double> best = new HashMap<>();
+         Node start = new Node(from.getX(), from.getY(), from.getZ(), 0.0, h(from.getX(), from.getY(), from.getZ(), to), null);
+         open.add(start);
+         best.put(start.key, 0.0);
+         Node closest = start;
+         double closestH = start.f;
+         int n = 0;
+         while (!open.isEmpty() && n++ < limit) {
+            Node cur = open.poll();
+            if (cur.g > best.getOrDefault(cur.key, Double.MAX_VALUE)) {
+               continue;
+            }
+            double ch = h(cur.x, cur.y, cur.z, to);
+            if (ch < closestH) {
+               closestH = ch;
+               closest = cur;
+            }
+            if (ch < 1.8) {
+               return points(cur);
+            }
+            for (int[] d : DIRS) {
+               int nx = cur.x + d[0];
+               int nz = cur.z + d[1];
+               if (d[0] != 0 && d[1] != 0 && (!open(l, p, cur.x + d[0], cur.y, cur.z) || !open(l, p, cur.x, cur.y, cur.z + d[1]))) {
+                  continue;
+               }
+               int ny = Integer.MIN_VALUE;
+               if (standable(l, p, nx, cur.y, nz)) {
+                  ny = cur.y;
+               } else if (open(l, p, cur.x, cur.y + 1, cur.z) && standable(l, p, nx, cur.y + 1, nz)) {
+                  ny = cur.y + 1;
+               } else if (open(l, p, nx, cur.y, nz)) {
+                  for (int drop = 1; drop <= 3; drop++) {
+                     if (standable(l, p, nx, cur.y - drop, nz)) {
+                        ny = cur.y - drop;
+                        break;
+                     }
+                  }
+               }
+               if (ny == Integer.MIN_VALUE) {
+                  continue;
+               }
+               double g = cur.g + (d[0] != 0 && d[1] != 0 ? 1.414 : 1.0) + (ny != cur.y ? 0.5 : 0.0);
+               long key = BlockPos.asLong(nx, ny, nz);
+               if (g < best.getOrDefault(key, Double.MAX_VALUE)) {
+                  best.put(key, g);
+                  open.add(new Node(nx, ny, nz, g, h(nx, ny, nz, to), cur));
+               }
+            }
+         }
+         return closest == start ? null : points(closest);
+      }
+
+      private static List<Vec3> points(Node end) {
+         List<Vec3> out = new ArrayList<>();
+         for (Node n = end; n != null; n = n.parent) {
+            out.add(0, new Vec3(n.x + 0.5, n.y + 0.1, n.z + 0.5));
+         }
+         return out;
+      }
+   }
+
+   // ---------------------------------------------------------------- rendering
+
    private void render(LevelRenderContext ctx) {
       Minecraft mc = Minecraft.getInstance();
       Config c = c();
-      if (!this.isEnabled() || (!c.tracer && !c.box) || mc.player == null || this.bosses.isEmpty()) {
+      if (!this.isEnabled() || mc.player == null || this.bosses.isEmpty()) {
          return;
       }
       float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-      int argb = 0xFF000000 | Colors.argb(c.color) & 0xFFFFFF;
+      int espColor = Palette.argb(c.color);
+      int fillColor = Palette.argb(c.fillColor, 0.0F, c.fillOpacity / 100.0F);
+      int tracerColor = Palette.argb(c.tracerColor);
       Vec3 eye = mc.player.getEyePosition(pt);
       Vec3 start = eye.add(mc.player.getViewVector(pt).scale(0.6));
       for (Boss b : this.bosses.values()) {
          AABB box;
-         Vec3 target;
          if (b.mob != null && !b.mob.isRemoved()) {
             Vec3 p = b.mob.getPosition(pt);
             box = b.mob.getBoundingBox().move(p.subtract(b.mob.position()));
-            target = box.getCenter();
          } else if (b.last != null) {
-            target = b.last.add(0.0, -1.5, 0.0);
-            box = new AABB(target.add(-0.4, -0.9, -0.4), target.add(0.4, 0.9, 0.4));
+            Vec3 t = b.last.add(0.0, -1.5, 0.0);
+            box = new AABB(t.add(-0.4, -0.9, -0.4), t.add(0.4, 0.9, 0.4));
          } else {
             continue;
          }
-         if (c.tracer) {
-            WorldBoxes.line(ctx, start, target, argb, c.lineWidth, true);
+         if (c.filled) {
+            WorldBoxes.filled(ctx, box, fillColor, c.throughWalls);
          }
          if (c.box) {
-            WorldBoxes.outline(ctx, box, argb, c.lineWidth, true);
+            WorldBoxes.outline(ctx, box, espColor, c.lineWidth, c.throughWalls);
+         }
+         if (c.wires) {
+            wires(ctx, box, espColor, Math.max(0.5F, c.lineWidth * 0.6F), c.throughWalls);
+         }
+         Vec3 target = box.getCenter();
+         if (c.tracerMode == TRACER_DIRECT || c.tracerMode == TRACER_PATH && b.path == null) {
+            WorldBoxes.line(ctx, start, target, tracerColor, c.tracerWidth, true);
+         } else if (c.tracerMode == TRACER_PATH) {
+            List<Vec3> path = b.path;
+            Vec3 prev = null;
+            for (Vec3 pnt : path) {
+               if (prev != null) {
+                  WorldBoxes.line(ctx, prev, pnt, tracerColor, c.tracerWidth, c.throughWalls);
+               }
+               prev = pnt;
+            }
+            if (prev != null && prev.distanceToSqr(box.getCenter()) > 4.0) {
+               WorldBoxes.line(ctx, prev, new Vec3(target.x, box.minY + 0.1, target.z), tracerColor, c.tracerWidth, c.throughWalls);
+            }
          }
       }
    }
 
-   static void test() {
-      INSTANCE.bubble.show("Steve's boss spawned!", "Revenant Horror V");
-      if (c().sound) {
-         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 1.4F, 0.8F));
+   /** Wireframe: a vertical and horizontal grid over every face of the box. */
+   private static void wires(LevelRenderContext ctx, AABB box, int argb, float width, boolean xray) {
+      int sx = Math.max(1, (int)Math.round(box.getXsize() / 0.5));
+      int sy = Math.max(1, (int)Math.round(box.getYsize() / 0.5));
+      int sz = Math.max(1, (int)Math.round(box.getZsize() / 0.5));
+      for (int i = 1; i < sy; i++) {
+         double y = box.minY + box.getYsize() * i / sy;
+         WorldBoxes.outline(ctx, new AABB(box.minX, y, box.minZ, box.maxX, y, box.maxZ), argb, width, xray);
+      }
+      for (int i = 1; i < sx; i++) {
+         double x = box.minX + box.getXsize() * i / sx;
+         WorldBoxes.line(ctx, new Vec3(x, box.minY, box.minZ), new Vec3(x, box.maxY, box.minZ), argb, width, xray);
+         WorldBoxes.line(ctx, new Vec3(x, box.minY, box.maxZ), new Vec3(x, box.maxY, box.maxZ), argb, width, xray);
+      }
+      for (int i = 1; i < sz; i++) {
+         double z = box.minZ + box.getZsize() * i / sz;
+         WorldBoxes.line(ctx, new Vec3(box.minX, box.minY, z), new Vec3(box.minX, box.maxY, z), argb, width, xray);
+         WorldBoxes.line(ctx, new Vec3(box.maxX, box.minY, z), new Vec3(box.maxX, box.maxY, z), argb, width, xray);
       }
    }
+
+   static void test() {
+      Boss b = new Boss(-1, "Steve");
+      b.name = "Revenant Horror V";
+      INSTANCE.announce(b);
+   }
+
+   // ---------------------------------------------------------------- config + settings
 
    public static final class Config {
       private static Config instance;
@@ -315,12 +519,24 @@ public final class PartySlayer extends Feature {
       public int whose = 0;
       public String extraNames = "";
       public boolean debug = false;
+      // ESP
+      public boolean box = true;
+      public boolean filled = false;
+      public boolean wires = false;
+      public boolean throughWalls = true;
+      public int color = 12;
+      public int fillColor = 12;
+      public int fillOpacity = 30;
+      public float lineWidth = 2.0F;
+      // Tracer
+      public int tracerMode = TRACER_DIRECT;
+      public int tracerColor = 12;
+      public float tracerWidth = 2.0F;
+      // Alerts
+      public boolean title = true;
+      public boolean chat = true;
       public boolean bubbleOn = true;
       public boolean sound = true;
-      public boolean tracer = true;
-      public boolean box = true;
-      public int color = 12;
-      public float lineWidth = 2.0F;
       public Bubble.Style bubble = defaultStyle();
       public HudPos bubblePos = new HudPos(0.42F, 0.12F);
 
@@ -337,6 +553,7 @@ public final class PartySlayer extends Feature {
             if (instance.bubble == null) instance.bubble = defaultStyle();
             if (instance.bubblePos == null) instance.bubblePos = new Config().bubblePos;
             if (instance.extraNames == null) instance.extraNames = "";
+            if (instance.tracerMode < 0 || instance.tracerMode >= TRACER.length) instance.tracerMode = TRACER_DIRECT;
          }
          return instance;
       }
@@ -357,24 +574,38 @@ public final class PartySlayer extends Feature {
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Header("Whose bosses"));
          this.rows.add(new Dropdown("Whose bosses", WHOSE, () -> c.whose, v -> c.whose = v));
-         this.rows.add(new TextInput("Extra names", "Name1, Name2", 200, () -> c.extraNames, v -> c.extraNames = v));
-         this.rows.add(new Link("Party right now", () -> PartyTracker.MEMBERS.isEmpty() ? "none (type /p list)" : String.join(", ", PartyTracker.MEMBERS), () -> null));
+         this.rows.add(new TextInput("Extra player names", "Name1, Name2", 200, () -> c.extraNames, v -> c.extraNames = v));
+         this.rows.add(new Link("Party right now", () -> PartyTracker.MEMBERS.isEmpty() ? "none" : String.join(", ", PartyTracker.MEMBERS), () -> null));
+         this.rows.add(new Link("Check party list", () -> "Refresh", () -> {
+            Chat.command("party list");
+            return null;
+         }));
+         this.rows.add(new Header("ESP"));
+         this.rows.add(new Toggle("Box outline", () -> c.box, v -> c.box = v));
+         this.rows.add(new Toggle("Filled in", () -> c.filled, v -> c.filled = v));
+         this.rows.add(new Toggle("Wires", () -> c.wires, v -> c.wires = v));
+         this.rows.add(new Toggle("Through walls", () -> c.throughWalls, v -> c.throughWalls = v));
+         this.rows.add(new ColorPicker("Outline colour", () -> c.color, v -> c.color = v));
+         this.rows.add(new ColorPicker("Fill colour", () -> c.fillColor, v -> c.fillColor = v));
+         this.rows.add(new Slider("Fill opacity", 5.0, 100.0, 5.0, () -> c.fillOpacity, v -> c.fillOpacity = (int)v, v -> (int)v + "%"));
+         this.rows.add(new Slider("Outline thickness", 0.5, 6.0, 0.5, () -> c.lineWidth, v -> c.lineWidth = (float)v, v -> String.format("%.1f", v)));
          this.rows.add(new Header("Tracer"));
-         this.rows.add(new Toggle("Tracer line", () -> c.tracer, v -> c.tracer = v));
-         this.rows.add(new Toggle("Box around boss", () -> c.box, v -> c.box = v));
-         this.rows.add(new ColorPicker("Colour", () -> c.color, v -> c.color = v));
-         this.rows.add(new Slider("Line width", 0.5, 6.0, 0.5, () -> c.lineWidth, v -> c.lineWidth = (float)v, v -> String.format("%.1f", v)));
-         this.rows.add(new Header("Notification"));
+         this.rows.add(new Dropdown("Tracer", TRACER, () -> c.tracerMode, v -> c.tracerMode = v));
+         this.rows.add(new ColorPicker("Tracer colour", () -> c.tracerColor, v -> c.tracerColor = v));
+         this.rows.add(new Slider("Tracer thickness", 0.5, 6.0, 0.5, () -> c.tracerWidth, v -> c.tracerWidth = (float)v, v -> String.format("%.1f", v)));
+         this.rows.add(new Header("Alerts"));
+         this.rows.add(new Toggle("Title on screen", () -> c.title, v -> c.title = v));
+         this.rows.add(new Toggle("Chat message", () -> c.chat, v -> c.chat = v));
          this.rows.add(new Toggle("Bubble notification", () -> c.bubbleOn, v -> c.bubbleOn = v));
          this.rows.add(new Toggle("Sound", () -> c.sound, v -> c.sound = v));
-         this.rows.add(new Link("Move / resize", () -> "Edit GUI", () -> new com.vibeaddons.core.hud.HudEditorScreen(this)));
-         this.rows.add(new Link("Test notification", () -> "Test", () -> {
+         this.rows.add(new Link("Test alert", () -> "Test", () -> {
             PartySlayer.test();
             return null;
          }));
+         this.rows.add(new Link("Move / resize bubble", () -> "Edit GUI", () -> new com.vibeaddons.core.hud.HudEditorScreen(this)));
          Bubble.rows(this, this.rows, c.bubble);
          this.rows.add(new Header("Troubleshooting"));
-         this.rows.add(new Toggle("Say in chat when a boss tag is found", () -> c.debug, v -> c.debug = v));
+         this.rows.add(new Toggle("Say in chat when a boss is found", () -> c.debug, v -> c.debug = v));
       }
 
       @Override
