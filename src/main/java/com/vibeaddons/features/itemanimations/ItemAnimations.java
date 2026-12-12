@@ -124,13 +124,19 @@ public final class ItemAnimations extends Feature {
       return stack != null && (stack.getItem() instanceof MapItem || stack.getItem() instanceof EmptyMapItem || stack.has(DataComponents.MAP_ID));
    }
 
-   /** Vanilla swords, or SkyBlock items whose rarity line (last lore line) says SWORD. */
+   private static final java.util.regex.Pattern SWORD_RARITY = java.util.regex.Pattern.compile(
+      "^(?:\\S )?(?:COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL|VERY SPECIAL|ULTIMATE|ADMIN)(?: DUNGEON)? (?:SWORD|LONGSWORD)(?: \\S)?$");
+
+   /**
+    * SkyBlock items (they carry a SkyBlock id) count only if their rarity line is "... SWORD";
+    * their base item is ignored. Other items count only if they are vanilla swords.
+    */
    public static boolean isSword(ItemStack stack) {
       if (stack == null || stack.isEmpty()) {
          return false;
       }
-      if (stack.is(ItemTags.SWORDS)) {
-         return true;
+      if (com.vibeaddons.core.util.ItemData.id(stack).isEmpty()) {
+         return stack.is(ItemTags.SWORDS);
       }
       ItemLore lore = stack.get(DataComponents.LORE);
       if (lore == null) {
@@ -142,7 +148,7 @@ public final class ItemAnimations extends Feature {
          if (t == null || t.isBlank()) {
             continue;
          }
-         return t.contains("SWORD");
+         return SWORD_RARITY.matcher(t.trim()).matches();
       }
       return false;
    }

@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.32.10
+- 1.8 sword block now only plays with swords. SkyBlock items count only if their rarity line says SWORD, no matter what item they look like
+
 ## 1.32.9
 - Ferocity Tracker (was Enderman Ferocity Tracker): fixed procs never counting. It now reads ferocity sounds as the game plays them
 - Counts ferocity procs on every mob near you, and still keeps a per-boss count and summary for your Voidgloom
