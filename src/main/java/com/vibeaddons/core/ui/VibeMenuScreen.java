@@ -85,7 +85,7 @@ public class VibeMenuScreen extends VibeBaseScreen {
       this.cw = this.ww - SIDEBAR_W - 20;
       this.ch = this.wh - HEADER_H - 12 - FOOTER_H;
       // Category rows shrink on small windows so the config block and Edit GUI never overlap them.
-      this.rowH = Math.max(10, Math.min(15, (this.wh - CAT_TOP - 58 - 36) / Category.values().length));
+      this.rowH = Math.max(10, Math.min(15, (this.wh - CAT_TOP - 78 - 36) / Category.values().length));
 
       int sw = Math.min(130, this.cw / 2 - 10);
       this.search = new EditBox(this.font, this.wx + this.ww - sw - 12, this.wy + 10, sw, 12, Component.literal("Search"));
@@ -252,7 +252,12 @@ public class VibeMenuScreen extends VibeBaseScreen {
       this.updateY = y;
       boolean hu = mx >= this.wx + 5 && mx < this.wx + SIDEBAR_W - 5 && my >= y - 3 && my < y + 10;
       drawUpdateButton(g, f, this.wx + 6, y - 4, SIDEBAR_W - 12, 16, hu);
-      // Settings tab and Edit GUI button, above the version.
+      // Changelog, Settings and Edit GUI buttons, above the version.
+      int ly = this.wy + this.wh - 78;
+      boolean hl = this.overChangelog(mx, my);
+      Draw.roundFill(g, this.wx + 6, ly, SIDEBAR_W - 12, 18, Theme.radius(), hl ? VibeScreen.HOVER : 0x14FFFFFF);
+      Fonts.text(g, f, "≡", this.wx + 13, ly + 5, hl ? VibeScreen.ACCENT : VibeScreen.TEXT_DIM, false);
+      Fonts.text(g, f, "Changelog", this.wx + 27, ly + 5, hl ? VibeScreen.TEXT : VibeScreen.TEXT_DIM, false);
       int sy = this.wy + this.wh - 58;
       boolean hs = this.overSettings(mx, my);
       Draw.roundFill(g, this.wx + 6, sy, SIDEBAR_W - 12, 18, Theme.radius(), hs ? VibeScreen.HOVER : 0x14FFFFFF);
@@ -299,6 +304,11 @@ public class VibeMenuScreen extends VibeBaseScreen {
          }
          default -> Updater.checkAsync();
       }
+   }
+
+   private boolean overChangelog(double mx, double my) {
+      int ly = this.wy + this.wh - 78;
+      return mx >= this.wx + 6 && mx < this.wx + SIDEBAR_W - 6 && my >= ly && my < ly + 18;
    }
 
    private boolean overSettings(double mx, double my) {
@@ -524,6 +534,10 @@ public class VibeMenuScreen extends VibeBaseScreen {
          return true;
       }
       this.search.setFocused(false);
+      if (this.overChangelog(mx, my)) {
+         this.minecraft.gui.setScreen(new ChangelogScreen(this));
+         return true;
+      }
       if (this.overSettings(mx, my)) {
          this.minecraft.gui.setScreen(new MenuSettingsScreen(this));
          return true;
