@@ -59,7 +59,8 @@
 		"breakticks.StartDestroyMixin",
 		"custominventory.ScreenBackgroundMixin",
 		"custominventory.GuiBlitMixin",
-		"custominventory.ContainerLabelsMixin"
+		"custominventory.ContainerLabelsMixin",
+		"keepcursor.MouseReleaseMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
