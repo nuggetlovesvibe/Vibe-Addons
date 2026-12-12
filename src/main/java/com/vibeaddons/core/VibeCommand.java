@@ -46,6 +46,10 @@ public final class VibeCommand {
                      return 1;
                   })))
             .then(ClientCommands.literal("list").executes(ctx -> list(ctx.getSource())))
+            .then(ClientCommands.literal("ferodebug").executes(ctx -> {
+               com.vibeaddons.features.endermanferocity.EndermanFerocity.toggleDebug();
+               return 1;
+            }))
             .then(ClientCommands.literal("slayerdebug").executes(ctx -> {
                com.vibeaddons.features.partyslayer.PartySlayer.dump();
                return 1;
