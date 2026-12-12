@@ -110,6 +110,8 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.deployables.DeployableTimer.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.arrows.Arrows.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.twilightpoison.TwilightPoison.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.blazeslayer.BlazeSlayer.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.gummybear.GummyBear.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.pickobulus.PickobulusOutline.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dps.DpsMeter.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.breakticks.BreakTicks.INSTANCE);

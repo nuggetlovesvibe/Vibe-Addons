@@ -1,6 +1,13 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.32.0
+- New Slayers module: Blaze Slayer. One clean HUD for your Inferno Demonlord: tier, timer, HP and phase, Hellion Shield attunement with hits left, your daggers, demons, Fire Pillar and Gummy Bear time
+- Next Attunement indicator: shows the attunement coming next and which dagger / right-click you'll need
+- Big centre-screen popup telling you which attunement / dagger to switch to, with an early warning a few hits before the shield changes (toggle in settings)
+- Fire Pits warning, big Fire Pillar timer, hide the wrong-attunement chat spam, optional clear view near your boss
+- New Slayers module: Gummy Bear Timer. Reheated Gummy Polar Bear time left, with expiring, expired and renew-on-Blaze-quest reminders
+
 ## 1.31.3
 - Menu search now finds settings too: a module found by a setting shows it on its card
 - Clicking that card opens the settings scrolled to the setting, with it highlighted
