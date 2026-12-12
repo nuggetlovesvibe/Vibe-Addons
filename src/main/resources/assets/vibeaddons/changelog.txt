@@ -1,6 +1,12 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.32.5
+- Item Value now uses SkyCofl data
+- Auction items: lbin, Med (value of similar auctions) with Vol, and Full Craft Cost (base craft plus reforge, stars, enchants, recomb, gems, scrolls...)
+- Bazaar items: Buy / Sell for the stack (with price each), weekly buy/sell Vol, and Full Craft Cost
+- Prices load in the background, are cached, and stay under SkyCofl's rate limits
+
 ## 1.32.4
 - Galaxy: the outline is now just a thin line on the edges, with no glow spreading into the rest of the galaxy
 - Galaxy: new "Outline brightness" slider (0-200%). Lower fades the outline, higher makes it brighter. Other players see your setting
