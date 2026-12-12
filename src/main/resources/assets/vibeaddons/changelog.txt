@@ -1,6 +1,10 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.31.2
+- Menu search now finds settings too: a module found by a setting shows it on its card
+- Clicking that card opens the settings scrolled to the setting, with it highlighted
+
 ## 1.31.1
 - Storage Overlay: page names are always bright and readable
 - Storage Overlay: the top row (close, back, page arrows) is removed from every ender chest page and backpack, including pages saved before
