@@ -2,10 +2,13 @@
 package com.vibeaddons.mixin.itemanimations;
 
 import com.vibeaddons.features.itemanimations.ItemAnimations;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Avatar;
+import net.minecraft.world.entity.HumanoidArm;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -18,6 +21,17 @@ public class AvatarRendererMixin {
       InteractionHand hand = avatar.swingingArm != null ? avatar.swingingArm : InteractionHand.MAIN_HAND;
       if (!ItemAnimations.isMap(avatar.getItemInHand(hand))) {
          state.attackTime = ItemAnimations.thirdPersonSwing(state.attackTime, state.id);
+      }
+   }
+
+   @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V", at = @At("RETURN"))
+   private void vibe$swordBlockPose(Avatar avatar, AvatarRenderState state, float pt, CallbackInfo ci) {
+      if (avatar == Minecraft.getInstance().player && ItemAnimations.swordBlockingThirdPerson()) {
+         if (state.mainArm == HumanoidArm.RIGHT) {
+            state.rightArmPose = HumanoidModel.ArmPose.BLOCK;
+         } else {
+            state.leftArmPose = HumanoidModel.ArmPose.BLOCK;
+         }
       }
    }
 }

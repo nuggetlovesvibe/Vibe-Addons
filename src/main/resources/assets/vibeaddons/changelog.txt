@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.32.7
+- Item Animations: 1.8 sword blocking. Hold right-click with a sword (vanilla or any SkyBlock sword) to get the old block pose, also in third person. Visual only, toggles in Item Animations settings
+
 ## 1.32.6
 - Blaze Slayer: new "Attunements on minibosses" toggle. Turn it off to only get attunement popups (and hidden attunement chat) during your actual boss and its demons
 

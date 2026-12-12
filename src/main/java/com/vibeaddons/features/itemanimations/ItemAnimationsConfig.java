@@ -22,6 +22,9 @@ public final class ItemAnimationsConfig {
    public boolean swingInPlace = false;
    public boolean noSwing = false;
    public boolean noHandMovement = false;
+   /** 1.8-style sword block pose while right-click is held with a sword. */
+   public boolean swordBlock = true;
+   public boolean swordBlockThirdPerson = true;
 
    public static ItemAnimationsConfig get() {
       if (instance == null) {

@@ -5,14 +5,19 @@ import com.mojang.math.Axis;
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.entity.state.FishingHookRenderState;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffectUtil;
 import net.minecraft.world.effect.MobEffects;
@@ -23,6 +28,7 @@ import net.minecraft.world.item.EmptyMapItem;
 import net.minecraft.world.item.FishingRodItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.MapItem;
+import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3fc;
 
@@ -116,6 +122,56 @@ public final class ItemAnimations extends Feature {
 
    public static boolean isMap(ItemStack stack) {
       return stack != null && (stack.getItem() instanceof MapItem || stack.getItem() instanceof EmptyMapItem || stack.has(DataComponents.MAP_ID));
+   }
+
+   /** Vanilla swords, or SkyBlock items whose rarity line (last lore line) says SWORD. */
+   public static boolean isSword(ItemStack stack) {
+      if (stack == null || stack.isEmpty()) {
+         return false;
+      }
+      if (stack.is(ItemTags.SWORDS)) {
+         return true;
+      }
+      ItemLore lore = stack.get(DataComponents.LORE);
+      if (lore == null) {
+         return false;
+      }
+      List<Component> lines = lore.lines();
+      for (int i = lines.size() - 1; i >= 0; i--) {
+         String t = ChatFormatting.stripFormatting(lines.get(i).getString());
+         if (t == null || t.isBlank()) {
+            continue;
+         }
+         return t.contains("SWORD");
+      }
+      return false;
+   }
+
+   /** True while the local player holds right-click with a sword in the main hand (visual only). */
+   public static boolean swordBlocking() {
+      if (!active() || !c().swordBlock) {
+         return false;
+      }
+      Minecraft mc = Minecraft.getInstance();
+      LocalPlayer p = mc.player;
+      return mc.gui.screen() == null && mc.options.keyUse.isDown() && !p.isUsingItem() && isSword(p.getMainHandItem());
+   }
+
+   public static boolean swordBlocking(InteractionHand hand) {
+      return hand == InteractionHand.MAIN_HAND && swordBlocking();
+   }
+
+   public static boolean swordBlockingThirdPerson() {
+      return c().swordBlockThirdPerson && swordBlocking();
+   }
+
+   /** The 1.8 block pose, converted to the modern first-person item transform. */
+   public static void applySwordBlock(PoseStack pose, HumanoidArm arm) {
+      int i = arm == HumanoidArm.RIGHT ? 1 : -1;
+      pose.translate(i * -0.14142136F, 0.08F, 0.14142136F);
+      pose.mulPose(Axis.XP.rotationDegrees(-102.25F));
+      pose.mulPose(Axis.YP.rotationDegrees(i * 13.365F));
+      pose.mulPose(Axis.ZP.rotationDegrees(i * 78.05F));
    }
 
    public static boolean disableReequip() {
