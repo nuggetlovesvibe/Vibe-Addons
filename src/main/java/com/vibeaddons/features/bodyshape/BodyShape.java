@@ -14,7 +14,7 @@ public final class BodyShape extends Feature {
    public static final int MAX = 15;
 
    private BodyShape() {
-      super("bodyshape", "Body Shape", "Gives your model a curvier shape (chest and hips), always covered by your skin's shirt. Other Vibe Addons users see it too.", Category.VISUAL, false);
+      super("bodyshape", "Body Shape", "Gives your model a curvier shape (chest and hips), always covered by your skin's shirt. Other Vibe Addons users see it too.", Category.COSMETICS, false);
    }
 
    @Override

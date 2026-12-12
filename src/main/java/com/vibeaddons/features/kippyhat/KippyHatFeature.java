@@ -9,7 +9,7 @@ public final class KippyHatFeature extends Feature {
    public static final KippyHatFeature INSTANCE = new KippyHatFeature();
 
    private KippyHatFeature() {
-      super("kippy_hat", "Kippy Hat", "Puts a woven straw hat on your head (F5). Other Vibe Addons users see it too.", Category.VISUAL, true);
+      super("kippy_hat", "Kippy Hat", "Puts a woven straw hat on your head (F5). Other Vibe Addons users see it too.", Category.COSMETICS, true);
    }
 
    public void init() {
