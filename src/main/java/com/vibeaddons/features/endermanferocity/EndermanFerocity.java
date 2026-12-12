@@ -12,9 +12,13 @@ import com.vibeaddons.core.hud.PosElement;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.Chat;
 import com.vibeaddons.core.util.ItemData;
-import com.vibeaddons.core.util.PacketHooks;
+import com.vibeaddons.core.util.SoundLog;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -26,8 +30,8 @@ import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.protocol.game.ClientboundSoundPacket;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
@@ -37,11 +41,12 @@ import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Enderman Ferocity Tracker: counts Ferocity procs (extra strikes) on your Voidgloom Seraph and shows your Fatal Tempo
- * bonus.
+ * Ferocity Tracker: counts Ferocity procs (extra strikes) on any mob near you, with a per-boss count for your Voidgloom
+ * Seraph, and shows your Fatal Tempo bonus.
  *
- * <p>Each Ferocity strike plays the zombie "break wooden door" sound at the mob, so procs are counted from those sounds
- * near your boss (or near any Enderman, if that option is on).
+ * <p>Each Ferocity strike plays a zombie wooden door sound at the mob, so procs are counted from those sounds as the game
+ * plays them (after any server-side remapping), within a radius of you. The sounds are configurable and
+ * {@code /vibe ferodebug} logs nearby sounds so the right one can be picked in game.
  *
  * <p>Fatal Tempo: every hit gives +10% Ferocity per level for 3s, each hit expiring on its own, capped at +200%. A
  * Terminator shot counts as 3 hits. Hits are counted from your attacks and bow shots with a Fatal Tempo weapon held.
@@ -51,6 +56,9 @@ public final class EndermanFerocity extends Feature {
    private static final Pattern OWNER_TAG = Pattern.compile("^(.{1,40}?)['’]s\\s+SLAYER BOSS", Pattern.CASE_INSENSITIVE);
    private static final long TEMPO_MS = 3000L;
    private static final int TEMPO_CAP = 200;
+   static final List<String> DEFAULT_SOUNDS = List.of("minecraft:entity.zombie.break_wooden_door", "minecraft:entity.zombie.attack_wooden_door");
+   private static Set<String> soundCache;
+   private static long debugUntil;
 
    private final ArrayDeque<long[]> tempoHits = new ArrayDeque<>(); // {time, stacks}
    private final ArrayDeque<Long> recentProcs = new ArrayDeque<>();
@@ -66,7 +74,7 @@ public final class EndermanFerocity extends Feature {
    private long lastProc;
 
    private EndermanFerocity() {
-      super("endermanferocity", "Enderman Ferocity Tracker", "Counts Ferocity procs on Voidgloom and shows your Fatal Tempo bonus", Category.SLAYERS, false);
+      super("endermanferocity", "Ferocity Tracker", "Counts Ferocity procs on every mob (per boss on Voidgloom) and shows your Fatal Tempo bonus", Category.SLAYERS, false);
    }
 
    @Override
@@ -109,21 +117,11 @@ public final class EndermanFerocity extends Feature {
          this.draw(g, false);
          g.pose().popMatrix();
       });
-      PacketHooks.register(packet -> {
-         if (this.isEnabled() && packet instanceof ClientboundSoundPacket p && p.getSound().value() == SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR) {
-            double x = p.getX();
-            double y = p.getY();
-            double z = p.getZ();
-            Minecraft mc = Minecraft.getInstance();
-            mc.execute(() -> this.onFeroSound(mc, x, y, z));
-         }
-         return false;
-      });
       AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
          Minecraft mc = Minecraft.getInstance();
          if (this.isEnabled() && player == mc.player) {
             this.onHit(player.getMainHandItem());
-            if (entity == this.boss || (this.boss != null && entity instanceof EnderMan && entity.distanceToSqr(this.boss) < 4.0)) {
+            if (entity == this.boss) {
                this.bossHits++;
             }
          }
@@ -209,28 +207,54 @@ public final class EndermanFerocity extends Feature {
       return Math.max(0.0, (TEMPO_MS - (System.currentTimeMillis() - this.tempoHits.peekLast()[0])) / 1000.0);
    }
 
-   private void onFeroSound(Minecraft mc, double x, double y, double z) {
-      if (mc.player == null || mc.level == null) {
+   /** Toggles chat logging of nearby sounds for 30s, to find the ferocity sound in game. */
+   public static void toggleDebug() {
+      if (debugUntil > System.currentTimeMillis()) {
+         debugUntil = 0L;
+         Chat.mod("§7Ferocity debug §coff");
+      } else {
+         debugUntil = System.currentTimeMillis() + 30_000L;
+         Chat.mod("§7Ferocity debug §aon §7for 30s: hit a mob. §aGreen §7= counted as a proc, §fwhite §7= other sounds within 8 blocks.");
+      }
+   }
+
+   /** Called for every sound the client plays (from the sound manager mixin). */
+   public static void onSound(SoundInstance sound) {
+      if (sound == null || sound.isRelative()) {
          return;
       }
-      boolean counted = false;
-      if (this.boss != null && !this.boss.isRemoved() && this.boss.distanceToSqr(x, y, z) < 16.0) {
-         counted = true;
+      Identifier id = sound.getIdentifier();
+      if (id == null) {
+         return;
+      }
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.player == null) {
+         return;
+      }
+      String key = id.toString();
+      double d2 = mc.player.distanceToSqr(sound.getX(), sound.getY(), sound.getZ());
+      boolean on = INSTANCE.isEnabled();
+      if (soundCache == null) {
+         soundCache = new HashSet<>(c().sounds);
+      }
+      int r = c().radius;
+      boolean proc = on && soundCache.contains(key) && d2 <= r * r;
+      if (debugUntil > System.currentTimeMillis() && d2 <= 64.0 && !key.contains(".step") && !key.contains("ambient")) {
+         Chat.mod((proc ? "§a" : "§f") + key + " §8" + String.format(Locale.ROOT, "%.1f", Math.sqrt(d2)) + "m");
+      }
+      if (proc) {
+         INSTANCE.onProc(sound.getX(), sound.getY(), sound.getZ());
+      }
+   }
+
+   private void onProc(double x, double y, double z) {
+      long now = System.currentTimeMillis();
+      if (this.boss != null && !this.boss.isRemoved() && this.boss.distanceToSqr(x, y, z) < 36.0) {
          this.bossProcs++;
-      } else if (c().anyEnderman && mc.player.distanceToSqr(x, y, z) < c().radius * c().radius) {
-         for (Entity e : mc.level.entitiesForRendering()) {
-            if (e instanceof EnderMan && e.distanceToSqr(x, y, z) < 9.0) {
-               counted = true;
-               break;
-            }
-         }
       }
-      if (counted) {
-         long now = System.currentTimeMillis();
-         this.sessionProcs++;
-         this.recentProcs.addLast(now);
-         this.lastProc = now;
-      }
+      this.sessionProcs++;
+      this.recentProcs.addLast(now);
+      this.lastProc = now;
    }
 
    private static String tagText(Entity e) {
@@ -389,8 +413,8 @@ public final class EndermanFerocity extends Feature {
 
    public static final class Config {
       private static Config instance;
-      public boolean anyEnderman = true;
-      public int radius = 16;
+      public int radius = 12;
+      public List<String> sounds = new ArrayList<>(DEFAULT_SOUNDS);
       public boolean showTempo = true;
       public boolean showSession = true;
       public boolean chatSummary = true;
@@ -410,6 +434,7 @@ public final class EndermanFerocity extends Feature {
             instance = JsonConfig.load("endermanferocity", Config.class, Config::new);
             if (instance.pos == null) instance.pos = new Config().pos;
             if (instance.bubble == null) instance.bubble = defaultStyle();
+            if (instance.sounds == null || instance.sounds.isEmpty()) instance.sounds = new ArrayList<>(DEFAULT_SOUNDS);
          }
          return instance;
       }
@@ -421,7 +446,7 @@ public final class EndermanFerocity extends Feature {
 
    static final class SettingsScreen extends VibeScreen {
       SettingsScreen(Screen parent) {
-         super("Enderman Ferocity Tracker", parent);
+         super("Ferocity Tracker", parent);
       }
 
       @Override
@@ -434,8 +459,7 @@ public final class EndermanFerocity extends Feature {
             return null;
          }));
          this.rows.add(new Header("Counting"));
-         this.rows.add(new Toggle("Count on any Enderman", () -> c.anyEnderman, v -> c.anyEnderman = v));
-         this.rows.add(new Slider("Enderman radius", 4.0, 40.0, 1.0, () -> c.radius, v -> c.radius = (int)Math.round(v), v -> Math.round(v) + " blocks"));
+         this.rows.add(new Slider("Count radius", 4.0, 40.0, 1.0, () -> c.radius, v -> c.radius = (int)Math.round(v), v -> Math.round(v) + " blocks"));
          this.rows.add(new Toggle("Chat summary after boss", () -> c.chatSummary, v -> c.chatSummary = v));
          this.rows.add(new Header("Display"));
          this.rows.add(new Toggle("Show Fatal Tempo", () -> c.showTempo, v -> c.showTempo = v));
@@ -448,6 +472,44 @@ public final class EndermanFerocity extends Feature {
          this.rows.add(new Slider("Opacity", 0.0, 100.0, 5.0, () -> c.bubble.opacity, v -> c.bubble.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Toggle("Outline", () -> c.bubble.outline, v -> c.bubble.outline = v));
          this.rows.add(new Toggle("Text shadow", () -> c.bubble.textShadow, v -> c.bubble.textShadow = v));
+         this.rows.add(new Header("Ferocity sounds (on = counted)"));
+         Set<String> listed = new HashSet<>();
+         for (String id : new ArrayList<>(c.sounds)) {
+            this.rows.add(this.sound(id));
+            listed.add(id);
+         }
+         for (String id : DEFAULT_SOUNDS) {
+            if (listed.add(id)) {
+               this.rows.add(this.sound(id));
+            }
+         }
+         this.rows.add(new Header("Heard in the last 30s"));
+         this.rows.add(new Link("Refresh list", () -> "Refresh", () -> {
+            this.rebuild();
+            return null;
+         }));
+         int n = 0;
+         for (SoundLog.Heard h : SoundLog.recent(30_000L, true)) {
+            if (listed.contains(h.id()) || h.id().contains(".step")) {
+               continue;
+            }
+            this.rows.add(this.sound(h.id()));
+            if (++n >= 15) {
+               break;
+            }
+         }
+      }
+
+      private Toggle sound(String id) {
+         Config c = Config.get();
+         String label = id.startsWith("minecraft:") ? id.substring(10) : id;
+         return new Toggle(label, () -> c.sounds.contains(id), v -> {
+            c.sounds.remove(id);
+            if (v) {
+               c.sounds.add(id);
+            }
+            soundCache = null;
+         });
       }
 
       @Override
@@ -458,6 +520,7 @@ public final class EndermanFerocity extends Feature {
       @Override
       protected boolean reset() {
          JsonConfig.assign(Config.get(), new Config());
+         soundCache = null;
          this.rebuild();
          return true;
       }
@@ -465,6 +528,7 @@ public final class EndermanFerocity extends Feature {
       @Override
       protected void save() {
          Config.get().save();
+         soundCache = null;
       }
    }
 }
