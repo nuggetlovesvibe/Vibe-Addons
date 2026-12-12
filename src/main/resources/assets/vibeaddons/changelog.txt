@@ -1,6 +1,10 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.31.2
+- New Slayers module: Twilight Arrow Poison. HUD counter for the poison in your inventory
+- Pick which slayer bosses it reminds you for, and a "Low on Twilight Arrow Poison" popup at an amount you set, on quest start and/or boss spawn
+
 ## 1.31.1
 - Storage Overlay: page names are always bright and readable
 - Storage Overlay: the top row (close, back, page arrows) is removed from every ender chest page and backpack, including pages saved before
