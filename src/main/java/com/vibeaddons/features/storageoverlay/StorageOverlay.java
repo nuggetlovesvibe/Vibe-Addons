@@ -159,8 +159,8 @@ public final class StorageOverlay extends Feature {
       if (!any) {
          return; // contents not arrived yet
       }
-      // The top row of every page is navigation (glass, arrows): drop it when it's all filler.
-      if (items.size() > 9 && items.subList(0, 9).stream().allMatch(StorageOverlay::filler)) {
+      // The top row of every page is navigation (close, back, page arrows): never show it.
+      if (items.size() > 9) {
          items = new ArrayList<>(items.subList(9, items.size()));
       }
       items.replaceAll(st -> filler(st) ? ItemStack.EMPTY : st);
@@ -219,16 +219,7 @@ public final class StorageOverlay extends Feature {
             out.add(i);
          }
       }
-      if (out.size() > 9) {
-         boolean nav = true;
-         for (int i = 0; i < 9; i++) {
-            nav &= filler(slots.get(out.get(i)).getItem());
-         }
-         if (nav) {
-            return new ArrayList<>(out.subList(9, out.size()));
-         }
-      }
-      return out;
+      return out.size() > 9 ? new ArrayList<>(out.subList(9, out.size())) : out;
    }
 
    private static List<Integer> inventorySlots(AbstractContainerScreen<?> s) {
@@ -569,7 +560,7 @@ public final class StorageOverlay extends Feature {
             Fonts.text(g, font, fit(font, this.editBuf.toString(), t.w - 20) + (blink ? "_" : ""), t.x + 1, t.y + 2, 0xFFFFFFFF, false);
          } else {
             String name = fit(font, label(t.key) + (isLive ? " (open)" : ""), t.w - 14);
-            Fonts.text(g, font, name, t.x + 1, t.y + 2, over || isLive ? Theme.accent() : 0xFFFFFFFF, false);
+            Fonts.text(g, font, name, t.x + 1, t.y + 2, 0xFFFFFFFF, true);
          }
          Fonts.text(g, font, "✎", t.x + t.w - 9, t.y + 2, pencilOver ? Theme.accent() : 0xFF6A6A78, false);
          if (isLive) {
@@ -656,10 +647,18 @@ public final class StorageOverlay extends Feature {
             return;
          }
          JsonObject root = GSON.fromJson(Files.readString(f), JsonObject.class);
+         boolean old = !root.has("_v");
          for (Map.Entry<String, JsonElement> e : root.entrySet()) {
+            if (!e.getValue().isJsonArray()) {
+               continue;
+            }
             List<ItemStack> items = new ArrayList<>();
             for (JsonElement el : e.getValue().getAsJsonArray()) {
                items.add(ItemStack.OPTIONAL_CODEC.parse(ops, el).result().orElse(ItemStack.EMPTY));
+            }
+            // Older caches kept the navigation row when it held page arrows / heads.
+            if (old && items.size() > 9 && items.subList(0, 9).stream().anyMatch(st -> st.is(Items.BARRIER) || st.is(Items.ARROW) || st.is(Items.PLAYER_HEAD))) {
+               items = new ArrayList<>(items.subList(9, items.size()));
             }
             this.pages.putIfAbsent(e.getKey(), items);
          }
@@ -673,6 +672,7 @@ public final class StorageOverlay extends Feature {
          return;
       }
       JsonObject root = new JsonObject();
+      root.addProperty("_v", 2);
       for (Map.Entry<String, List<ItemStack>> e : this.pages.entrySet()) {
          JsonArray arr = new JsonArray();
          for (ItemStack st : e.getValue()) {
