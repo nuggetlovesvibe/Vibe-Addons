@@ -1,19 +1,12 @@
 # Vibe Addons
 
-All-in-one Hypixel Skyblock client mod.
-
-## [⬇ Download Vibe Addons (latest)](https://github.com/nuggetlovesvibe/vibe-addons/releases/latest/download/Vibe-Addons.jar)
-
-## Install
-1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for **Minecraft Java 26.2**.
-2. Download [Fabric API](https://modrinth.com/mod/fabric-api) for 26.2.
-3. Put both jars (Vibe Addons + Fabric API) in your `.minecraft/mods` folder and launch the Fabric profile.
-4. In game: `/vibe key <your key>`, then `/vibe` or Right Shift opens the menu.
-
-The mod updates itself after that (`/vibe update`).
+All-in-one Hypixel Skyblock client mod. Fabric, Minecraft Java 26.2, needs Fabric API.
 
 ## Build
 `./gradlew build` (Java 25). Jar lands in `build/libs/`. Every push is also built by GitHub Actions (download the jar from the run's artifacts).
+
+## Install
+Download the jar from [`vibe addons/`](vibe%20addons/) into your `mods` folder (needs Fabric API). One jar has every module.
 
 ## Updates
 The mod checks `vibe addons/version.json` on start and every 5-10 minutes. When a newer version is listed, a popup with an Update button shows in the bottom-right of menus (or run `/vibe update`).

@@ -3,7 +3,7 @@
 
 ## 1.32.2
 - New /vibe disableall command turns off every module at once
-- One-click download link at the top of the GitHub page
+- Releases now also publish a fixed-name Vibe-Addons.jar for a one-click download link
 
 ## 1.32.1
 - Search results show each module's category next to its name, like "Arrows || Combat", instead of in the bottom-right corner
