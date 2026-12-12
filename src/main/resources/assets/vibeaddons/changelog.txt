@@ -1,9 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
-# "## 1.32.3
+# "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
+
+## 1.32.4
 - Galaxy: the outline is now just a thin line on the edges, with no glow spreading into the rest of the galaxy
 - Galaxy: new "Outline brightness" slider (0-200%). Lower fades the outline, higher makes it brighter. Other players see your setting
-
-## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
 ## 1.32.3
 - New /vibe disableall command turns off every module at once
