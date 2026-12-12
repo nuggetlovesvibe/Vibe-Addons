@@ -63,7 +63,7 @@ public class VibeTabsScreen extends VibeBaseScreen {
       this.wx = (this.width - this.ww) / 2;
       this.wy = (this.height - this.wh) / 2;
       this.listTop = this.wy + TOP_H + SUB_H + 4;
-      this.listH = this.wh - TOP_H - SUB_H - 4 - 50;
+      this.listH = this.wh - TOP_H - SUB_H - 4 - 70;
       this.refresh();
       this.focus(focused);
    }
@@ -93,6 +93,10 @@ public class VibeTabsScreen extends VibeBaseScreen {
 
    private int[] editBox() {
       return new int[]{this.wx + 8, this.wy + this.wh - 24, LIST_W - 16, 16};
+   }
+
+   private int[] changelogBox() {
+      return new int[]{this.wx + 8, this.wy + this.wh - 64, LIST_W - 16, 16};
    }
 
    private int[] updateBox() {
@@ -270,6 +274,11 @@ public class VibeTabsScreen extends VibeBaseScreen {
       }
       String edit = "+ Edit HUDs";
       Fonts.text(g, f, edit, eb[0] + (eb[2] - Fonts.width(f, edit)) / 2, eb[1] + 4, he ? 0xFFFFFFFF : VibeScreen.TEXT_DIM, false);
+      int[] cb = this.changelogBox();
+      boolean hc = this.in(cb, mx, my);
+      Draw.roundFill(g, cb[0], cb[1], cb[2], cb[3], r + 2, hc ? 0x20FFFFFF : 0x10FFFFFF);
+      String log = "Changelog";
+      Fonts.text(g, f, log, cb[0] + (cb[2] - Fonts.width(f, log)) / 2, cb[1] + 4, hc ? 0xFFFFFFFF : VibeScreen.TEXT_DIM, false);
       int[] ub = this.updateBox();
       VibeMenuScreen.drawUpdateButton(g, f, ub[0], ub[1], ub[2], ub[3], this.in(ub, mx, my));
       // Details.
@@ -373,6 +382,10 @@ public class VibeTabsScreen extends VibeBaseScreen {
       }
       if (this.in(this.settingsBox(), mx, my)) {
          this.minecraft.gui.setScreen(new MenuSettingsScreen(this));
+         return true;
+      }
+      if (this.in(this.changelogBox(), mx, my)) {
+         this.minecraft.gui.setScreen(new ChangelogScreen(this));
          return true;
       }
       if (this.in(this.updateBox(), mx, my)) {
