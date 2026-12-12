@@ -353,7 +353,7 @@ public final class MusicDisplay extends Feature {
                idx = Lyrics.current(ls, pos);
             } else {
                // Not timed: estimate from how far into the song we are.
-               idx = t.duration() > 0L ? (int)(ls.size() * (t.position() / (double)t.duration())) : 0;
+               idx = t.duration() > 0L ? (int)(ls.size() * (pos / (double)t.duration())) : 0;
                idx = Math.max(0, Math.min(ls.size() - 1, idx));
             }
             float sung = Float.MAX_VALUE;

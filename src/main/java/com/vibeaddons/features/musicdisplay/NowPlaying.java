@@ -202,11 +202,19 @@ public final class NowPlaying {
       long pos = num(o, "pos");
       long upd = num(o, "upd");
       long sent = num(o, "now");
-      long since = sent - upd;
-      // Apps report the position as of their last update; move it forward to now if that time looks sane.
-      if (playing && upd > 0L && since >= 0L && since < Math.max(dur, 1L) + 5000L) {
+      // Move the reported position forward to *our* now (covers the app's update lag plus PowerShell/pipe latency).
+      // Both clocks are this PC's wall clock. Fall back to the helper's send time if the app's timestamp looks wrong.
+      long since = now - upd;
+      boolean noStamp = upd <= 0L || since < 0L || since >= Math.max(dur, 1L) + 5000L;
+      if (noStamp) {
+         since = sent > 0L ? Math.max(0L, now - sent) : 0L;
+      }
+      if (playing) {
          pos += since;
       }
+      // Same raw position as last time from an app with no usable timestamp = no new info, ignore it.
+      boolean stale = noStamp && rawPos == num(o, "pos");
+      rawPos = num(o, "pos");
       String artist = str(o, "artist");
       String album = str(o, "album");
       // Apple Music puts "Artist — Album" in the artist field and leaves the album empty.
@@ -219,10 +227,18 @@ public final class NowPlaying {
       }
       Track old = track;
       Track next = new Track(str(o, "app"), title, artist, album, playing, dur, pos, now);
-      // Keep the old (smooth) clock unless the reported position drifted by more than 1.5s.
-      if (old != null && old.key().equals(next.key()) && old.playing() == playing && old.duration() == dur
-         && Math.abs(old.position() - Math.min(dur > 0 ? dur : Long.MAX_VALUE, Math.max(0L, pos))) < 1500L) {
-         next = old;
+      if (old != null && old.key().equals(next.key()) && old.playing() == playing && old.duration() == dur) {
+         long target = dur > 0L ? Math.max(0L, Math.min(dur, pos)) : Math.max(0L, pos);
+         long err = target - old.position();
+         if (playing && Math.abs(err) < 1500L) {
+            // Small drift: keep the smooth clock and pull it halfway to the app each report (~0.5s apart),
+            // so it locks on within a second or two instead of staying up to 1.5s off forever.
+            if (stale || Math.abs(err) <= 25L) {
+               next = old;
+            } else {
+               next = new Track(next.app(), title, artist, album, true, dur, old.position() + err / 2L, now);
+            }
+         }
       } else if (old == null || !old.key().equals(next.key())) {
          hasCover = false;
          artHash = 0;
@@ -258,6 +274,7 @@ public final class NowPlaying {
    }
 
    private static long firstSeen;
+   private static long rawPos = -1L;
 
    static boolean isAppleMusic(String app) {
       return app.toLowerCase(Locale.ROOT).contains("applemusic");
