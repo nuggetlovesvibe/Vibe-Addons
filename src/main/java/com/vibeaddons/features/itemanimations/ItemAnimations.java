@@ -154,7 +154,7 @@ public final class ItemAnimations extends Feature {
       }
       Minecraft mc = Minecraft.getInstance();
       LocalPlayer p = mc.player;
-      return mc.screen == null && mc.options.keyUse.isDown() && !p.isUsingItem() && isSword(p.getMainHandItem());
+      return mc.gui.screen() == null && mc.options.keyUse.isDown() && !p.isUsingItem() && isSword(p.getMainHandItem());
    }
 
    public static boolean swordBlocking(InteractionHand hand) {
