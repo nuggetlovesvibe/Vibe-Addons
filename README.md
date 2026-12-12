@@ -1,12 +1,19 @@
 # Vibe Addons
 
-All-in-one Hypixel Skyblock client mod. Fabric, Minecraft Java 26.2, needs Fabric API.
+All-in-one Hypixel Skyblock client mod.
+
+## [⬇ Download Vibe Addons (latest)](https://github.com/nuggetlovesvibe/vibe-addons/releases/latest/download/Vibe-Addons.jar)
+
+## Install
+1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for **Minecraft Java 26.2**.
+2. Download [Fabric API](https://modrinth.com/mod/fabric-api) for 26.2.
+3. Put both jars (Vibe Addons + Fabric API) in your `.minecraft/mods` folder and launch the Fabric profile.
+4. In game: `/vibe key <your key>`, then `/vibe` or Right Shift opens the menu.
+
+The mod updates itself after that (`/vibe update`).
 
 ## Build
 `./gradlew build` (Java 25). Jar lands in `build/libs/`. Every push is also built by GitHub Actions (download the jar from the run's artifacts).
-
-## Install
-Download the jar from [`vibe addons/`](vibe%20addons/) into your `mods` folder (needs Fabric API). One jar has every module.
 
 ## Updates
 The mod checks `vibe addons/version.json` on start and every 5-10 minutes. When a newer version is listed, a popup with an Update button shows in the bottom-right of menus (or run `/vibe update`).
@@ -19,7 +26,7 @@ The whole mod needs a license key. Make keys on the Vibe dashboard (License keys
 ## Commands
 - `/vibe` (or Right Shift) opens the menu. Pick a category on the left (Skills, Dungeons, Mining, Foraging, Farming, Combat, Slayers, Visual, Misc; each shows on/total). Click a module card to turn it on or off (lit cards are on), click its gear or right-click it for settings. Search looks across every category.
 - **Edit GUI** (button in the /vibe sidebar): move and scale every on-screen element at once (Tunnel Maps list, messages). Drag to move, scroll to scale, right click to reset. Elements snap to the screen centre and to other elements' edges and centres with guide lines (hold Shift to place freely).
-- `/vibe list` prints modules in chat. `/vibe toggle <id>` flips one. `/vibe update` checks for and installs updates.
+- `/vibe list` prints modules in chat. `/vibe toggle <id>` flips one. `/vibe disableall` turns every module off. `/vibe update` checks for and installs updates.
 
 ## Features
 | Feature | Category | What it does |

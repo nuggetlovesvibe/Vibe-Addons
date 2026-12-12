@@ -1,6 +1,10 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.32.2
+- New /vibe disableall command turns off every module at once
+- One-click download link at the top of the GitHub page
+
 ## 1.32.1
 - Search results show each module's category next to its name, like "Arrows || Combat", instead of in the bottom-right corner
 

@@ -50,3 +50,9 @@ jobs:
           git add "vibe addons"
           git commit -m "Release Vibe Addons $V"
           git push
+          # GitHub Release with a stable-named copy so the README's
+          # releases/latest/download/Vibe-Addons.jar link always works.
+          cp "vibe addons/$JAR" Vibe-Addons.jar
+          gh release create "v$V" "vibe addons/$JAR" Vibe-Addons.jar --title "Vibe Addons $V" --notes "Minecraft $MC, needs Fabric API." --latest
+        env:
+          GH_TOKEN: ${{ github.token }}
