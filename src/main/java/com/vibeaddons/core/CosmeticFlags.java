@@ -21,6 +21,8 @@ import org.slf4j.LoggerFactory;
 /** On/off cosmetics shared with every Vibe Addons user, one bit each (synced via /v1/flags). */
 public final class CosmeticFlags {
    public static final int KIPPY_HAT = 1;
+   /** Body Shape on; its two 0-15 sizes ride in bits 2-5 (chest) and 6-9 (hips). */
+   public static final int BODY_SHAPE = 2;
    private static final Logger LOG = LoggerFactory.getLogger("vibeaddons");
    private static final String API = "https://api.vibeaddons.workers.dev/v1/flags";
    private static final long REFRESH_MS = 60000L;
@@ -39,7 +41,13 @@ public final class CosmeticFlags {
    private CosmeticFlags() {
    }
 
+   private static boolean inited;
+
    public static void init() {
+      if (inited) {
+         return;
+      }
+      inited = true;
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
          if (mc.player == null || !License.allowed()) {
             return;
@@ -66,18 +74,23 @@ public final class CosmeticFlags {
    }
 
    private static int own() {
-      return KippyHatFeature.INSTANCE.isEnabled() ? KIPPY_HAT : 0;
+      return (KippyHatFeature.INSTANCE.isEnabled() ? KIPPY_HAT : 0) | com.vibeaddons.features.bodyshape.BodyShape.INSTANCE.flags();
    }
 
    /** Whether another player (by entity id) has this cosmetic on. */
    public static boolean has(int entityId, int flag) {
+      return (of(entityId) & flag) != 0;
+   }
+
+   /** Another player's raw flags (0 = none). */
+   public static int of(int entityId) {
       Minecraft mc = Minecraft.getInstance();
       if (synced.isEmpty() || mc.level == null || !License.allowed()) {
-         return false;
+         return 0;
       }
       Entity e = mc.level.getEntity(entityId);
       Integer f = e == null ? null : synced.get(e.getUUID());
-      return f != null && (f & flag) != 0;
+      return f == null ? 0 : f;
    }
 
    private static void fetchAll() {
