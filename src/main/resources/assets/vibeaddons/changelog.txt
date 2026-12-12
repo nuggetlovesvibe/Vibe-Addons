@@ -1,6 +1,11 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.32.2
+- DPS Meter now only counts your own damage: numbers must pop up on a mob you just hit, where your arrow landed, on a Ferocity proc, or around you after an ability. Other players' damage is ignored (toggle "Only my damage")
+- DPS Meter shows your last single hit next to DPS (toggle "Show single hit")
+- New Combat module: Compact Damage. Floating damage numbers show as 3.9m instead of 3865659 (k/m/b/t), with a decimals option
+
 ## 1.32.1
 - Search results show each module's category next to its name, like "Arrows || Combat", instead of in the bottom-right corner
 
