@@ -474,6 +474,15 @@ public class VibeMenuScreen extends VibeBaseScreen {
          Fonts.text(g, f, state, sx - (c.hasSettings ? 17 : 2) - Fonts.width(f, state), y + 8, l > 0.5F ? Theme.accentLight() : 0xFF5E5E6A, false);
          int nameW = c.w - 20 - sw - 12 - (c.hasSettings ? 14 : 0) - Fonts.width(f, "OFF") - 4;
          String name = Draw.title(c.feature.name);
+         // While searching, the category sits on the title line: "Name || Category".
+         String catTag = this.searching() ? " || " + c.feature.category.displayName : "";
+         int catW = catTag.isEmpty() ? 0 : Fonts.width(f, catTag);
+         if (catW > 0 && nameW - catW >= 30) {
+            nameW -= catW;
+         } else {
+            catTag = "";
+            catW = 0;
+         }
          if (Fonts.width(f, name) > nameW) {
             while (name.length() > 1 && Fonts.width(f, name + "...") > nameW) {
                name = name.substring(0, name.length() - 1);
@@ -481,6 +490,9 @@ public class VibeMenuScreen extends VibeBaseScreen {
             name = name.trim() + "...";
          }
          Fonts.text(g, f, name, x + 19, y + 8, nameCol, false);
+         if (catW > 0) {
+            Fonts.text(g, f, catTag, x + 19 + Fonts.width(f, name), y + 8, VibeScreen.alpha(c.feature.category.color, 0.55F + 0.45F * Math.max(l, c.hover)), false);
+         }
          if (c.hasSettings) {
             int gx = sx - 15;
             if (gearHover) {
@@ -490,14 +502,14 @@ public class VibeMenuScreen extends VibeBaseScreen {
          }
          if (c.setting != null && this.cardH >= CARD_H) {
             String line = "⚙ " + Draw.title(c.setting);
-            int maxW = c.w - 16 - (this.searching() ? Fonts.width(f, c.feature.category.displayName) + 6 : 0);
+            int maxW = c.w - 16;
             while (line.length() > 3 && Fonts.width(f, line) > maxW) {
                line = line.substring(0, line.length() - 1);
             }
             Fonts.text(g, f, line, x + 9, y + 22, Theme.accentLight(), false);
          } else if (c.setting != null) {
             String line = "⚙ " + Draw.title(c.setting);
-            int lx = x + 19 + Fonts.width(f, name) + 10;
+            int lx = x + 19 + Fonts.width(f, name) + catW + 10;
             int maxW = sx - (c.hasSettings ? 17 : 2) - Fonts.width(f, "OFF") - 8 - lx;
             while (line.length() > 3 && Fonts.width(f, line) > maxW) {
                line = line.substring(0, line.length() - 1);
@@ -514,10 +526,6 @@ public class VibeMenuScreen extends VibeBaseScreen {
             for (int i = 0; i < desc.size(); i++) {
                Fonts.text(g, f, desc.get(i), x + 9, y + 22 + i * 10, descCol, false);
             }
-         }
-         if (this.searching()) {
-            String tag = c.feature.category.displayName;
-            Fonts.text(g, f, tag, x + c.w - 6 - Fonts.width(f, tag), y + this.cardH - 10, VibeScreen.alpha(c.feature.category.color, 0.7F), false);
          }
       }
       if (this.cards.isEmpty()) {
