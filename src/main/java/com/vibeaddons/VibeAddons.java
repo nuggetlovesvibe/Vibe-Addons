@@ -105,6 +105,8 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.petdisplay.PetDisplay.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.zoom.Zoom.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.chatpeek.ChatPeek.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.chattweaks.ChatTweaks.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.packdisabler.PackDisabler.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.commissionhud.CommissionHud.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.commissionhighlight.CommissionHighlight.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.perfhud.PerfHud.INSTANCE);
@@ -139,6 +141,10 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.dungeons.DoorEsp.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.LeapMenu.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.MageBeam.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.DungeonMap.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.SecretWaypoints.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.PuzzleSolvers.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.TerminalSolvers.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.nametags.NametagTweaks.INSTANCE);
       com.vibeaddons.core.util.PartyTracker.register();
       com.vibeaddons.core.util.Ticks.register();

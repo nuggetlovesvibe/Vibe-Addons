@@ -1,8 +1,20 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
-## 1.32.19
+## 1.33.1
 - Your license key is now remembered per Minecraft account, so swapping accounts no longer asks for it again
+
+## 1.33.0
+- New Dungeon Map (port of NoammAddons): rooms, doors, checkmarks, names, secret counts and player heads
+- Leap Menu: new "Dungeon map" layout, click a player's head to leap to them; the colourful background panel is gone (toggle "Background panel" to bring it back)
+- New Secret Waypoints, Puzzle Solvers (Blaze, Weirdos, Beams, Boulder, Quiz, Teleport Maze, Water Board, Tic Tac Toe, Ice Path, Ice Fill, Livid) and Terminal Solvers (all six F7 terminals), ported from NoammAddons
+- New Chat Tweaks: hide useless Hypixel messages, blank lines and your own regexes; Explosive Shot damage
+- New Pack Disabler (port of PackDisabler): skip the forced SkyBlock pack and keep the classic item look
+- Storage Overlay: "Normal view" now stays on (vanilla Ender Chest and backpack menus) until you press the new "Custom view" button
+- Mage Beam reads beam particles from packets, so it works with particles turned off and keeps up when you spam
+- Hyperion and other blocking swords: the right-click animation now always plays
+- Disable fog now also clears the Crimson Isle fog
+- Auto Dagger picks the right attunement in the demon phase (uses the demon you aim at)
 
 ## 1.32.18
 - Ferocity Tracker: proc count resets after 10s with no procs (new "Reset after idle" setting, 0 = never)

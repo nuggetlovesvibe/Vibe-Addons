@@ -18,6 +18,9 @@ public class ScreenBackgroundMixin {
    @Inject(method = "extractBackground", at = @At("TAIL"))
    private void vibe$customPanel(GuiGraphicsExtractor g, int mx, int my, float pt, CallbackInfo ci) {
       Screen self = (Screen)(Object)this;
+      if (CustomInventory.takenOver(self)) {
+         return; // Leap Menu / Storage Overlay draw the whole screen themselves
+      }
       if (CustomInventory.active(self) && self instanceof AbstractContainerScreen<?> s) {
          CustomInventory.drawPanel(s, g);
       }

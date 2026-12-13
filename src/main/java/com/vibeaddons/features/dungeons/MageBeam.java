@@ -7,6 +7,7 @@ import com.vibeaddons.core.render.WorldBoxes;
 import com.vibeaddons.core.ui.Palette;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.Dungeon;
+import com.vibeaddons.core.util.PacketHooks;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -17,8 +18,11 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.phys.Vec3;
@@ -63,6 +67,8 @@ public final class MageBeam extends Feature {
 
    private final List<Beam> beams = new ArrayList<>();
    private final Set<Integer> hiddenSheep = new HashSet<>();
+   /** Every point of the live beams, to drop Hypixel's duplicate copy of each beam. */
+   private final Set<Vec3> seen = new HashSet<>();
    private long tick;
 
    private MageBeam() {
@@ -96,10 +102,16 @@ public final class MageBeam extends Feature {
          if (mc.level == null || mc.player == null || !this.isEnabled()) {
             this.beams.clear();
             this.hiddenSheep.clear();
+            this.seen.clear();
             return;
          }
          long life = c().duration;
-         this.beams.removeIf(b -> this.tick - b.lastTick > life);
+         if (this.beams.removeIf(b -> this.tick - b.lastTick > life)) {
+            this.seen.clear();
+            for (Beam b : this.beams) {
+               this.seen.addAll(b.points);
+            }
+         }
          this.hiddenSheep.removeIf(id -> mc.level.getEntity(id) == null);
          if (c().hideSheep && Dungeon.inDungeon()) {
             for (Entity e : mc.level.entitiesForRendering()) {
@@ -109,6 +121,7 @@ public final class MageBeam extends Feature {
             }
          }
       });
+      PacketHooks.register(this::onPacket);
       LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
          try {
             this.render(ctx);
@@ -117,20 +130,37 @@ public final class MageBeam extends Feature {
       });
    }
 
-   /** Called from the particle mixin for server particles. Returns true to drop the particle. */
-   public static boolean onParticle(ParticleOptions p, double x, double y, double z) {
-      try {
-         if (!INSTANCE.isEnabled() || p.getType() != ParticleTypes.FIREWORK || !Dungeon.inDungeon()) {
+   /**
+    * The beam is read straight from the particle packets, before Render Optimiser, the particle setting or any other mod
+    * can drop the particles, so it works with particles turned off. Returns true to drop the packet.
+    */
+   private boolean onPacket(Packet<?> packet) {
+      if (!this.isEnabled()) {
+         return false;
+      }
+      if (packet instanceof ClientboundLevelParticlesPacket p) {
+         //#if MC >= 26.3
+         //$$ var type = p.particle().getType();
+         //$$ Vec3 at = new Vec3(p.x(), p.y(), p.z());
+         //#else
+         var type = p.getParticle().getType();
+         Vec3 at = new Vec3(p.getX(), p.getY(), p.getZ());
+         //#endif
+         if (type != ParticleTypes.FIREWORK || !Dungeon.inDungeon()) {
             return false;
          }
          Config c = c();
          if (c.drawBeam) {
-            INSTANCE.addPoint(new Vec3(x, y, z));
+            this.addPoint(at);
          }
          return c.hideParticles;
-      } catch (Throwable t) {
-         return false;
       }
+      if (packet instanceof ClientboundAddEntityPacket a && a.getType() == EntityTypes.SHEEP && c().hideSheep) {
+         Minecraft mc = Minecraft.getInstance();
+         // The beam sheep spawns right on the Mage: drop it before it ever appears.
+         return mc.player != null && mc.player.distanceToSqr(a.getX(), a.getY(), a.getZ()) < 9.0 && Dungeon.inDungeon();
+      }
+      return false;
    }
 
    public static boolean hideEntity(Entity e) {
@@ -138,15 +168,25 @@ public final class MageBeam extends Feature {
    }
 
    private void addPoint(Vec3 p) {
+      if (!this.seen.add(p)) {
+         return; // Hypixel sends each beam twice
+      }
+      // Spammed beams arrive interleaved: give the point to whichever live beam it continues, not just the newest.
+      Beam best = null;
+      double bestDist = Double.MAX_VALUE;
       for (Beam b : this.beams) {
-         if (b.points.contains(p)) {
-            return; // Hypixel sends each beam twice
+         if (this.tick - b.lastTick > 1 || !b.inLine(p)) {
+            continue;
+         }
+         double d = p.distanceToSqr(b.last());
+         if (d < bestDist) {
+            bestDist = d;
+            best = b;
          }
       }
-      Beam last = this.beams.isEmpty() ? null : this.beams.get(this.beams.size() - 1);
-      if (last != null && this.tick - last.lastTick <= 1 && last.inLine(p)) {
-         last.points.add(p);
-         last.lastTick = this.tick;
+      if (best != null) {
+         best.points.add(p);
+         best.lastTick = this.tick;
       } else {
          this.beams.add(new Beam(p, this.tick));
       }
@@ -176,6 +216,7 @@ public final class MageBeam extends Feature {
    @Override
    protected void onToggle(boolean enabled) {
       this.beams.clear();
+      this.seen.clear();
       this.hiddenSheep.clear();
    }
 

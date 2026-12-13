@@ -127,6 +127,9 @@ public final class ItemAnimations extends Feature {
    private static final java.util.regex.Pattern SWORD_RARITY = java.util.regex.Pattern.compile(
       "^(?:\\S )?(?:COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL|VERY SPECIAL|ULTIMATE|ADMIN)(?: DUNGEON)? (?:SWORD|LONGSWORD)(?: \\S)?$");
 
+   private static final java.util.regex.Pattern RARITY_LINE = java.util.regex.Pattern.compile(
+      "^(?:\\S )?(?:COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL|VERY SPECIAL|ULTIMATE|ADMIN)(?: .*)?$");
+
    /**
     * SkyBlock items (they carry a SkyBlock id) count only if their rarity line is "... SWORD";
     * their base item is ignored. Other items count only if they are vanilla swords.
@@ -142,13 +145,18 @@ public final class ItemAnimations extends Feature {
       if (lore == null) {
          return false;
       }
+      // The rarity line is near the bottom, but lines like "* Co-op Soulbound *" can follow it: find the last rarity line.
       List<Component> lines = lore.lines();
-      for (int i = lines.size() - 1; i >= 0; i--) {
+      for (int i = lines.size() - 1, seen = 0; i >= 0 && seen < 6; i--) {
          String t = ChatFormatting.stripFormatting(lines.get(i).getString());
          if (t == null || t.isBlank()) {
             continue;
          }
-         return SWORD_RARITY.matcher(t.trim()).matches();
+         seen++;
+         t = t.trim();
+         if (RARITY_LINE.matcher(t).matches()) {
+            return SWORD_RARITY.matcher(t).matches();
+         }
       }
       return false;
    }
@@ -160,7 +168,19 @@ public final class ItemAnimations extends Feature {
       }
       Minecraft mc = Minecraft.getInstance();
       LocalPlayer p = mc.player;
-      return mc.gui.screen() == null && mc.options.keyUse.isDown() && !p.isUsingItem() && isSword(p.getMainHandItem());
+      if (p == null || mc.gui.screen() != null || p.isUsingItem()) {
+         return false;
+      }
+      // Held, or clicked in the last 200 ms: a quick click (Hyperion spam) can press and release between two frames.
+      boolean use = mc.options.keyUse.isDown() || System.currentTimeMillis() - lastUse < 200L;
+      return use && isSword(p.getMainHandItem());
+   }
+
+   private static long lastUse;
+
+   /** Called for every right-click the game handles. */
+   public static void onUseItem() {
+      lastUse = System.currentTimeMillis();
    }
 
    public static boolean swordBlocking(InteractionHand hand) {

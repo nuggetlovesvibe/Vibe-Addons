@@ -110,14 +110,16 @@ public final class StorageOverlay extends Feature {
          return true;
       });
       ContainerHooks.CLICKS.add(this::click);
+      ContainerHooks.CLICKS.add(this::clickCustomView);
+      ContainerHooks.OVERLAYS.add(this::drawCustomView);
       ContainerHooks.KEYS.add(this::key);
       ContainerHooks.CLOSE.add(() -> this.editing = null);
    }
 
-   /** Screen the user switched back to the normal menu for (only that one; reopening shows the overlay again). */
-   private java.lang.ref.WeakReference<net.minecraft.client.gui.screens.Screen> vanillaFor = new java.lang.ref.WeakReference<>(null);
    /** "Normal view" button bounds: x, y, w, h. */
    private final int[] vanillaBtn = new int[4];
+   /** "Custom view" button on the vanilla storage menus: x, y, w, h. */
+   private final int[] customBtn = new int[4];
 
    private static String title(AbstractContainerScreen<?> s) {
       return Skyblock.strip(s.getTitle().getString()).trim();
@@ -135,11 +137,51 @@ public final class StorageOverlay extends Feature {
 
    /** The Storage menu (and, with "keep open", every page) is replaced by the full-screen storage GUI. */
    public boolean takesOver(net.minecraft.client.gui.screens.Screen screen) {
-      if (!this.isEnabled() || screen == this.vanillaFor.get() || !(screen instanceof AbstractContainerScreen<?> s)) {
+      if (!this.isEnabled() || c().normalView || !(screen instanceof AbstractContainerScreen<?> s)) {
          return false;
       }
       String t = title(s);
       return t.equals("Storage") || c().keepOpen && pageKey(t) != null;
+   }
+
+   /** Storage, Ender Chest and Backpack menus: where the Normal / Custom view toggle applies. */
+   private static boolean storageMenu(AbstractContainerScreen<?> s) {
+      String t = title(s);
+      return t.equals("Storage") || pageKey(t) != null;
+   }
+
+   /** Normal view: a "Custom view" button above the vanilla menu turns the overlay back on. */
+   private void drawCustomView(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, int mx, int my) {
+      this.customBtn[2] = 0;
+      if (!this.isEnabled() || !c().normalView || !storageMenu(s)) {
+         return;
+      }
+      Font font = Minecraft.getInstance().font;
+      String label = "Custom view";
+      int w = Fonts.width(font, label) + 12;
+      int x = ContainerHooks.left(s) + s.imageWidth - w;
+      int y = ContainerHooks.top(s) - 17;
+      boolean hover = mx >= x && mx < x + w && my >= y && my < y + 14;
+      Draw.roundFill(g, x, y, w, 14, 4, hover ? Theme.accent(0.6F) : 0xD0141418);
+      Draw.roundOutline(g, x, y, w, 14, 4, hover ? Theme.accent() : 0x40FFFFFF);
+      Fonts.text(g, font, label, x + 6, y + 3, hover ? 0xFFFFFFFF : 0xFFD0D0D8, false);
+      this.customBtn[0] = x;
+      this.customBtn[1] = y;
+      this.customBtn[2] = w;
+      this.customBtn[3] = 14;
+   }
+
+   private boolean clickCustomView(AbstractContainerScreen<?> s, net.minecraft.client.input.MouseButtonEvent e) {
+      int[] b = this.customBtn;
+      if (!this.isEnabled() || !c().normalView || b[2] == 0 || !storageMenu(s)) {
+         return false;
+      }
+      if (e.x() >= b[0] && e.x() < b[0] + b[2] && e.y() >= b[1] && e.y() < b[1] + b[3]) {
+         c().normalView = false;
+         c().save();
+         return true;
+      }
+      return false;
    }
 
    private void capture(AbstractContainerScreen<?> s) {
@@ -265,7 +307,9 @@ public final class StorageOverlay extends Feature {
       }
       int[] b = this.vanillaBtn;
       if (e.x() >= b[0] && e.x() < b[0] + b[2] && e.y() >= b[1] && e.y() < b[1] + b[3]) {
-         this.vanillaFor = new java.lang.ref.WeakReference<>(s);
+         // Stays on the vanilla menus (every page) until "Custom view" is pressed there.
+         c().normalView = true;
+         c().save();
          return true;
       }
       LiveSlot ls = this.liveAt(e.x(), e.y());
@@ -736,6 +780,8 @@ public final class StorageOverlay extends Feature {
       public int columns = 3;
       /** Opening a page keeps the whole overlay up, with that page's items usable. */
       public boolean keepOpen = true;
+      /** "Normal view" pressed: storage menus stay vanilla until "Custom view" is pressed. */
+      public boolean normalView = false;
       /** Custom page names, by key ("E01", "B03"). */
       public Map<String, String> names = new java.util.HashMap<>();
 

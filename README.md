@@ -73,6 +73,12 @@ The whole mod needs a license key. Make keys on the Vibe dashboard (License keys
 | Break Ticks (`breakticks`) | Mining | Ticks (and ms) to break the block you look at from your tab-list mining speed, plus a swipe countdown for ping gliding that starts when you start breaking and hits 0 when you can move to the next block. |
 | Profit Tracker (`profittracker`) | Misc | Counts items gained in your inventory and sacks, prices them with Bazaar / lowest BIN, and shows total and profit per hour. |
 | Party Slayer Alert (`partyslayer`) | Slayers | Bubble notification, sound, tracer and box when a party member's (or listed player's) slayer boss spawns. |
+| Dungeon Map (`dungeonmap`) | Dungeons | Live dungeon map HUD: rooms, doors, checkmarks, room names and secret counts, and every player's head where they are. Room data is NoammAddons' (downloaded at runtime). Movable in Edit GUI. The Leap Menu has a "Dungeon map" layout: click a head to leap to that player. Port of NoammAddons (Noamm9), CC0-1.0. |
+| Secret Waypoints (`secretwaypoints`) | Dungeons | Boxes on the secrets (chests, items, bats, essence, levers, redstone keys) of the room you're in, ticked off as you get them. Port of NoammAddons (Noamm9), CC0-1.0. |
+| Puzzle Solvers (`puzzlesolvers`) | Dungeons | Blaze order, Three Weirdos, Creeper Beams, Boulder, Quiz (answer + timer, blocks wrong answers), Teleport Maze, Water Board (lever order and timings), Tic Tac Toe, Ice Path, Ice Fill, and the F5 Livid finder. Each on its own toggle. Port of NoammAddons (Noamm9), CC0-1.0. |
+| Terminal Solvers (`terminalsolvers`) | Dungeons | Highlights what to click in every F7 terminal (Colors, Numbers, Starts With, Red Green, Rubix, Melody) and blocks wrong clicks. Never clicks for you. Port of NoammAddons (Noamm9), CC0-1.0. |
+| Chat Tweaks (`chattweaks`) | Misc | Hides useless Hypixel messages (NoammAddons' list), repeated blank lines and your own regex hiders, and shows Explosive Shot damage per hit. Port of NoammAddons (Noamm9), CC0-1.0. |
+| Pack Disabler (`packdisabler`) | Misc | Skips Hypixel's forced SkyBlock resource pack (tells the server it loaded) so joining is faster and your own packs stay in charge. Items keep their classic vanilla look and head textures; the SkyBlock pack is mounted quietly at the bottom so nothing shows missing. Keep the SkyBlock look for chosen items. Port of PackDisabler (Noamm9), CC0-1.0; item table from the NotEnoughUpdates repo. |
 
 Keybinds for all modules are in Controls > Vibe Addons.
 

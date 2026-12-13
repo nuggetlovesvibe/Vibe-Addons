@@ -62,7 +62,17 @@ public final class CustomInventory extends Feature {
 
    /** Vanilla container background textures are skipped while the custom look is on. */
    public static boolean skipTexture(Identifier id) {
-      return id != null && id.getPath().startsWith("textures/gui/container/") && active(Minecraft.getInstance().gui.screen());
+      if (id == null || !id.getPath().startsWith("textures/gui/container/")) {
+         return false;
+      }
+      Screen s = Minecraft.getInstance().gui.screen();
+      return active(s) || takenOver(s);
+   }
+
+   /** Screens a module draws completely by itself (Leap Menu, Storage Overlay): no container panel or texture behind them. */
+   public static boolean takenOver(Screen s) {
+      return s instanceof AbstractContainerScreen<?> cs && (com.vibeaddons.features.dungeons.LeapMenu.INSTANCE.takesOver(cs)
+         || com.vibeaddons.features.storageoverlay.StorageOverlay.INSTANCE.takesOver(cs));
    }
 
    public static void setInLabels(boolean v) {
