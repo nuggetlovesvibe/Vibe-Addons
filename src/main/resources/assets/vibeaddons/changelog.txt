@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.33.10
+- New module: Scrollable Tooltips (Misc, off by default). Scroll item tooltips that are taller than the screen with the mouse wheel. Settings for speed, smooth scrolling and direction. Idea from the Scrollable Tooltips mod
+
 ## 1.33.9
 - Terminal Solvers is now a full port of NoammAddons' terminal solver: a custom terminal menu showing only what to click (scale, slot gap, padding, Rect / Bordered / Button slots, background, border, rainbow border, title and every solution colour with opacity), clicks on the hovered solution or with the drop key (max CPS), first click delay, break timeout re-sync, click and completion sounds that replace Hypixel's, and blocking double-opens of a terminal
 - Terminal Solvers: Auto Terminal (click delay range, None / Random / Human / Skizo click order, per-terminal toggles, Melody auto with first click delay and Melody skip) and a Fake InvWalk progress HUD

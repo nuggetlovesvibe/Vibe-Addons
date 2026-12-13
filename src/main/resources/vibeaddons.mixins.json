@@ -81,7 +81,8 @@
 		"nametags.AvatarNameMixin",
 		"nametags.EntityNameStateMixin",
 		"nametags.NameTagDisplayMixin",
-		"nametags.ArmorStandNameMixin"
+		"nametags.ArmorStandNameMixin",
+		"scrolltooltips.TooltipPositionMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
