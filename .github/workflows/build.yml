@@ -41,8 +41,9 @@ jobs:
       # and prints shader errors. Informational: software rendering may not support everything.
       - name: check shaders in game
         run: |
-          LIBGL_ALWAYS_SOFTWARE=1 VIBE_SHADER_CHECK=1 timeout 300 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -Pmc=${{ matrix.mc }} > shaders.log 2>&1 || true
-          grep -E "VIBE_SHADER|VIBE_SHADERS_LOADED" shaders.log | cut -c1-300 || true
+          sudo apt-get install -y -qq libegl1 libegl-mesa0 libglx-mesa0 > /dev/null || true
+          LIBGL_ALWAYS_SOFTWARE=1 SDL_VIDEO_FORCE_EGL=1 VIBE_SHADER_CHECK=1 timeout 300 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -Pmc=${{ matrix.mc }} > shaders.log 2>&1 || true
+          grep -E "VIBE_SHADER|VIBE_SHADERS_LOADED|Backend|backend" shaders.log | cut -c1-300 || true
           grep -iE "error|exception" shaders.log | grep -viE "realms|telemetry|narrator|authentication|profile|session|socket|sound|openal" | cut -c1-600 | head -60 || true
       - name: capture build artifacts
         uses: actions/upload-artifact@v7
