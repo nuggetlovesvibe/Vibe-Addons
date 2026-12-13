@@ -70,8 +70,10 @@ public final class VibeAddons implements ClientModInitializer {
       if ("1".equals(System.getenv("VIBE_SHADER_CHECK"))) {
          // CI only: start the game until the first resource load finishes (vanilla shaders, with the Galaxy Hand
          // patch, are compiled then), then quit. Shader errors land in the log.
+         int[] ticks = {0};
          ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (client.getOverlay() == null && client.screen != null) {
+            // The title screen is shown once the first resource load has finished.
+            if (client.gui.screen() instanceof net.minecraft.client.gui.screens.TitleScreen && ++ticks[0] > 40) {
                System.out.println("VIBE_SHADERS_LOADED");
                Runtime.getRuntime().halt(0);
             }
