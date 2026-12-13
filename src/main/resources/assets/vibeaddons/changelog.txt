@@ -1,8 +1,11 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
-## 1.33.6
+## 1.33.7
 - New module: Scrollable Tooltips (Misc, off by default). Scroll item tooltips that are taller than the screen with the mouse wheel. Settings for speed, smooth scrolling and direction. Idea from the Scrollable Tooltips mod
+
+## 1.33.6
+- 1.8 sword block now only plays with real sword items (wooden, stone, iron, golden, diamond, netherite), not SkyBlock items that are called swords
 
 ## 1.33.5
 - Hiding chat no longer breaks other features: every detector (Pet Display, Party, Dojo, dungeon features, trackers...) now reads each message before any hider runs, including other mods' hiders. Autopet with Hide useless messages on now updates Pet Display again
