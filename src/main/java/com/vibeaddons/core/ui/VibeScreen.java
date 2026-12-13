@@ -876,7 +876,10 @@ public abstract class VibeScreen extends VibeBaseScreen {
       }
 
       int listY() {
-         return this.y + this.h + 2;
+         int below = this.y + this.h + 2;
+         int above = this.y - 2 - this.listH();
+         // Long lists open upwards when they would run off the bottom of the screen.
+         return below + this.listH() > VibeScreen.this.height - 4 && above >= 4 ? above : below;
       }
 
       int listH() {
