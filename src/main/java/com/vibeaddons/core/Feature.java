@@ -39,8 +39,13 @@ public abstract class Feature {
       return null;
    }
 
+   /** Old default; only used to migrate old configs. New installs start with every module off. */
+   boolean enabledByDefault() {
+      return this.enabledByDefault;
+   }
+
    public boolean isEnabled() {
-      return License.allowed() && FeatureConfig.get().isEnabled(this.id, this.enabledByDefault);
+      return License.allowed() && FeatureConfig.get().isEnabled(this.id);
    }
 
    public void setEnabled(boolean enabled) {

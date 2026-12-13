@@ -13,6 +13,8 @@ import net.fabricmc.loader.api.FabricLoader;
 public final class FeatureConfig {
    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
    private static FeatureConfig instance;
+   /** Marker key: set once the file follows "everything off unless saved on". */
+   private static final String DEFAULTS_OFF = "_defaultsOff";
    private final Map<String, Boolean> enabled = new LinkedHashMap<>();
 
    public static Path dir() {
@@ -39,8 +41,26 @@ public final class FeatureConfig {
       return instance;
    }
 
-   public boolean isEnabled(String id, boolean def) {
-      return this.enabled.getOrDefault(id, def);
+   public boolean isEnabled(String id) {
+      return this.enabled.getOrDefault(id, false);
+   }
+
+   /**
+    * Fresh installs start with every module off. Configs written before that change get each
+    * unsaved module pinned to its old default once, so existing users see no change.
+    */
+   void migrateDefaults(Iterable<Feature> features) {
+      if (this.enabled.containsKey(DEFAULTS_OFF)) {
+         return;
+      }
+      boolean legacy = Files.exists(file());
+      if (legacy) {
+         for (Feature f : features) {
+            this.enabled.putIfAbsent(f.id, f.enabledByDefault());
+         }
+      }
+      this.enabled.put(DEFAULTS_OFF, true);
+      this.save();
    }
 
    public void setEnabled(String id, boolean value) {
