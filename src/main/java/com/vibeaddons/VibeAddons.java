@@ -92,6 +92,7 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(SlotBinding.INSTANCE);
       FeatureManager.register(ItemRarityFeature.INSTANCE);
       FeatureManager.register(ProtectItem.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.autosell.AutoSell.INSTANCE);
       FeatureManager.register(DarkMode.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.playeresp.PlayerEspFeature.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.kippyhat.KippyHatFeature.INSTANCE);
