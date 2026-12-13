@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.32.18
+- Ferocity Tracker: proc count resets after 10s with no procs (new "Reset after idle" setting, 0 = never)
+
 ## 1.32.17
 - Fixed Star Mob Highlight, Door & Key ESP, Leap Menu and Mage Beam not turning on in dungeons (dungeon detection missed Hypixel's sidebar format)
 - Star Mob Highlight also reads text-display name tags and retries mobs that load after their tag
