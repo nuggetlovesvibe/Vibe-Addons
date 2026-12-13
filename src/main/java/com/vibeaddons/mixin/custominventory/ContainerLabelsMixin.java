@@ -30,20 +30,28 @@ public abstract class ContainerLabelsMixin {
       if (com.vibeaddons.features.storageoverlay.StorageOverlay.INSTANCE.takesOver(self)) {
          com.vibeaddons.features.storageoverlay.StorageOverlay.INSTANCE.renderFull(self, g, mx, my);
          ci.cancel();
+      } else if (com.vibeaddons.features.dungeons.LeapMenu.INSTANCE.takesOver(self)) {
+         com.vibeaddons.features.dungeons.LeapMenu.INSTANCE.renderFull(self, g, mx, my);
+         ci.cancel();
       }
+   }
+
+   private boolean vibe$takenOver() {
+      AbstractContainerScreen<?> self = (AbstractContainerScreen<?>)(Object)this;
+      return com.vibeaddons.features.storageoverlay.StorageOverlay.INSTANCE.takesOver(self) || com.vibeaddons.features.dungeons.LeapMenu.INSTANCE.takesOver(self);
    }
 
    /** Storage Overlay handles its own slots: vanilla's (hidden) slots must not take drag/release clicks. */
    @Inject(method = "mouseReleased", at = @At("HEAD"), cancellable = true, require = 0)
    private void vibe$storageRelease(CallbackInfoReturnable<Boolean> cir) {
-      if (com.vibeaddons.features.storageoverlay.StorageOverlay.INSTANCE.takesOver((AbstractContainerScreen<?>)(Object)this)) {
+      if (this.vibe$takenOver()) {
          cir.setReturnValue(true);
       }
    }
 
    @Inject(method = "mouseDragged", at = @At("HEAD"), cancellable = true, require = 0)
    private void vibe$storageDrag(CallbackInfoReturnable<Boolean> cir) {
-      if (com.vibeaddons.features.storageoverlay.StorageOverlay.INSTANCE.takesOver((AbstractContainerScreen<?>)(Object)this)) {
+      if (this.vibe$takenOver()) {
          cir.setReturnValue(true);
       }
    }
