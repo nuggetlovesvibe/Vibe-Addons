@@ -718,6 +718,54 @@ public final class BlazeSlayer extends Feature {
       return best;
    }
 
+   /**
+    * The Hellion Shield of the mob you are aiming at (within 6 blocks): the shield tag closest to that mob. Works on the
+    * boss and on the demons alike, however their tags are stacked. Same idea as NoammAddons' AutoBlazeDagger.
+    */
+   private static Att aimedShield(Minecraft mc, LocalPlayer p) {
+      net.minecraft.world.phys.Vec3 eye = p.getEyePosition();
+      net.minecraft.world.phys.Vec3 end = eye.add(p.getViewVector(1.0F).scale(6.0));
+      Entity hit = null;
+      double hitD = Double.MAX_VALUE;
+      for (Entity e : mc.level.entitiesForRendering()) {
+         if (e == p || !(e instanceof LivingEntity) || e instanceof ArmorStand || e instanceof Player || e.distanceToSqr(p) > 64.0) {
+            continue;
+         }
+         var clip = e.getBoundingBox().inflate(0.3).clip(eye, end);
+         if (clip.isPresent()) {
+            double d = clip.get().distanceToSqr(eye);
+            if (d < hitD) {
+               hitD = d;
+               hit = e;
+            }
+         }
+      }
+      if (hit == null) {
+         return null;
+      }
+      Att best = null;
+      double bestD = 42.0;
+      for (Entity e : mc.level.entitiesForRendering()) {
+         double d = e.distanceToSqr(hit);
+         if (d > bestD) {
+            continue;
+         }
+         String t = tagText(e);
+         if (t == null) {
+            continue;
+         }
+         Matcher m = SHIELD.matcher(t);
+         if (m.find()) {
+            Att a = Att.parse(m.group(1));
+            if (a != null) {
+               best = a;
+               bestD = d;
+            }
+         }
+      }
+      return best;
+   }
+
    private long autoSwapAt;
    private long autoClickAt;
 
@@ -731,15 +779,20 @@ public final class BlazeSlayer extends Feature {
       if (!c.autoDagger || p == null || mc.gui.screen() != null || this.heldLine < 0) {
          return;
       }
-      Target t = this.nearest(p);
-      if (t == null || t.att == null || t.at == null || t.at.distanceToSqr(p) > c.autoDaggerRange * c.autoDaggerRange) {
-         return;
+      // The mob under your crosshair first (boss, Quazii or Typhoeus): its own shield tag says what it needs.
+      Att want = aimedShield(mc, p);
+      if (want == null) {
+         Target t = this.nearest(p);
+         if (t == null || t.att == null || t.at == null || t.at.distanceToSqr(p) > c.autoDaggerRange * c.autoDaggerRange) {
+            return;
+         }
+         want = t.att;
       }
       long now = System.currentTimeMillis();
       if (now - this.autoSwapAt < c.autoDaggerDelay) {
          return;
       }
-      int line = t.att.line();
+      int line = want.line();
       if (this.heldLine != line) {
          var inv = p.getInventory();
          for (int i = 0; i < 9; i++) {
@@ -753,7 +806,7 @@ public final class BlazeSlayer extends Feature {
          return;
       }
       // Wait for the lore to show the new attunement before clicking again.
-      if (this.daggerAtt[line] != t.att && now - this.autoClickAt > 600L) {
+      if (this.daggerAtt[line] != want && now - this.autoClickAt > 600L) {
          net.minecraft.client.KeyMapping.click(mc.options.keyUse.key);
          this.autoClickAt = now;
          this.autoSwapAt = now;

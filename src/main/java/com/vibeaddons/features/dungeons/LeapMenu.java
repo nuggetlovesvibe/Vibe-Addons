@@ -40,7 +40,7 @@ import org.lwjgl.glfw.GLFW;
  */
 public final class LeapMenu extends Feature {
    public static final LeapMenu INSTANCE = new LeapMenu();
-   static final String[] LAYOUTS = {"Grid (2x2)", "List"};
+   static final String[] LAYOUTS = {"Grid (2x2)", "List", "Dungeon map"};
    static final String[] SORTS = {"Class, then name", "Name", "Custom order", "Menu order"};
    static final String[] CLASS_ORDER = {"Archer", "Berserk", "Healer", "Mage", "Tank"};
    private static final Pattern NAME = Pattern.compile("^(?:\\[.+?] )?(\\w{1,16})");
@@ -51,6 +51,11 @@ public final class LeapMenu extends Feature {
    private final List<Entry> entries = new ArrayList<>();
    /** Card rects: x, y, w, h per entry. */
    private final List<int[]> cards = new ArrayList<>();
+   /** Map layout: where the map is drawn (x, y, scale) for head clicks. */
+   private float mapX;
+   private float mapY;
+   private float mapScale;
+   private boolean mapShown;
    private long hideUntil;
 
    private LeapMenu() {
@@ -178,6 +183,11 @@ public final class LeapMenu extends Feature {
       int sw = s.width;
       int sh = s.height;
       Theme.dim(g, sw, sh);
+      this.mapShown = c.layout == 2 && com.vibeaddons.features.dungeons.map.DungeonScan.calibrated;
+      if (this.mapShown) {
+         this.renderMap(g, font, sw, sh, mx, my);
+         return;
+      }
       float scale = c.scale;
       int cardW = Math.round(150 * scale);
       int cardH = Math.round(44 * scale);
@@ -194,7 +204,9 @@ public final class LeapMenu extends Feature {
       int ph = gridH + pad * 2 + headerH;
       int px = (sw - pw) / 2;
       int py = (sh - ph) / 2;
-      Theme.panel(g, px, py, pw, ph);
+      if (c.panel) {
+         Theme.panel(g, px, py, pw, ph);
+      }
       String title = "Spirit Leap";
       Fonts.text(g, font, title, px + (pw - Fonts.width(font, title)) / 2, py + 8, Theme.accent(), true);
       this.cards.clear();
@@ -240,6 +252,84 @@ public final class LeapMenu extends Feature {
       }
    }
 
+   /** Map layout: the dungeon map, big, with every teammate's head; click a head to leap to them. */
+   private void renderMap(GuiGraphicsExtractor g, Font font, int sw, int sh, int mx, int my) {
+      Config c = c();
+      float scale = Math.max(1.0F, Math.min(sw, sh - 40) / 128.0F * c.mapScale);
+      float size = 128 * scale;
+      this.mapX = (sw - size) / 2.0F;
+      this.mapY = (sh - size) / 2.0F + 6;
+      this.mapScale = scale;
+      String title = "Spirit Leap §7- click a head";
+      Fonts.text(g, font, title, (sw - Fonts.width(font, title)) / 2, Math.round(this.mapY) - 14, Theme.accent(), true);
+      g.pose().pushMatrix();
+      g.pose().translate(this.mapX, this.mapY);
+      g.pose().scale(scale, scale);
+      DungeonMap.draw(g, false, true);
+      g.pose().popMatrix();
+      int hovered = this.mapHover(mx, my);
+      for (int i = 0; i < this.entries.size(); i++) {
+         float[] p = this.headScreen(this.entries.get(i).name());
+         if (p == null) {
+            continue;
+         }
+         int r = Math.round(8 * scale * DungeonMap.c().headScale);
+         int x = Math.round(p[0]);
+         int y = Math.round(p[1]);
+         Entry e = this.entries.get(i);
+         int col = e.dead() ? 0xFFFF5555 : i == hovered ? Theme.accent() : 0x00000000;
+         if (col != 0) {
+            g.fill(x - r - 1, y - r - 1, x + r + 1, y - r + 1, col);
+            g.fill(x - r - 1, y + r - 1, x + r + 1, y + r + 1, col);
+            g.fill(x - r - 1, y - r - 1, x - r + 1, y + r + 1, col);
+            g.fill(x + r - 1, y - r - 1, x + r + 1, y + r + 1, col);
+         }
+         if (c.keybinds && i < 4) {
+            String k = keyName(c.keys[i]);
+            if (!k.isEmpty()) {
+               Fonts.text(g, font, k, x + r + 2, y - r, 0xFFFFFFFF, true);
+            }
+         }
+      }
+      // Teammates the map can't place (not on it yet): listed under it, still clickable.
+      this.cards.clear();
+      int ly = Math.round(this.mapY + 128 * scale) + 4;
+      int lx = (sw - this.entries.size() * 84) / 2;
+      for (int i = 0; i < this.entries.size(); i++) {
+         Entry e = this.entries.get(i);
+         int x = lx + i * 84;
+         this.cards.add(new int[]{x, ly, 80, 14});
+         boolean hover = mx >= x && mx < x + 80 && my >= ly && my < ly + 14;
+         com.vibeaddons.core.ui.Draw.roundFill(g, x, ly, 80, 14, 4, hover || i == hovered ? Theme.accent(0.45F) : 0x30FFFFFF);
+         int col = e.dead() ? 0xFFFF6B6B : c.classColors ? Dungeon.classColor(e.clazz()) : 0xFFFFFFFF;
+         Fonts.text(g, font, e.name(), x + 40 - Fonts.width(font, e.name()) / 2, ly + 3, col, false);
+      }
+   }
+
+   private float[] headScreen(String name) {
+      float[] m = DungeonMap.headAt(name);
+      return m == null ? null : new float[]{this.mapX + m[0] * this.mapScale, this.mapY + m[1] * this.mapScale};
+   }
+
+   /** Entry index of the head under the mouse in the map layout, or -1. */
+   private int mapHover(double mx, double my) {
+      int best = -1;
+      double bestD = Double.MAX_VALUE;
+      float r = 8 * this.mapScale * DungeonMap.c().headScale;
+      for (int i = 0; i < this.entries.size(); i++) {
+         float[] p = this.headScreen(this.entries.get(i).name());
+         if (p == null) {
+            continue;
+         }
+         double d = (mx - p[0]) * (mx - p[0]) + (my - p[1]) * (my - p[1]);
+         if (d <= r * r * 1.4 && d < bestD) {
+            bestD = d;
+            best = i;
+         }
+      }
+      return best;
+   }
+
    private static String keyName(int code) {
       if (code < 0) {
          return "";
@@ -259,6 +349,13 @@ public final class LeapMenu extends Feature {
       }
       if (c().leftClickOnly && Keys.button(e) != 0) {
          return true;
+      }
+      if (this.mapShown) {
+         int h = this.mapHover(e.x(), e.y());
+         if (h >= 0) {
+            this.leap(s, h);
+            return true;
+         }
       }
       for (int i = 0; i < this.cards.size() && i < this.entries.size(); i++) {
          int[] r = this.cards.get(i);
@@ -305,6 +402,10 @@ public final class LeapMenu extends Feature {
    public static final class Config {
       private static Config instance;
       public boolean customMenu = true;
+      /** The themed (gradient) panel behind the cards; off = cards float over the dimmed game. */
+      public boolean panel = false;
+      /** Size of the map in the map layout (1 = fill the screen height). */
+      public float mapScale = 0.8F;
       public int layout = 0;
       public float scale = 1.0F;
       public int sort = 0;
@@ -354,7 +455,9 @@ public final class LeapMenu extends Feature {
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Header("Menu"));
          this.rows.add(new Toggle("Custom leap menu", () -> c.customMenu, v -> c.customMenu = v));
+         this.rows.add(new Toggle("Background panel", () -> c.panel, v -> c.panel = v));
          this.rows.add(new Dropdown("Layout", LAYOUTS, () -> c.layout, v -> c.layout = v));
+         this.rows.add(new Slider("Map size (map layout)", 0.4, 1.0, 0.05, () -> c.mapScale, v -> c.mapScale = (float)v, v -> Math.round(v * 100) + "%"));
          this.rows.add(new Slider("Scale", 0.6, 2.0, 0.1, () -> c.scale, v -> c.scale = (float)v, v -> String.format(Locale.ROOT, "%.1fx", v)));
          this.rows.add(new Dropdown("Sorting", SORTS, () -> c.sort, v -> c.sort = v));
          this.rows.add(new TextInput("Custom order", "mage, archer, Name...", 120, () -> c.customOrder, v -> c.customOrder = v));
