@@ -5,17 +5,14 @@ import com.mojang.math.Axis;
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.entity.state.FishingHookRenderState;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.network.chat.Component;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -28,7 +25,6 @@ import net.minecraft.world.item.EmptyMapItem;
 import net.minecraft.world.item.FishingRodItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.MapItem;
-import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3fc;
 
@@ -124,41 +120,9 @@ public final class ItemAnimations extends Feature {
       return stack != null && (stack.getItem() instanceof MapItem || stack.getItem() instanceof EmptyMapItem || stack.has(DataComponents.MAP_ID));
    }
 
-   private static final java.util.regex.Pattern SWORD_RARITY = java.util.regex.Pattern.compile(
-      "^(?:\\S )?(?:COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL|VERY SPECIAL|ULTIMATE|ADMIN)(?: DUNGEON)? (?:SWORD|LONGSWORD)(?: \\S)?$");
-
-   private static final java.util.regex.Pattern RARITY_LINE = java.util.regex.Pattern.compile(
-      "^(?:\\S )?(?:COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL|VERY SPECIAL|ULTIMATE|ADMIN)(?: .*)?$");
-
-   /**
-    * SkyBlock items (they carry a SkyBlock id) count only if their rarity line is "... SWORD";
-    * their base item is ignored. Other items count only if they are vanilla swords.
-    */
+   /** Only real vanilla sword items (wooden, stone, iron, golden, diamond, netherite...), by the #swords item tag. */
    public static boolean isSword(ItemStack stack) {
-      if (stack == null || stack.isEmpty()) {
-         return false;
-      }
-      if (com.vibeaddons.core.util.ItemData.id(stack).isEmpty()) {
-         return stack.is(ItemTags.SWORDS);
-      }
-      ItemLore lore = stack.get(DataComponents.LORE);
-      if (lore == null) {
-         return false;
-      }
-      // The rarity line is near the bottom, but lines like "* Co-op Soulbound *" can follow it: find the last rarity line.
-      List<Component> lines = lore.lines();
-      for (int i = lines.size() - 1, seen = 0; i >= 0 && seen < 6; i--) {
-         String t = ChatFormatting.stripFormatting(lines.get(i).getString());
-         if (t == null || t.isBlank()) {
-            continue;
-         }
-         seen++;
-         t = t.trim();
-         if (RARITY_LINE.matcher(t).matches()) {
-            return SWORD_RARITY.matcher(t).matches();
-         }
-      }
-      return false;
+      return stack != null && !stack.isEmpty() && stack.is(ItemTags.SWORDS);
    }
 
    /** True while the local player holds right-click with a sword in the main hand (visual only). */
