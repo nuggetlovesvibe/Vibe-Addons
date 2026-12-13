@@ -82,7 +82,7 @@ public final class ChatTweaks extends Feature {
          this.lastBlank = false;
          return true;
       });
-      ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+      com.vibeaddons.core.util.ChatBus.listen((message, overlay) -> {
          if (overlay || !this.isEnabled() || !c().explosiveShot) {
             return;
          }

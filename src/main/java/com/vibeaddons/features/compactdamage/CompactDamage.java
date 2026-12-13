@@ -36,6 +36,8 @@ public final class CompactDamage extends Feature {
    /** Exact damage of stands this module rewrote, by entity id. */
    private final Map<Integer, Double> originals = new HashMap<>();
    private final Set<Integer> done = new HashSet<>();
+   /** Entity id → [the server's name text, the shortened name]. Applied at render time only, never to the entity. */
+   private final Map<Integer, Object[]> shown = new java.util.concurrent.ConcurrentHashMap<>();
 
    private CompactDamage() {
       super("compactdamage", "Compact Damage", "Shortens floating damage numbers, like 3865659 to 3.9m", Category.COMBAT, false);
@@ -72,8 +74,19 @@ public final class CompactDamage extends Feature {
          if (this.done.size() > 4096) {
             this.done.clear();
             this.originals.clear();
+            this.shown.clear();
          }
       });
+   }
+
+   /** The shortened name to draw for this entity, or null to draw its own name. Called from the name tag mixin. */
+   public static Component display(Entity entity) {
+      if (!INSTANCE.isEnabled()) {
+         return null;
+      }
+      Object[] o = INSTANCE.shown.get(entity.getId());
+      Component name = entity.getCustomName();
+      return o != null && name != null && o[0].equals(name.getString()) ? (Component)o[1] : null;
    }
 
    /** Exact damage of a stand this module shortened, or null. */
@@ -144,7 +157,8 @@ public final class CompactDamage extends Feature {
          out.append(part(prefixes.get(i), cps.get(i), styles.get(i), recolour ? c.symbolColor : -1, i + compact.length() - len));
       }
       this.originals.put(stand.getId(), value);
-      stand.setCustomName(out);
+      // Render-only: the stand keeps Hypixel's name so DPS Meter, hiders and other mods still read the real number.
+      this.shown.put(stand.getId(), new Object[]{name.getString(), out});
    }
 
    /** One char; colour < 0 keeps its original colour, otherwise the palette colour replaces it (Chroma shifts per char). */
