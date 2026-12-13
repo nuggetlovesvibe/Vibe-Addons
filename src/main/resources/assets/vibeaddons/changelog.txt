@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.33.4
+- New: Hide Dungeon Tags (Dungeons), hides floating damage numbers and mob nametags in dungeons. Only the drawing is skipped, so Star Mob ESP, DPS Meter, Compact Damage and other detection still work. Options to keep starred mob and boss tags
+
 ## 1.33.3
 - Dungeon Map no longer lags: the world scan is spread over ticks (a few columns each tick, no more full-grid spikes), empty columns are remembered instead of rescanned, the roof search starts lower, and a failed room data download waits a minute instead of retrying every tick
 - Dungeon Map replaced with quoi!'s map: rooms in their real joined shapes, every loaded room shown darkened until found (no separate cheater toggle), new room text styles, head and door colours, and a secrets / crypts / deaths line. It scans chunks as they arrive and asks for a 16-chunk radius in dungeons, so the whole layout shows at the start. Settings start fresh. Secret Waypoints and Puzzle Solvers keep using NoammAddons' room data
