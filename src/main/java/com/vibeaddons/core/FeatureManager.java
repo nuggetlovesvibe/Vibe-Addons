@@ -20,6 +20,7 @@ public final class FeatureManager {
    }
 
    public static void init() {
+      FeatureConfig.get().migrateDefaults(FEATURES);
       for (Feature f : FEATURES) {
          f.init();
       }
