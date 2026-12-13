@@ -37,7 +37,13 @@ jobs:
         if: steps.v.outputs.release == 'true'
         run: |
           chmod +x ./gradlew
-          for MC in ${{ steps.v.outputs.mcs }}; do ./gradlew build -Pmc=$MC; done
+          V=${{ steps.v.outputs.version }}
+          mkdir -p out
+          # clean between versions so no classes from one Minecraft version end up in the other's jar
+          for MC in ${{ steps.v.outputs.mcs }}; do
+            ./gradlew clean build -Pmc=$MC
+            cp "build/libs/vibe-addons-mc$MC-$V.jar" out/
+          done
       - name: publish
         if: steps.v.outputs.release == 'true'
         run: |
@@ -50,7 +56,7 @@ jobs:
           BUILDS='{}'
           for MC in $MCS; do
             JAR="Vibe-Addons-$V-mc$MC.jar"
-            cp "build/libs/vibe-addons-mc$MC-$V.jar" "vibe addons/$JAR"
+            cp "out/vibe-addons-mc$MC-$V.jar" "vibe addons/$JAR"
             cp "vibe addons/$JAR" "Vibe-Addons-$MC.jar"
             BUILDS=$(jq -c --arg mc "$MC" --arg j "$JAR" '. + {($mc): $j}' <<< "$BUILDS")
           done
