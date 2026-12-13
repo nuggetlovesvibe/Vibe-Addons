@@ -1,8 +1,11 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
-## 1.33.7
+## 1.33.8
 - New installs now start with every module turned off. Turn on what you want in the menu (Right Shift). Existing settings are kept.
+
+## 1.33.7
+- New: Hide Dungeon Tags (Dungeons), hides floating damage numbers and mob nametags in dungeons. Only the drawing is skipped, so Star Mob ESP, DPS Meter, Compact Damage and other detection still work. Options to keep starred mob and boss tags
 
 ## 1.33.6
 - 1.8 sword block now only plays with real sword items (wooden, stone, iron, golden, diamond, netherite), not SkyBlock items that are called swords

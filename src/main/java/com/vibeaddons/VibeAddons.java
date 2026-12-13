@@ -149,6 +149,7 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.dungeons.SecretWaypoints.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.PuzzleSolvers.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.TerminalSolvers.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.HideDungeonTags.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.autoclosechest.AutoCloseChest.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.nametags.NametagTweaks.INSTANCE);
       com.vibeaddons.core.util.PartyTracker.register();
