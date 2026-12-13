@@ -125,7 +125,7 @@ public final class DoorEsp extends Feature {
                int z = -185 + gz * 16;
                Block b = mc.level.getBlockState(new BlockPos(x, 69, z)).getBlock();
                boolean wither = b == Blocks.COAL_BLOCK;
-               boolean blood = b == Blocks.RED_TERRACOTTA;
+               boolean blood = !wither && "red_terracotta".equals(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b).getPath());
                if (wither || blood) {
                   this.doors.add(new Door(new AABB(x - 1, 69, z - 1, x + 2, 73, z + 2), blood));
                }
