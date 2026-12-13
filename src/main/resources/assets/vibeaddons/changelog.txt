@@ -1,11 +1,15 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
-## 1.33.4
+## 1.33.5
 - Hiding chat no longer breaks other features: every detector (Pet Display, Party, Dojo, dungeon features, trackers...) now reads each message before any hider runs, including other mods' hiders. Autopet with Hide useless messages on now updates Pet Display again
 - Chat Replacements: dungeon spam (blessings like "Life V", essence, keys, levers) is now hidden by default instead of reposted as "Vibe Addons » Dungeon > ...". Pick Hide, Shorten or Show normally in its settings. Shortened and Party Finder lines no longer carry the Vibe Addons prefix
 - Compact Damage only changes what is drawn: damage stands keep their real names, so DPS Meter, hiders and other mods read the real numbers
 - Blaze Slayer, Party tracking and Player Display action bar detection run before any hiding
+
+## 1.33.4
+- Dojo fixed: it never started because it waited for "Crimson Isle" on the sidebar, which shows "Dojo" there. Tests are now read from the chat packet (chat filters can't hide them), Force and Discipline also read the mobs' name tags, and Tenacity ignores name tag stands
+- New: /vibe dojodebug shows what the Dojo helpers see
 
 ## 1.33.3
 - Dungeon Map no longer lags: the world scan is spread over ticks (a few columns each tick, no more full-grid spikes), empty columns are remembered instead of rescanned, the roof search starts lower, and a failed room data download waits a minute instead of retrying every tick
