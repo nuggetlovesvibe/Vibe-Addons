@@ -5,6 +5,7 @@ import com.vibeaddons.core.util.Keys;
 import com.vibeaddons.core.ui.Draw;
 import com.vibeaddons.core.ui.VibeScreen;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -25,10 +26,29 @@ public class HudEditorScreen extends Screen {
    /** Active snap guide lines while dragging (screen coordinates), NaN = none. */
    private double guideX = Double.NaN;
    private double guideY = Double.NaN;
+   private static String query = "";
+   private EditBox search;
 
    public HudEditorScreen(Screen parent) {
       super(Component.literal("Edit GUI"));
       this.parent = parent;
+   }
+
+   @Override
+   protected void init() {
+      int sw = 150;
+      this.search = new EditBox(this.font, (this.width - sw) / 2 + 6, 36, sw - 12, 12, Component.literal("Search"));
+      this.search.setHint(Component.literal("§8Search HUDs..."));
+      this.search.setBordered(false);
+      this.search.setValue(query);
+      this.search.setResponder(v -> query = v);
+      this.addRenderableWidget(this.search);
+   }
+
+   /** Whether this element matches the search (everything does while it's empty). */
+   private static boolean shown(Movable m) {
+      String q = query.trim().toLowerCase(java.util.Locale.ROOT);
+      return q.isEmpty() || m.name().toLowerCase(java.util.Locale.ROOT).contains(q);
    }
 
    private int[] box(Movable m) {
@@ -42,6 +62,9 @@ public class HudEditorScreen extends Screen {
    private Movable at(double mx, double my) {
       Movable hit = null;
       for (Movable m : HudLayout.all()) {
+         if (!shown(m)) {
+            continue;
+         }
          int[] b = this.box(m);
          if (mx >= b[0] - 3 && mx < b[0] + b[2] + 3 && my >= b[1] - 3 && my < b[1] + b[3] + 3) {
             hit = m; // last drawn wins
@@ -68,9 +91,15 @@ public class HudEditorScreen extends Screen {
    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
       super.extractRenderState(g, mx, my, partialTick);
       Movable hover = this.dragging != null ? this.dragging : this.at(mx, my);
+      boolean searching = !query.isBlank();
+      int matches = 0;
       for (Movable m : HudLayout.all()) {
+         if (!shown(m)) {
+            continue;
+         }
+         matches++;
          int[] b = this.box(m);
-         boolean h = m == hover;
+         boolean h = m == hover || searching;
          if (!com.vibeaddons.core.ui.Theme.styleDef().glow()) {
             Draw.roundFill(g, b[0] - 3, b[1] - 3, b[2] + 6, b[3] + 6, com.vibeaddons.core.ui.Theme.radius(), h ? VibeScreen.HOVER : 0x30FFFFFF);
             Draw.roundOutline(g, b[0] - 3, b[1] - 3, b[2] + 6, b[3] + 6, com.vibeaddons.core.ui.Theme.radius(), h ? com.vibeaddons.core.ui.Theme.accent() : 0x80FFFFFF);
@@ -107,10 +136,22 @@ public class HudEditorScreen extends Screen {
       for (int i = 0; i < help.length; i++) {
          g.text(this.font, help[i], (this.width - this.font.width(help[i])) / 2, 8 + i * 11, -1, true);
       }
+      int sx = this.search.getX() - 6;
+      int sw = this.search.getWidth() + 12;
+      Draw.roundFill(g, sx, 32, sw, 16, 8, 0xC0101014);
+      Draw.roundOutline(g, sx, 32, sw, 16, 8, this.search.isFocused() ? com.vibeaddons.core.ui.Theme.accent(0.8F) : 0x40FFFFFF);
+      if (searching) {
+         String n = matches == 0 ? "§cNo HUDs match" : "§7" + matches + " match" + (matches == 1 ? "" : "es");
+         g.text(this.font, n, (this.width - this.font.width(n)) / 2, 52, -1, true);
+      }
    }
 
    @Override
    public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
+      if (this.search.isMouseOver(e.x(), e.y())) {
+         return super.mouseClicked(e, doubleClick);
+      }
+      this.search.setFocused(false);
       Movable m = this.at(e.x(), e.y());
       if (m != null) {
          if (Keys.button(e) == 1) {
@@ -211,6 +252,15 @@ public class HudEditorScreen extends Screen {
          return true;
       }
       return super.mouseScrolled(mx, my, sx, sy);
+   }
+
+   @Override
+   public boolean keyPressed(net.minecraft.client.input.KeyEvent e) {
+      if (this.search.isFocused() && e.key() == GLFW.GLFW_KEY_ESCAPE) {
+         this.search.setFocused(false);
+         return true;
+      }
+      return super.keyPressed(e);
    }
 
    @Override

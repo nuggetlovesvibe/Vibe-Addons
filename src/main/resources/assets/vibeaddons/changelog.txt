@@ -1,6 +1,11 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.33.2
+- Search bar in the Tabs menu layout (searches every category, module names, descriptions and settings), so every layout has one
+- Search bar in Edit GUI: type to show only the matching HUDs
+- Dungeon Map: Cheater map option (port of NoammAddons): shows every room and door before you open it, tinted, with names; finds and highlights the Mimic room on F6/F7, with an optional Mimic chest ESP
+
 ## 1.33.1
 - Your license key is now remembered per Minecraft account, so swapping accounts no longer asks for it again
 

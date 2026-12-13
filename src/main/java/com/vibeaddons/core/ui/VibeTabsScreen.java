@@ -5,7 +5,11 @@ import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.FeatureManager;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -28,6 +32,7 @@ public class VibeTabsScreen extends VibeBaseScreen {
    private static Category selected = Category.ALL;
    private static int filter;
    private static Feature focused;
+   private static String query = "";
 
    private final Screen parent;
    private int wx;
@@ -50,6 +55,9 @@ public class VibeTabsScreen extends VibeBaseScreen {
    private Feature descFor;
    private List<String> descLines = List.of();
    private float dt;
+   private EditBox search;
+   /** Setting labels per module, read once per menu opening on the first search. */
+   private final Map<Feature, List<String>> settingLabels = new HashMap<>();
 
    public VibeTabsScreen(Screen parent) {
       super(Component.literal(VibeAddons.NAME), parent);
@@ -64,14 +72,60 @@ public class VibeTabsScreen extends VibeBaseScreen {
       this.wy = (this.height - this.wh) / 2;
       this.listTop = this.wy + TOP_H + SUB_H + 4;
       this.listH = this.wh - TOP_H - SUB_H - 4 - 70;
+      int sw = Math.min(130, (this.ww - 260) / 2);
+      this.search = new EditBox(this.font, this.wx + this.ww - sw - 16, this.wy + TOP_H + 6, sw, 12, Component.literal("Search"));
+      this.search.setHint(Component.literal("§8Search modules & settings..."));
+      this.search.setBordered(false);
+      this.search.setValue(query);
+      this.search.setResponder(v -> {
+         query = v;
+         this.scroll = 0.0;
+         this.refresh();
+      });
+      this.addRenderableWidget(this.search);
       this.refresh();
       this.focus(focused);
    }
 
+   private boolean searching() {
+      return !query.isBlank();
+   }
+
+   private List<String> settingsOf(Feature f) {
+      return this.settingLabels.computeIfAbsent(f, k -> {
+         try {
+            return k.createSettingsScreen(null) instanceof VibeScreen vs ? vs.rowLabels() : List.of();
+         } catch (Throwable t) {
+            return List.of();
+         }
+      });
+   }
+
+   /** First setting of this module whose name contains the search, or null. */
+   private String settingMatch(Feature f) {
+      String q = query.toLowerCase(Locale.ROOT).trim();
+      if (q.isEmpty()) {
+         return null;
+      }
+      for (String l : this.settingsOf(f)) {
+         if (l.toLowerCase(Locale.ROOT).contains(q) || Draw.title(l).toLowerCase(Locale.ROOT).contains(q)) {
+            return l;
+         }
+      }
+      return null;
+   }
+
+   private boolean matches(Feature f) {
+      String q = query.toLowerCase(Locale.ROOT).trim();
+      return f.name.toLowerCase(Locale.ROOT).contains(q) || f.description.toLowerCase(Locale.ROOT).contains(q)
+         || f.category.displayName.toLowerCase(Locale.ROOT).contains(q) || this.settingMatch(f) != null;
+   }
+
    private void refresh() {
       List<Feature> out = new ArrayList<>();
-      for (Feature f : FeatureManager.in(selected)) {
-         if (filter == 0 || (filter == 1) == f.isEnabled()) {
+      // A search looks across every category.
+      for (Feature f : this.searching() ? FeatureManager.all() : FeatureManager.in(selected)) {
+         if ((filter == 0 || (filter == 1) == f.isEnabled()) && (!this.searching() || this.matches(f))) {
             out.add(f);
          }
       }
@@ -138,6 +192,10 @@ public class VibeTabsScreen extends VibeBaseScreen {
             // Screens with a side card (cape wardrobe, galaxy preview) need the room: open them full size.
             this.minecraft.gui.setScreen(s);
             return;
+         }
+         String hit = this.searching() ? this.settingMatch(fe) : null;
+         if (hit != null) {
+            vs.highlight(hit);
          }
          vs.embed(this, x, top, this.wy + this.wh - 6 - top, right);
          this.embed = vs;
@@ -210,7 +268,10 @@ public class VibeTabsScreen extends VibeBaseScreen {
       for (String s : FILTERS) {
          fw += Fonts.width(f, s) + 16 + 6;
       }
-      int fx = this.wx + (this.ww - fw) / 2;
+      int fx = this.wx + Math.max(8, (this.search.getX() - 24 - this.wx - fw) / 2);
+      int bx = this.search.getX() - 6;
+      Draw.roundFill(g, bx - 4, this.wy + TOP_H + 3, this.search.getWidth() + 14, 16, 8, 0x1AFFFFFF);
+      Draw.roundOutline(g, bx - 4, this.wy + TOP_H + 3, this.search.getWidth() + 14, 16, 8, this.search.isFocused() ? Theme.accent(0.8F) : 0x1FFFFFFF);
       for (int i = 0; i < FILTERS.length; i++) {
          int w = Fonts.width(f, FILTERS[i]) + 16;
          int[] b = {fx, this.wy + TOP_H + 3, w, 15};
@@ -262,7 +323,7 @@ public class VibeTabsScreen extends VibeBaseScreen {
          this.tipSince = System.currentTimeMillis();
       }
       if (this.shown.isEmpty()) {
-         Fonts.text(g, f, "No modules here", this.wx + 10, this.listTop + 4, LABEL, false);
+         Fonts.text(g, f, this.searching() ? "No matches" : "No modules here", this.wx + 10, this.listTop + 4, LABEL, false);
       }
       g.disableScissor();
       // Edit HUDs.
@@ -365,11 +426,16 @@ public class VibeTabsScreen extends VibeBaseScreen {
       if (super.mouseClicked(e, doubleClick)) {
          return true;
       }
+      this.search.setFocused(false);
       for (int i = 0; i < this.tabBoxes.size(); i++) {
          if (this.in(this.tabBoxes.get(i), mx, my)) {
             selected = Category.values()[i];
             this.scroll = 0.0;
-            this.refresh();
+            if (this.searching()) {
+               this.search.setValue("");
+            } else {
+               this.refresh();
+            }
             return true;
          }
       }
@@ -429,6 +495,13 @@ public class VibeTabsScreen extends VibeBaseScreen {
 
    @Override
    public boolean keyPressed(net.minecraft.client.input.KeyEvent e) {
+      if (this.search.isFocused()) {
+         if (e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) {
+            this.search.setFocused(false);
+            return true;
+         }
+         return super.keyPressed(e);
+      }
       if (this.embed != null && e.key() != com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE && this.embed.keyPressed(e)) {
          return true;
       }
@@ -437,6 +510,9 @@ public class VibeTabsScreen extends VibeBaseScreen {
 
    @Override
    public boolean charTyped(net.minecraft.client.input.CharacterEvent e) {
+      if (this.search.isFocused()) {
+         return super.charTyped(e);
+      }
       return this.embed != null && this.embed.charTyped(e) || super.charTyped(e);
    }
 

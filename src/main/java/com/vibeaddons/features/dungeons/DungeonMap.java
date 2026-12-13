@@ -17,7 +17,19 @@ import com.vibeaddons.features.dungeons.map.DungeonScan.State;
 import com.vibeaddons.features.dungeons.map.DungeonScan.Tile;
 import com.vibeaddons.features.dungeons.map.DungeonScan.Unique;
 import com.vibeaddons.features.dungeons.map.RoomDb;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.AABB;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
@@ -86,6 +98,122 @@ public final class DungeonMap extends Feature {
          draw(g, false, false);
          g.pose().popMatrix();
       });
+      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         try {
+            this.tickMimic(mc);
+         } catch (Throwable ignored) {
+         }
+      });
+      ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
+         if (overlay || mimicKilled) {
+            return;
+         }
+         String m = com.vibeaddons.core.util.Skyblock.strip(msg.getString()).toLowerCase(Locale.ROOT);
+         for (String k : MIMIC_DEAD) {
+            if (m.contains(k)) {
+               mimicKilled = true;
+               return;
+            }
+         }
+      });
+      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+         Config c = c();
+         if (!this.isEnabled() || !c.cheater || !c.mimicEsp || mimicKilled || mimicRoom == null || Dungeon.inBoss()) {
+            return;
+         }
+         Minecraft mc = Minecraft.getInstance();
+         if (mc.level == null) {
+            return;
+         }
+         List<BlockPos> secretChests = mimicRoom.secrets.get(RoomDb.Secret.CHEST);
+         for (BlockPos p : mimicChests) {
+            if (!mc.level.getBlockState(p).is(Blocks.TRAPPED_CHEST)) {
+               continue;
+            }
+            if (secretChests != null && !secretChests.isEmpty() && !secretChests.contains(p)) {
+               continue;
+            }
+            AABB box = new AABB(p);
+            com.vibeaddons.core.render.WorldBoxes.filled(ctx, box, 0x50000000 | c.mimicColor, true);
+            com.vibeaddons.core.render.WorldBoxes.outline(ctx, box, 0xFF000000 | c.mimicColor, 2.0F, true);
+         }
+      });
+   }
+
+   // ---------------------------------------------------------------- Mimic finder (cheater map)
+
+   private static final String[] MIMIC_DEAD = {"mimic dead", "mimic killed", "$skytils-dungeon-score-mimic$", "child destroyed!", "mimic obliterated!",
+      "you charmed a mimic"};
+   private static Unique mimicRoom;
+   private static final List<BlockPos> mimicChests = new ArrayList<>();
+   private static boolean mimicKilled;
+   private static Object mimicLevel;
+
+   private void tickMimic(Minecraft mc) {
+      if (mc.level != mimicLevel) {
+         mimicLevel = mc.level;
+         mimicRoom = null;
+         mimicChests.clear();
+         mimicKilled = false;
+      }
+      Config c = c();
+      if (!this.isEnabled() || !c.cheater || mc.level == null || mc.player == null || mimicRoom != null || mimicKilled
+         || !Dungeon.inDungeon() || Dungeon.inBoss() || Dungeon.floor() < 6 || mc.player.tickCount % 20 != 0) {
+         return;
+      }
+      // An extra trapped chest beyond what the room normally has is the Mimic.
+      Map<Unique, List<BlockPos>> byRoom = new HashMap<>();
+      for (int cx = -13; cx <= 0; cx++) {
+         for (int cz = -13; cz <= 0; cz++) {
+            if (!mc.level.hasChunk(cx, cz)) {
+               continue;
+            }
+            LevelChunk chunk = mc.level.getChunk(cx, cz);
+            for (BlockEntity be : chunk.getBlockEntities().values()) {
+               BlockPos p = be.getBlockPos();
+               if (!be.getBlockState().is(Blocks.TRAPPED_CHEST)) {
+                  continue;
+               }
+               Unique u = DungeonScan.roomAt(p.getX() + 0.5, p.getZ() + 0.5);
+               if (u == null || u.data == null || u.data.isUnknown()) {
+                  continue;
+               }
+               List<BlockPos> list = byRoom.computeIfAbsent(u, k -> new ArrayList<>());
+               list.add(p.immutable());
+               if (list.size() > u.data.trappedChests()) {
+                  mimicRoom = u;
+                  mimicChests.clear();
+                  mimicChests.addAll(list);
+               }
+            }
+         }
+      }
+   }
+
+   /** Mixes a room colour toward the undiscovered tint (cheater map). */
+   private static int tint(int argb) {
+      Config c = c();
+      float t = c.cheaterTint / 100.0F;
+      int r = Math.round(((argb >> 16) & 255) * (1 - t) + ((c.cheaterColor >> 16) & 255) * t);
+      int gr = Math.round(((argb >> 8) & 255) * (1 - t) + ((c.cheaterColor >> 8) & 255) * t);
+      int b = Math.round((argb & 255) * (1 - t) + (c.cheaterColor & 255) * t);
+      return 0xFF000000 | r << 16 | gr << 8 | b;
+   }
+
+   private static int mix(int argb, int rgb, float t) {
+      int r = Math.round(((argb >> 16) & 255) * (1 - t) + ((rgb >> 16) & 255) * t);
+      int gr = Math.round(((argb >> 8) & 255) * (1 - t) + ((rgb >> 8) & 255) * t);
+      int b = Math.round((argb & 255) * (1 - t) + (rgb & 255) * t);
+      return 0xFF000000 | r << 16 | gr << 8 | b;
+   }
+
+   private static boolean cheater() {
+      return c().cheater;
+   }
+
+   /** Not yet seen on the hotbar map (only drawn in cheater mode). */
+   private static boolean hidden(State s) {
+      return s == State.UNDISCOVERED || s == State.UNOPENED;
    }
 
    // ---------------------------------------------------------------- drawing (128 x 128 map space)
@@ -125,10 +253,19 @@ public final class DungeonMap extends Feature {
       for (int y = 0; y <= 10; y++) {
          for (int x = 0; x <= 10; x++) {
             Tile t = DungeonScan.GRID[y * 11 + x];
-            if (t == null || t.state == State.UNDISCOVERED || t.door && doorHidden(t)) {
+            boolean cheat = cheater();
+            if (t == null || !cheat && (t.state == State.UNDISCOVERED || t.door && doorHidden(t))) {
                continue;
             }
-            int color = color(t);
+            int color;
+            if (cheat && hidden(t.state)) {
+               color = tint(realColor(t));
+            } else {
+               color = color(t);
+            }
+            if (cheat && c.mimicRoom && !mimicKilled && mimicRoom != null && t.unique == mimicRoom) {
+               color = mix(color, c.mimicColor, 0.35F);
+            }
             int xo = (x >> 1) * (size + conn);
             int yo = (y >> 1) * (size + conn);
             boolean xe = (x & 1) == 0;
@@ -140,7 +277,7 @@ public final class DungeonMap extends Feature {
             } else {
                connector(g, xo, yo, size, conn, t.door, !xe, color);
             }
-            if (!t.door && (t.data == null || t.data.isUnknown()) && xe && ye) {
+            if (!t.door && (t.data == null || t.data.isUnknown()) && xe && ye && !(cheat && t.state == State.UNDISCOVERED)) {
                mark(g, font, t.state, xo + size / 2, yo + size / 2);
             }
          }
@@ -184,10 +321,15 @@ public final class DungeonMap extends Feature {
    }
 
    private static int color(Tile t) {
-      Config c = c();
       if (t.state == State.UNOPENED) {
-         return 0xFF000000 | c.unopened;
+         return 0xFF000000 | c().unopened;
       }
+      return realColor(t);
+   }
+
+   /** The room or door's own colour, whatever its state. */
+   private static int realColor(Tile t) {
+      Config c = c();
       if (t.door) {
          return switch (t.doorType) {
             case BLOOD -> 0xFF000000 | c.blood;
@@ -268,14 +410,15 @@ public final class DungeonMap extends Feature {
             continue;
          }
          RoomDb.Type type = u.data.type();
-         if (type == RoomDb.Type.ENTRANCE || type == RoomDb.Type.FAIRY || u.main.state == State.UNDISCOVERED) {
+         boolean cheat = c.cheater && hidden(u.main.state);
+         if (type == RoomDb.Type.ENTRANCE || type == RoomDb.Type.FAIRY || u.main.state == State.UNDISCOVERED && !cheat) {
             continue;
          }
          int[] cellPos = u.labelCell(c.centerLabels);
          float cx = cellPos[0] / 2.0F * cell + half;
          float cy = cellPos[1] / 2.0F * cell + half;
          State st = u.main.state;
-         if (st == State.UNOPENED) {
+         if (st == State.UNOPENED && !cheat) {
             mark(g, font, st, Math.round(cx), Math.round(cy));
             continue;
          }
@@ -410,6 +553,13 @@ public final class DungeonMap extends Feature {
       public int background = 0x80000000;
       public int border = 0x40FFFFFF;
       public int borderWidth = 1;
+      /** Cheater map: shows every room, unopened or not, with its name. */
+      public boolean cheater = false;
+      public int cheaterTint = 50;
+      public int cheaterColor = 0x000000;
+      public boolean mimicRoom = true;
+      public boolean mimicEsp = false;
+      public int mimicColor = 0xFF0000;
       // Room colours (RGB).
       public int unopened = 0x414141;
       public int blood = 0xFF0000;
@@ -449,6 +599,11 @@ public final class DungeonMap extends Feature {
          this.rows.add(new Slider("Text size", 0.4, 1.5, 0.05, () -> c.textScale, v -> c.textScale = (float)v, v -> String.format(Locale.ROOT, "%.2fx", v)));
          this.rows.add(new Slider("Checkmark size", 0.5, 2.0, 0.1, () -> c.checkScale, v -> c.checkScale = (float)v, v -> String.format(Locale.ROOT, "%.1fx", v)));
          this.rows.add(new Slider("Door width", 4, 10, 1, () -> c.doorWidth, v -> c.doorWidth = (int)Math.round(v), v -> Math.round(v) + "px"));
+         this.rows.add(new Header("Cheater map"));
+         this.rows.add(new Toggle("Cheater map (show every room)", () -> c.cheater, v -> c.cheater = v));
+         this.rows.add(new Slider("Undiscovered room tint", 0, 100, 5, () -> c.cheaterTint, v -> c.cheaterTint = (int)Math.round(v), v -> Math.round(v) + "%"));
+         this.rows.add(new Toggle("Highlight Mimic room (F6/F7)", () -> c.mimicRoom, v -> c.mimicRoom = v));
+         this.rows.add(new Toggle("Mimic chest ESP", () -> c.mimicEsp, v -> c.mimicEsp = v));
          this.rows.add(new Header("Players"));
          this.rows.add(new Dropdown("Player names", NAMES, () -> c.names, v -> c.names = v));
          this.rows.add(new Slider("Head size", 0.5, 2.0, 0.1, () -> c.headScale, v -> c.headScale = (float)v, v -> String.format(Locale.ROOT, "%.1fx", v)));
