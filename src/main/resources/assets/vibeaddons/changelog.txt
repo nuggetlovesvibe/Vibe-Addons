@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.33.5
+- 1.8 sword block now only plays with real sword items (wooden, stone, iron, golden, diamond, netherite), not SkyBlock items that are called swords
+
 ## 1.33.4
 - Dojo fixed: it never started because it waited for "Crimson Isle" on the sidebar, which shows "Dojo" there. Tests are now read from the chat packet (chat filters can't hide them), Force and Discipline also read the mobs' name tags, and Tenacity ignores name tag stands
 - New: /vibe dojodebug shows what the Dojo helpers see
