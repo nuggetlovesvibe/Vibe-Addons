@@ -92,7 +92,8 @@ The whole mod needs a license key. Make keys on the Vibe dashboard (License keys
 | Score Calculator (`scorecalculator`) | Dungeons | Live dungeon score with breakdown, secrets needed for 300, and 270 / 300 bubbles. Port of quoi! by jcnlk, GPL-3.0. |
 | Rag Axe Timer (`ragaxetimer`) | Dungeons | Ragnarock Axe cast, buff and cooldown timer with start, end and cancel bubbles. |
 | Mask Timers (`masktimers`) | Dungeons | Bonzo's Mask, Spirit Mask and Phoenix cooldowns with proc and ready bubbles. Idea from wabisabi. |
-| Party Finder Helper (`partyfinderhelper`) | Dungeons | Shows missing classes on each party, highlights parties that need your class and that you can join. |
+| Party Finder Helper (`partyfinderhelper`) | Dungeons | Missing class letters and level requirement on each party, members coloured by class level and a Missing list in tooltips, highlights parties that need your class. Port of NoammAddons (Noamm9), CC0-1.0. |
+| Skyblock Kick (`skyblockkick`) | Misc | Countdown until you can rejoin SkyBlock after a kick, plus a warp cooldown timer. |
 | Screen Stretch (`screenstretch`) | Visual | Stretched resolution in game: 4:3, 5:4, 5:3, 16:10 or custom. Optionally keeps mod HUDs in place when the resolution or aspect ratio changes. |
 | Chat Tweaks (`chattweaks`) | Misc | Hides useless Hypixel messages (NoammAddons' list), repeated blank lines and your own regex hiders, and shows Explosive Shot damage per hit. Port of NoammAddons (Noamm9), CC0-1.0. |
 | Pack Disabler (`packdisabler`) | Misc | Skips Hypixel's forced SkyBlock resource pack (tells the server it loaded) so joining is faster and your own packs stay in charge. Items keep their classic vanilla look and head textures; the SkyBlock pack is mounted quietly at the bottom so nothing shows missing. Keep the SkyBlock look for chosen items. Port of PackDisabler (Noamm9), CC0-1.0; item table from the NotEnoughUpdates repo. |

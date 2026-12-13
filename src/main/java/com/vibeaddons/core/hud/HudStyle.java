@@ -57,7 +57,14 @@ public final class HudStyle {
       box(g, 0, 0, w, h, opacity, outline);
    }
 
+   /** A HUD's own opacity, or the global one from Menu Settings when that's switched on. */
+   public static int opacity(int own) {
+      Theme.Config c = Theme.get();
+      return c.globalHudOpacity ? c.hudOpacity : own;
+   }
+
    public static void box(GuiGraphicsExtractor g, int x, int y, int w, int h, int opacity, boolean outline) {
+      opacity = opacity(opacity);
       float a = Math.max(0, Math.min(100, opacity)) / 100.0F;
       if (wabi()) {
          int r = Math.max(0, Math.min(10, Math.min(w, h) / 2));

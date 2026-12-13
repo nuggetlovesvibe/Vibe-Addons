@@ -165,6 +165,7 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.timers.RagAxeTimer.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.timers.MaskTimers.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.partyfinder.PartyFinderHelper.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.timers.SkyblockKick.INSTANCE);
       com.vibeaddons.core.util.PartyTracker.register();
       com.vibeaddons.core.util.Ticks.register();
       com.vibeaddons.core.util.F7.register();

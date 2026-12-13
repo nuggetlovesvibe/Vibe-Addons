@@ -20,6 +20,8 @@ public class MenuSettingsScreen extends VibeScreen {
       this.rows.add(new Dropdown("Font", Fonts.NAMES, () -> c.font, v -> c.font = v));
       this.rows.add(new Toggle("Use font everywhere (chat, HUD)", () -> c.fontEverywhere, v -> c.fontEverywhere = v));
       this.rows.add(new Dropdown("HUD style", com.vibeaddons.core.hud.HudStyle.NAMES, () -> c.hudStyle, v -> c.hudStyle = v));
+      this.rows.add(new Toggle("One opacity for every HUD and bubble", () -> c.globalHudOpacity, v -> c.globalHudOpacity = v));
+      this.rows.add(new Slider("HUD / bubble opacity", 0.0, 100.0, 1.0, () -> c.hudOpacity, v -> c.hudOpacity = (int)Math.round(v), v -> Math.round(v) + "%"));
       this.rows.add(new ColorPicker("Accent color", () -> c.accent, v -> c.accent = v));
       this.rows.add(new Dropdown("Background", Theme.BACKGROUNDS, () -> c.background, v -> c.background = v));
       this.rows.add(new ColorPicker("Gradient top color", () -> c.gradientTop, v -> c.gradientTop = v));

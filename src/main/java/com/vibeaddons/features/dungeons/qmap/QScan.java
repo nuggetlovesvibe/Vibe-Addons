@@ -228,6 +228,7 @@ public final class QScan {
    private static final boolean[] EMPTY = new boolean[121];
    /** Columns with a room the table doesn't know yet: wait before hashing it again. */
    private static final long[] RETRY = new long[121];
+   private static final int[] EMPTY_TRIES = new int[121];
    private static final int SCAN_BUDGET = 8;
    private static int cursor;
 
@@ -275,6 +276,7 @@ public final class QScan {
             int z = chunk.getPos().z() + 12;
             if (x >= 0 && x <= 10 && z >= 0 && z <= 10) {
                EMPTY[z * 11 + x] = false;
+               EMPTY_TRIES[z * 11 + x] = 0;
                RETRY[z * 11 + x] = 0L;
                scanGridTile(x, z, chunk);
             }
@@ -344,6 +346,7 @@ public final class QScan {
       UNIQUE.clear();
       MATES.clear();
       Arrays.fill(EMPTY, false);
+      Arrays.fill(EMPTY_TRIES, 0);
       Arrays.fill(RETRY, 0L);
       cursor = 0;
       currentRoom = null;
@@ -445,7 +448,12 @@ public final class QScan {
       int wz = START + z * 16;
       int height = topOfRoom(wx, wz, chunk);
       if (height <= 0) {
-         EMPTY[idx] = true;
+         // A chunk can arrive before its blocks: retry a while before giving up on the column.
+         if (++EMPTY_TRIES[idx] >= 15) {
+            EMPTY[idx] = true;
+         } else {
+            RETRY[idx] = System.currentTimeMillis() + 1000L;
+         }
          return;
       }
       Object t = scanTile(wx, wz, x, z, height, chunk);

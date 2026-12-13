@@ -61,7 +61,7 @@ public final class PosElement implements Movable {
 
    @Override
    public void set(int x, int y, float scale, int w, int h) {
-      this.pos.get().set(x, y, scale, w, h);
+      this.pos.get().set(x, y, scale, w, h, this.baseWidth() * scale, this.baseHeight() * scale);
    }
 
    @Override

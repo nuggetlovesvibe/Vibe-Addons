@@ -1,6 +1,18 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.33.14
+- New module: Skyblock Kick (Misc). Countdown until you can rejoin SkyBlock after being kicked to a lobby, plus a Warp Cooldown timer, with bubble alerts
+- Party Finder Helper is now a port of NoammAddons': missing class letters and level requirement on each party, members coloured by class level and a Missing list in tooltips, your class read from the Catacombs Gate. Still highlights parties that need your class, and dims ones you can't join
+- Menu Settings: one opacity for every HUD and bubble at once (or keep setting them one by one)
+- HUDs you place now stay pinned to the nearest screen edge or the centre, so window size, fullscreen and GUI scale changes no longer move them (re-place a HUD once in Edit GUI to pin it)
+- Simon Says and Arrow Align: wrong click blocking is on by default, with a toggle for whether crouching lets wrong clicks through
+- Melody: picks up a new target column straight away and ignores stale panes from finished rows
+- Dungeon map: rooms whose chunk arrived before its blocks are scanned again, so they get their colour and secrets instead of staying gray
+- Search bar in the menu responds to clicks anywhere on it
+- Bubble text is centred
+- Changelog: each version is a dropdown
+
 ## 1.33.13
 - New Auto Claim Commission (Mining): claims finished commissions in the Royal Pigeon menu, and can use the pigeon automatically when a commission completes. Automates clicks, may be bannable.
 

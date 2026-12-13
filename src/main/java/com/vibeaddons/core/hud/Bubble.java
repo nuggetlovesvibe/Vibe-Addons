@@ -117,7 +117,7 @@ public final class Bubble {
       int h = sz[1];
       int a = Math.round(alpha * 255.0F);
       // One fully rounded pill, the same at both ends.
-      float op = Math.max(0, Math.min(100, Math.round(s.opacity * alpha))) / 100.0F;
+      float op = Math.max(0, Math.min(100, Math.round(HudStyle.opacity(s.opacity) * alpha))) / 100.0F;
       Draw.roundFill(g, 0, 0, w, h, h / 2, Math.round(op * 200.0F) << 24 | 0x101014);
       if (s.outline) {
          Draw.roundOutline(g, 0, 0, w, h, h / 2, withAlpha(0xFFFFFF, Math.round(a * 0.35F)));
@@ -130,11 +130,14 @@ public final class Bubble {
          text(g, f, icon, x + (ICON - Fonts.width(f, icon)) / 2 + 1, iy + 4, withAlpha(Colors.argb(s.titleColor), a), s.textShadow);
          x += ICON + 6;
       }
+      // Text is centred in the space right of the icon, both ways.
+      int right = w - Math.max(HudStyle.padX() + 2, h / 2 - 2);
+      int area = right - x;
       boolean two = !sub.isEmpty();
-      int ty = two ? 6 : HudStyle.textY(h);
-      text(g, f, top, x, ty, withAlpha(Colors.argb(s.titleColor), a), s.textShadow);
+      int ty = two ? (h - 19) / 2 + 1 : (h - 7) / 2;
+      text(g, f, top, x + (area - Fonts.width(f, top)) / 2, ty, withAlpha(Colors.argb(s.titleColor), a), s.textShadow);
       if (two) {
-         text(g, f, sub, x, ty + 11, withAlpha(Colors.argb(s.subColor), a), s.textShadow);
+         text(g, f, sub, x + (area - Fonts.width(f, sub)) / 2, ty + 11, withAlpha(Colors.argb(s.subColor), a), s.textShadow);
       }
    }
 

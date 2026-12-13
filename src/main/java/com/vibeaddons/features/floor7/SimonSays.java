@@ -193,14 +193,11 @@ public final class SimonSays extends Feature {
       if (this.solution.isEmpty() || !mc.level.getBlockState(pos).is(Blocks.STONE_BUTTON)) {
          return InteractionResult.PASS;
       }
-      long now = F7.serverTicks();
-      if (this.lastClickTick == now) {
-         return InteractionResult.FAIL;
-      }
-      this.lastClickTick = now;
+      this.lastClickTick = F7.serverTicks();
       BlockPos expected = this.solution.getFirst().west();
       if (!pos.equals(expected)) {
-         if (c().blockWrong && !mc.player.isCrouching()) {
+         Config c = c();
+         if (c.blockWrongClicks && !(c.sneakAllows && mc.player.isShiftKeyDown())) {
             return InteractionResult.FAIL;
          }
          if (this.solution.size() == 3 && pos.equals(this.solution.get(1).west())) {
@@ -328,7 +325,8 @@ public final class SimonSays extends Feature {
    public static final class Config {
       private static Config instance;
       public boolean ssSkip = true;
-      public boolean blockWrong = false;
+      public boolean blockWrongClicks = true;
+      public boolean sneakAllows = true;
       public int first = 10;
       public int second = 14;
       public int other = 12;
@@ -375,7 +373,8 @@ public final class SimonSays extends Feature {
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Header("Solver"));
          this.rows.add(new Toggle("SS skip compatibility", () -> c.ssSkip, v -> c.ssSkip = v));
-         this.rows.add(new Toggle("Block wrong clicks (sneak to override)", () -> c.blockWrong, v -> c.blockWrong = v));
+         this.rows.add(new Toggle("Block wrong clicks", () -> c.blockWrongClicks, v -> c.blockWrongClicks = v));
+         this.rows.add(new Toggle("Crouching lets wrong clicks through", () -> c.sneakAllows, v -> c.sneakAllows = v));
          this.rows.add(new ColorPicker("First button", () -> c.first, v -> c.first = v));
          this.rows.add(new ColorPicker("Second button", () -> c.second, v -> c.second = v));
          this.rows.add(new ColorPicker("Other buttons", () -> c.other, v -> c.other = v));

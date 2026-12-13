@@ -48,6 +48,9 @@ public final class Theme {
       public boolean fontEverywhere = false;
       /** HudStyle index for overlay HUD boxes. */
       public int hudStyle = 0;
+      /** When on, every HUD box and bubble uses hudOpacity instead of its own opacity setting. */
+      public boolean globalHudOpacity = false;
+      public int hudOpacity = 60;
       public int background = GLASS;
       /** Gradient background colours (Palette values). */
       public int gradientTop = 17;

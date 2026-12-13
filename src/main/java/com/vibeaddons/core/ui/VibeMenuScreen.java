@@ -603,10 +603,21 @@ public class VibeMenuScreen extends VibeBaseScreen {
    public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
       double mx = e.x();
       double my = e.y();
+      // The whole drawn pill is the search bar, not just the (smaller) text box inside it.
+      int bx = this.search.getX() - 16;
+      if (mx >= bx && mx <= bx + this.search.getWidth() + 18 && my >= this.wy + 7 && my <= this.wy + 23) {
+         this.setFocused(this.search);
+         this.search.setFocused(true);
+         if (mx >= this.search.getX()) {
+            this.search.mouseClicked(e, doubleClick);
+         }
+         return true;
+      }
       if (super.mouseClicked(e, doubleClick)) {
          return true;
       }
       this.search.setFocused(false);
+      this.setFocused(null);
       if (this.overChangelog(mx, my)) {
          this.minecraft.gui.setScreen(new ChangelogScreen(this));
          return true;

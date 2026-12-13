@@ -194,8 +194,16 @@ public abstract class Term {
 
       @Override
       protected boolean update(Map<Integer, ItemStack> items, String title, int slot, ItemStack item) {
+         if (slot < 9 && item.is(Items.STAINED_GLASS_PANE.magenta())) {
+            // The target column moved: take it now rather than on the next indicator step.
+            this.correct = slot - 1;
+            return true;
+         }
          if (!item.is(Items.STAINED_GLASS_PANE.lime())) {
             return true;
+         }
+         if (this.buttonRow != null && slot / 9 - 1 < this.buttonRow) {
+            return true; // a stale pane from a finished row, not the moving indicator
          }
          Integer newCorrect = null;
          for (Map.Entry<Integer, ItemStack> e : items.entrySet()) {

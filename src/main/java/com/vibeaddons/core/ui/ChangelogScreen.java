@@ -12,6 +12,9 @@ import net.minecraft.client.gui.screens.Screen;
 /** The menu's Changelog tab: each release's changes, newest first, read from assets/vibeaddons/changelog.txt. */
 public class ChangelogScreen extends VibeScreen {
    private static List<String[]> entries;
+   /** Versions expanded this session; the newest starts open. */
+   private static final java.util.Set<String> OPEN = new java.util.HashSet<>();
+   private static boolean seeded;
 
    public ChangelogScreen(Screen parent) {
       super("Changelog", parent);
@@ -50,9 +53,23 @@ public class ChangelogScreen extends VibeScreen {
          return;
       }
       int width = PANEL_W - 2 * PAD - 14;
-      for (String[] e : es) {
+      if (!seeded) {
+         seeded = true;
+         OPEN.add(es.getFirst()[1]);
+      }
+      String version = null;
+      for (int i = 0; i < es.size(); i++) {
+         String[] e = es.get(i);
          if (e[0].equals("h")) {
-            this.rows.add(new Header("V" + e[1]));
+            version = e[1];
+            int n = 0;
+            for (int j = i + 1; j < es.size() && !es.get(j)[0].equals("h"); j++) {
+               n++;
+            }
+            this.rows.add(new Version(version, n));
+            continue;
+         }
+         if (version == null || !OPEN.contains(version)) {
             continue;
          }
          boolean first = true;
@@ -81,6 +98,42 @@ public class ChangelogScreen extends VibeScreen {
          out.add(line.toString());
       }
       return out;
+   }
+
+   /** A release heading you click to show or hide its changes. */
+   private class Version extends Row {
+      private final String version;
+      private final int count;
+
+      Version(String version, int count) {
+         super("V" + version);
+         this.version = version;
+         this.count = count;
+      }
+
+      @Override
+      protected String value() {
+         return "";
+      }
+
+      @Override
+      protected void click(double mx, double my) {
+         if (!OPEN.remove(this.version)) {
+            OPEN.add(this.version);
+         }
+         ChangelogScreen.this.rebuild();
+      }
+
+      @Override
+      protected void draw(GuiGraphicsExtractor g) {
+         boolean open = OPEN.contains(this.version);
+         int bg = this.hoverAnim > 0.01F ? 0x22FFFFFF : 0x14FFFFFF;
+         Draw.roundFill(g, this.x, this.y + 1, this.w, this.h - 2, Theme.radius(), bg);
+         int ty = this.y + (this.h - 8) / 2;
+         Fonts.text(g, ChangelogScreen.this.font, (open ? "▾ " : "▸ ") + this.label, this.x + 6, ty, ACCENT, false);
+         String n = this.count + (this.count == 1 ? " change" : " changes");
+         Fonts.text(g, ChangelogScreen.this.font, n, this.x + this.w - 6 - Fonts.width(ChangelogScreen.this.font, n), ty, TEXT_DIM, false);
+      }
    }
 
    /** One line of a change: a bullet on its first line, plain text, no background. */

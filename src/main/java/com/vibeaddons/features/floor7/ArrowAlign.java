@@ -146,8 +146,8 @@ public final class ArrowAlign extends Feature {
             return InteractionResult.PASS;
          }
          Config c = Config.get();
-         boolean block = c.blockWrong && player.isCrouching() == c.invertSneak;
-         if (!this.remaining.containsKey(i) && block) {
+         boolean block = c.blockWrongClicks && !(c.sneakAllows && player.isShiftKeyDown());
+         if (this.solution != null && !this.remaining.containsKey(i) && block) {
             return InteractionResult.FAIL;
          }
          this.clickedAt.put(i, System.currentTimeMillis());
@@ -187,8 +187,8 @@ public final class ArrowAlign extends Feature {
 
    public static final class Config {
       private static Config instance;
-      public boolean blockWrong = false;
-      public boolean invertSneak = false;
+      public boolean blockWrongClicks = true;
+      public boolean sneakAllows = true;
       public boolean gradient = true;
       public int color = 15;
       public float scale = 1.5F;
@@ -215,8 +215,8 @@ public final class ArrowAlign extends Feature {
       protected void buildRows() {
          Config c = Config.get();
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
-         this.rows.add(new Toggle("Block wrong clicks", () -> c.blockWrong, v -> c.blockWrong = v));
-         this.rows.add(new Toggle("Sneak to block (instead of to override)", () -> c.invertSneak, v -> c.invertSneak = v));
+         this.rows.add(new Toggle("Block wrong clicks", () -> c.blockWrongClicks, v -> c.blockWrongClicks = v));
+         this.rows.add(new Toggle("Crouching lets wrong clicks through", () -> c.sneakAllows, v -> c.sneakAllows = v));
          this.rows.add(new Header("Look"));
          this.rows.add(new Toggle("Colour by clicks left", () -> c.gradient, v -> c.gradient = v));
          this.rows.add(new ColorPicker("Colour (when not by clicks)", () -> c.color, v -> c.color = v));
