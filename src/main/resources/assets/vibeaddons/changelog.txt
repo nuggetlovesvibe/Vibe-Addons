@@ -1,6 +1,16 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.33.3
+- Dungeon Map no longer lags: the world scan is spread over ticks (a few columns each tick, no more full-grid spikes), empty columns are remembered instead of rescanned, the roof search starts lower, and a failed room data download waits a minute instead of retrying every tick
+- Dungeon Map replaced with quoi!'s map: rooms in their real joined shapes, every loaded room shown darkened until found (no separate cheater toggle), new room text styles, head and door colours, and a secrets / crypts / deaths line. It scans chunks as they arrive and asks for a 16-chunk radius in dungeons, so the whole layout shows at the start. Settings start fresh. Secret Waypoints and Puzzle Solvers keep using NoammAddons' room data
+- Star Mob ESP no longer drops out: names are re-checked when they change, it keeps going through short gaps in dungeon detection, and it scans twice as often
+- New: Auto Book Combine, combines matching enchanted books in the Anvil (port of quoi!)
+- New: Chat Replacements, cleaner dungeon and Party Finder messages and hidden chat spam (port of quoi!)
+- New: Dojo, helpers for all six Dojo tests (port of quoi!)
+- New: Auto Fish, reels in on a bite and casts again (port of quoi!)
+- New: Auto Close Chest, closes dungeon secret chests instantly (port of quoi!)
+
 ## 1.33.2
 - Search bar in the Tabs menu layout (searches every category, module names, descriptions and settings), so every layout has one
 - Search bar in Edit GUI: type to show only the matching HUDs

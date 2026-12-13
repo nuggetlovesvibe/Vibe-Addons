@@ -233,7 +233,13 @@ public final class DungeonScan {
    private static final IdentityHashMap<Block, Integer> coreTokens = new IdentityHashMap<>();
    private static ClientLevel level;
    private static boolean worldScanned;
-   private static long lastWorldScan;
+   /** Columns known to be empty (chunk loaded, nothing built there): never scanned again this run. */
+   private static final boolean[] emptyColumn = new boolean[121];
+   /** Earliest time a column whose room didn't match may be scanned again. */
+   private static final long[] retryAt = new long[121];
+   private static int scanCursor;
+   /** Heavy column scans per tick: spreads the work so it never spikes a frame. */
+   private static final int SCAN_BUDGET = 6;
    private static int ticks;
 
    private DungeonScan() {
@@ -267,6 +273,9 @@ public final class DungeonScan {
       cornerX = cornerZ = 5;
       mult = 0.625;
       worldScanned = false;
+      java.util.Arrays.fill(emptyColumn, false);
+      java.util.Arrays.fill(retryAt, 0L);
+      scanCursor = 0;
       currentRoom = null;
    }
 
@@ -291,9 +300,7 @@ public final class DungeonScan {
       if (ticks % 4 == 0) {
          scanMap(mc);
       }
-      long now = System.currentTimeMillis();
-      if (!worldScanned && RoomDb.loaded() && now - lastWorldScan >= 250L) {
-         lastWorldScan = now;
+      if (!worldScanned && RoomDb.loaded()) {
          scanWorld(mc.level);
       }
       if (ticks % 5 == 0) {
@@ -341,32 +348,43 @@ public final class DungeonScan {
 
    private static void scanWorld(ClientLevel lvl) {
       boolean all = true;
-      for (int x = 0; x <= 10; x++) {
-         for (int z = 0; z <= 10; z++) {
-            int wx = START_X + x * (ROOM >> 1);
-            int wz = START_Z + z * (ROOM >> 1);
-            int idx = x + z * 11;
-            if (!lvl.hasChunk(wx >> 4, wz >> 4)) {
-               all = false;
-               continue;
+      int budget = SCAN_BUDGET;
+      long now = System.currentTimeMillis();
+      // Row-major order (rooms before the separators/doors that depend on them), resuming where the last tick stopped.
+      for (int n = 0; n < 121; n++) {
+         int idx = (scanCursor + n) % 121;
+         int x = idx % 11;
+         int z = idx / 11;
+         Tile in = GRID[idx];
+         if (emptyColumn[idx] || in != null && !(in.data != null && in.data.isUnknown())) {
+            continue;
+         }
+         all = false;
+         int wx = START_X + x * (ROOM >> 1);
+         int wz = START_Z + z * (ROOM >> 1);
+         if (now < retryAt[idx] || !lvl.hasChunk(wx >> 4, wz >> 4)) {
+            continue;
+         }
+         if (budget-- <= 0) {
+            scanCursor = idx;
+            return;
+         }
+         int roof = highestY(lvl, wx, wz);
+         if (roof <= 0) {
+            emptyColumn[idx] = true;
+            continue;
+         }
+         Tile t = scanTile(lvl, wx, wz, z, x, roof, in);
+         if (t != null) {
+            if (in != null && !in.door && in.unique != null && in.unique != t.unique) {
+               removeFromUnique(in);
             }
-            Tile in = GRID[idx];
-            if (in != null && !(in.data != null && in.data.isUnknown())) {
-               continue;
-            }
-            int roof = highestY(lvl, wx, wz);
-            if (roof <= 0) {
-               continue;
-            }
-            Tile t = scanTile(lvl, wx, wz, z, x, roof, in);
-            if (t != null) {
-               if (in != null && !in.door && in.unique != null && in.unique != t.unique) {
-                  removeFromUnique(in);
-               }
-               GRID[idx] = t;
-            }
+            GRID[idx] = t;
+         } else {
+            retryAt[idx] = now + 2000L;
          }
       }
+      scanCursor = 0;
       if (all) {
          worldScanned = true;
       }
@@ -433,7 +451,8 @@ public final class DungeonScan {
 
    static int highestY(ClientLevel lvl, int x, int z) {
       BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, 0, z);
-      for (int y = 256; y >= 0; y--) {
+      // Dungeon roofs sit well below 160.
+      for (int y = 160; y >= 0; y--) {
          BlockState s = lvl.getBlockState(pos.setY(y));
          if (!s.isAir() && !s.is(Blocks.GOLD_BLOCK)) {
             return y;

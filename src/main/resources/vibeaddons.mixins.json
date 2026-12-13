@@ -4,6 +4,7 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"galaxyhand.ArmorRenderTypeMixin",
+		"dungeonmap.PlayerInformationMixin",
 		"packdisabler.ItemModelResolverMixin",
 		"packdisabler.PackRepositorySourceMixin",
 		"packdisabler.PlayerHeadSpecialRendererMixin",

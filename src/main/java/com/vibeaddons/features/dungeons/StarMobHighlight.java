@@ -43,8 +43,11 @@ public final class StarMobHighlight extends Feature {
 
    /** Highlighted entity id -> palette colour value. */
    private final Map<Integer, Integer> marked = new HashMap<>();
-   private final Set<Integer> checkedTags = new HashSet<>();
+   /** Tags already resolved to a mob (or known to be non-starred), by id -> the text they had then. */
+   private final Map<Integer, String> checkedTags = new HashMap<>();
    private int tick;
+   /** Ticks spent outside dungeon clear; highlights are only dropped after a real exit, not a scoreboard blink. */
+   private int outside;
 
    private StarMobHighlight() {
       super("starmobs", "Star Mob Highlight", "Highlights starred dungeon mobs, Fels, minibosses and secret bats", Category.DUNGEONS, false);
@@ -100,13 +103,17 @@ public final class StarMobHighlight extends Feature {
          this.checkedTags.clear();
          return;
       }
-      if (!this.isEnabled() || !Dungeon.inClear()) {
-         if (!this.marked.isEmpty() || !this.checkedTags.isEmpty()) {
+      if (!this.isEnabled()) {
+         return;
+      }
+      if (!Dungeon.inDungeon() || Dungeon.inBoss()) {
+         if (++this.outside > 60 && (!this.marked.isEmpty() || !this.checkedTags.isEmpty())) {
             this.clearAll();
          }
          return;
       }
-      if (++this.tick % 4 != 0) {
+      this.outside = 0;
+      if (++this.tick % 2 != 0) {
          return;
       }
       Config c = c();
@@ -114,6 +121,9 @@ public final class StarMobHighlight extends Feature {
          Entity e = mc.level.getEntity(id);
          return e == null || !e.isAlive();
       });
+      if (this.tick % 200 == 0) {
+         this.checkedTags.keySet().removeIf(id -> mc.level.getEntity(id) == null);
+      }
       for (Entity e : mc.level.entitiesForRendering()) {
          if (e instanceof ArmorStand || e instanceof Display.TextDisplay) {
             this.checkTag(mc, e, c);
@@ -140,18 +150,16 @@ public final class StarMobHighlight extends Feature {
    }
 
    private void checkTag(Minecraft mc, Entity stand, Config c) {
-      if (this.checkedTags.contains(stand.getId())) {
-         return;
-      }
       String name = tagText(stand);
-      if (name == null) {
+      if (name == null || !name.contains("❤")) {
          return;
       }
-      if (!name.contains("❤")) {
+      // Re-check whenever the tag text changes: Hypixel often fills in the ✯ after the tag first appears.
+      if (name.equals(this.checkedTags.get(stand.getId()))) {
          return;
       }
       if (!name.contains("✯")) {
-         this.checkedTags.add(stand.getId());
+         this.checkedTags.put(stand.getId(), name);
          return;
       }
       // Withermancers' real entity is 3 ids below the tag (the two in between are their skulls); everything else is 1.
@@ -169,7 +177,7 @@ public final class StarMobHighlight extends Feature {
          }
       }
       if (mob != null) {
-         this.checkedTags.add(stand.getId());
+         this.checkedTags.put(stand.getId(), name);
          this.mark(mob, mob instanceof EnderMan ? c.felColor : c.starColor);
       }
    }

@@ -183,7 +183,7 @@ public final class LeapMenu extends Feature {
       int sw = s.width;
       int sh = s.height;
       Theme.dim(g, sw, sh);
-      this.mapShown = c.layout == 2 && com.vibeaddons.features.dungeons.map.DungeonScan.calibrated;
+      this.mapShown = c.layout == 2 && DungeonMap.ready();
       if (this.mapShown) {
          this.renderMap(g, font, sw, sh, mx, my);
          return;
@@ -273,7 +273,7 @@ public final class LeapMenu extends Feature {
          if (p == null) {
             continue;
          }
-         int r = Math.round(8 * scale * DungeonMap.c().headScale);
+         int r = Math.max(3, Math.round(DungeonMap.headRadius() * scale));
          int x = Math.round(p[0]);
          int y = Math.round(p[1]);
          Entry e = this.entries.get(i);
@@ -315,7 +315,7 @@ public final class LeapMenu extends Feature {
    private int mapHover(double mx, double my) {
       int best = -1;
       double bestD = Double.MAX_VALUE;
-      float r = 8 * this.mapScale * DungeonMap.c().headScale;
+      float r = Math.max(3.0F, DungeonMap.headRadius() * this.mapScale);
       for (int i = 0; i < this.entries.size(); i++) {
          float[] p = this.headScreen(this.entries.get(i).name());
          if (p == null) {

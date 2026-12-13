@@ -107,6 +107,10 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.chatpeek.ChatPeek.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.chattweaks.ChatTweaks.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.packdisabler.PackDisabler.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.chatreplacements.ChatReplacements.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.bookcombine.AutoBookCombine.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.autofish.AutoFish.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dojo.Dojo.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.commissionhud.CommissionHud.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.commissionhighlight.CommissionHighlight.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.perfhud.PerfHud.INSTANCE);
@@ -145,6 +149,7 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.dungeons.SecretWaypoints.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.PuzzleSolvers.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.TerminalSolvers.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.autoclosechest.AutoCloseChest.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.nametags.NametagTweaks.INSTANCE);
       com.vibeaddons.core.util.PartyTracker.register();
       com.vibeaddons.core.util.Ticks.register();

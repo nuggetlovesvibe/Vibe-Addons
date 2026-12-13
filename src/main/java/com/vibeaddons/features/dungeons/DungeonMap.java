@@ -8,30 +8,31 @@ import com.vibeaddons.core.hud.HudEditorScreen;
 import com.vibeaddons.core.hud.HudLayout;
 import com.vibeaddons.core.hud.HudPos;
 import com.vibeaddons.core.hud.PosElement;
+import com.vibeaddons.core.ui.Draw;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.Dungeon;
 import com.vibeaddons.core.util.ItemData;
+import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.features.dungeons.map.DungeonScan;
-import com.vibeaddons.features.dungeons.map.DungeonScan.MapPlayer;
-import com.vibeaddons.features.dungeons.map.DungeonScan.State;
-import com.vibeaddons.features.dungeons.map.DungeonScan.Tile;
-import com.vibeaddons.features.dungeons.map.DungeonScan.Unique;
-import com.vibeaddons.features.dungeons.map.RoomDb;
+import com.vibeaddons.features.dungeons.qmap.QScan;
+import com.vibeaddons.features.dungeons.qmap.QScan.Door;
+import com.vibeaddons.features.dungeons.qmap.QScan.DoorType;
+import com.vibeaddons.features.dungeons.qmap.QScan.Mate;
+import com.vibeaddons.features.dungeons.qmap.QScan.Room;
+import com.vibeaddons.features.dungeons.qmap.QScan.State;
+import com.vibeaddons.features.dungeons.qmap.QScan.Tile;
+import com.vibeaddons.features.dungeons.qmap.QScan.Type;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.phys.AABB;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -40,20 +41,30 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 
 /**
- * Dungeon Map: a live map of the dungeon in the corner of your screen. Rooms in their colours (as on the hotbar map),
- * doors, cleared / failed checkmarks, room names and secrets, and every teammate's head where they are. Also drawn by
- * the Leap Menu's map mode. Ported from NoammAddons' Dungeon Map (https://github.com/Noamm9/NoammAddons, CC0).
+ * Dungeon Map: quoi!'s dungeon map (jcnlk, GPL-3.0; scanner and layout from Odin by odtheking, BSD 3-Clause; see
+ * qmap/). Every room it can read from the world shows up right away, darkened until you find it; rooms joined into
+ * their real shapes, doors, names or secrets, checkmarks, the Mimic room, teammates' heads, and a secrets / crypts /
+ * deaths line. Also drawn by the Leap Menu's map layout.
  */
 public final class DungeonMap extends Feature {
    public static final DungeonMap INSTANCE = new DungeonMap();
-   static final String[] LABELS = {"Checkmarks", "Secrets", "Room name", "Room name + secrets"};
+   static final String[] LABELS = {"Checkmarks", "Secrets", "Room name", "Room name + secrets", "Secrets + puzzle name"};
    static final String[] NAMES = {"Off", "Holding leap", "Always"};
+   private static final Set<Type> UNLABELLED = Set.of(Type.ENTRANCE, Type.FAIRY, Type.BLOOD);
+   private static final Pattern TAB_SECRETS = Pattern.compile("Secrets Found: ([\\d.]+%)");
+   private static final Pattern TAB_CRYPTS = Pattern.compile("Crypts: (\\d+)");
+   private static final Pattern TAB_DEATHS = Pattern.compile("Deaths: \\(?(\\d+)\\)?");
+   private static String infoLine = "";
 
    private DungeonMap() {
-      super("dungeonmap", "Dungeon Map", "A live dungeon map with rooms, checkmarks, secrets and your teammates' heads", Category.DUNGEONS, false);
+      super("dungeonmap", "Dungeon Map", "quoi!'s live dungeon map: every room, doors, names, secrets and your teammates' heads", Category.DUNGEONS, false);
    }
 
    @Override
@@ -75,14 +86,21 @@ public final class DungeonMap extends Feature {
       return Config.get();
    }
 
+   /** The map's height in its own units: 128, plus the info line. */
+   private static int height() {
+      return 128 + (c().info ? 10 : 0);
+   }
+
    @Override
    public void init() {
       Config.get();
+      // NoammAddons' scanner still runs for the features built on its room data.
       DungeonScan.init();
-      DungeonScan.wanted = () -> this.isEnabled() || SecretWaypoints.INSTANCE.isEnabled() || PuzzleSolvers.INSTANCE.isEnabled()
-         || LeapMenu.INSTANCE.isEnabled() && LeapMenu.c().layout == 2;
+      DungeonScan.wanted = () -> SecretWaypoints.INSTANCE.isEnabled() || PuzzleSolvers.INSTANCE.isEnabled();
+      QScan.init();
+      QScan.wanted = () -> this.isEnabled() || LeapMenu.INSTANCE.isEnabled() && LeapMenu.c().layout == 2;
       HudPos def = new HudPos(0.005F, 0.01F);
-      HudLayout.register(new PosElement("Dungeon Map", () -> c().pos, def, () -> 128, () -> 128,
+      HudLayout.register(new PosElement("Dungeon Map", () -> c().pos, def, () -> 128, DungeonMap::height,
          g -> draw(g, true, false), () -> c().save(), this::isEnabled));
       HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("dungeon_map"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
@@ -100,279 +118,317 @@ public final class DungeonMap extends Feature {
       });
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
          try {
-            this.tickMimic(mc);
-         } catch (Throwable ignored) {
-         }
-      });
-      ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
-         if (overlay || mimicKilled) {
-            return;
-         }
-         String m = com.vibeaddons.core.util.Skyblock.strip(msg.getString()).toLowerCase(Locale.ROOT);
-         for (String k : MIMIC_DEAD) {
-            if (m.contains(k)) {
-               mimicKilled = true;
-               return;
+            this.tickFarChunks(mc);
+            if (mc.player != null && mc.player.tickCount % 20 == 0 && this.isEnabled() && c().info && Dungeon.inDungeon()) {
+               infoLine = readInfo(mc);
             }
+         } catch (Throwable ignored) {
          }
       });
       LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
          Config c = c();
-         if (!this.isEnabled() || !c.cheater || !c.mimicEsp || mimicKilled || mimicRoom == null || Dungeon.inBoss()) {
+         if (!this.isEnabled() || !c.mimicEsp || QScan.mimicKilled || QScan.mimicRoom == null || Dungeon.inBoss()) {
             return;
          }
          Minecraft mc = Minecraft.getInstance();
          if (mc.level == null) {
             return;
          }
-         List<BlockPos> secretChests = mimicRoom.secrets.get(RoomDb.Secret.CHEST);
-         for (BlockPos p : mimicChests) {
-            if (!mc.level.getBlockState(p).is(Blocks.TRAPPED_CHEST)) {
-               continue;
+         for (BlockPos p : QScan.MIMIC_CHESTS) {
+            if (mc.level.getBlockState(p).is(Blocks.TRAPPED_CHEST)) {
+               AABB box = new AABB(p);
+               com.vibeaddons.core.render.WorldBoxes.filled(ctx, box, 0x50000000 | c.mimicColor, true);
+               com.vibeaddons.core.render.WorldBoxes.outline(ctx, box, 0xFF000000 | c.mimicColor, 2.0F, true);
             }
-            if (secretChests != null && !secretChests.isEmpty() && !secretChests.contains(p)) {
-               continue;
-            }
-            AABB box = new AABB(p);
-            com.vibeaddons.core.render.WorldBoxes.filled(ctx, box, 0x50000000 | c.mimicColor, true);
-            com.vibeaddons.core.render.WorldBoxes.outline(ctx, box, 0xFF000000 | c.mimicColor, 2.0F, true);
          }
       });
    }
 
-   // ---------------------------------------------------------------- Mimic finder (cheater map)
+   // ---------------------------------------------------------------- whole dungeon up front
 
-   private static final String[] MIMIC_DEAD = {"mimic dead", "mimic killed", "$skytils-dungeon-score-mimic$", "child destroyed!", "mimic obliterated!",
-      "you charmed a mimic"};
-   private static Unique mimicRoom;
-   private static final List<BlockPos> mimicChests = new ArrayList<>();
-   private static boolean mimicKilled;
-   private static Object mimicLevel;
+   private static boolean farSent;
 
-   private void tickMimic(Minecraft mc) {
-      if (mc.level != mimicLevel) {
-         mimicLevel = mc.level;
-         mimicRoom = null;
-         mimicChests.clear();
-         mimicKilled = false;
-      }
-      Config c = c();
-      if (!this.isEnabled() || !c.cheater || mc.level == null || mc.player == null || mimicRoom != null || mimicKilled
-         || !Dungeon.inDungeon() || Dungeon.inBoss() || Dungeon.floor() < 6 || mc.player.tickCount % 20 != 0) {
+   /**
+    * The server only sends chunks within the view distance you report, so rooms past it don't exist on your side
+    * until you walk closer. In dungeons this asks for a 16-chunk radius (see PlayerInformationMixin). Your own render
+    * distance, and so your FPS, stays the same.
+    */
+   public static boolean wantFarChunks() {
+      return INSTANCE.isEnabled() && c().showUndiscovered && c().loadWholeDungeon && Dungeon.inDungeon();
+   }
+
+   private void tickFarChunks(Minecraft mc) {
+      if (mc.player == null || mc.getConnection() == null || mc.player.tickCount % 10 != 0) {
          return;
       }
-      // An extra trapped chest beyond what the room normally has is the Mimic.
-      Map<Unique, List<BlockPos>> byRoom = new HashMap<>();
-      for (int cx = -13; cx <= 0; cx++) {
-         for (int cz = -13; cz <= 0; cz++) {
-            if (!mc.level.hasChunk(cx, cz)) {
-               continue;
-            }
-            LevelChunk chunk = mc.level.getChunk(cx, cz);
-            for (BlockEntity be : chunk.getBlockEntities().values()) {
-               BlockPos p = be.getBlockPos();
-               if (!be.getBlockState().is(Blocks.TRAPPED_CHEST)) {
-                  continue;
-               }
-               Unique u = DungeonScan.roomAt(p.getX() + 0.5, p.getZ() + 0.5);
-               if (u == null || u.data == null || u.data.isUnknown()) {
-                  continue;
-               }
-               List<BlockPos> list = byRoom.computeIfAbsent(u, k -> new ArrayList<>());
-               list.add(p.immutable());
-               if (list.size() > u.data.trappedChests()) {
-                  mimicRoom = u;
-                  mimicChests.clear();
-                  mimicChests.addAll(list);
-               }
-            }
-         }
+      boolean want = wantFarChunks();
+      if (want != farSent) {
+         farSent = want;
+         mc.options.broadcastOptions();
       }
    }
 
-   /** Mixes a room colour toward the undiscovered tint (cheater map). */
-   private static int tint(int argb) {
-      Config c = c();
-      float t = c.cheaterTint / 100.0F;
-      int r = Math.round(((argb >> 16) & 255) * (1 - t) + ((c.cheaterColor >> 16) & 255) * t);
-      int gr = Math.round(((argb >> 8) & 255) * (1 - t) + ((c.cheaterColor >> 8) & 255) * t);
-      int b = Math.round((argb & 255) * (1 - t) + (c.cheaterColor & 255) * t);
-      return 0xFF000000 | r << 16 | gr << 8 | b;
+   /** Secrets / crypts / deaths from the tab list. */
+   private static String readInfo(Minecraft mc) {
+      if (mc.getConnection() == null) {
+         return "";
+      }
+      String secrets = null;
+      String crypts = null;
+      String deaths = null;
+      for (PlayerInfo p : mc.getConnection().getOnlinePlayers()) {
+         Component dn = p.getTabListDisplayName();
+         if (dn == null) {
+            continue;
+         }
+         String s = Skyblock.strip(dn.getString());
+         Matcher m;
+         if (secrets == null && (m = TAB_SECRETS.matcher(s)).find()) {
+            secrets = m.group(1);
+         } else if (crypts == null && (m = TAB_CRYPTS.matcher(s)).find()) {
+            crypts = m.group(1);
+         } else if (deaths == null && (m = TAB_DEATHS.matcher(s)).find()) {
+            deaths = m.group(1);
+         }
+      }
+      StringBuilder sb = new StringBuilder();
+      if (secrets != null) {
+         sb.append("§6Secrets: §b").append(secrets).append("   ");
+      }
+      if (crypts != null) {
+         int n = Integer.parseInt(crypts);
+         sb.append(n >= 5 ? "§a" : "§c").append("Crypts: ").append(n).append("   ");
+      }
+      if (deaths != null) {
+         int n = Integer.parseInt(deaths);
+         sb.append("§cDeaths: ").append(n == 0 ? "§a" : "§c").append(n);
+      }
+      return sb.toString().trim();
    }
 
-   private static int mix(int argb, int rgb, float t) {
-      int r = Math.round(((argb >> 16) & 255) * (1 - t) + ((rgb >> 16) & 255) * t);
-      int gr = Math.round(((argb >> 8) & 255) * (1 - t) + ((rgb >> 8) & 255) * t);
-      int b = Math.round((argb & 255) * (1 - t) + (rgb & 255) * t);
-      return 0xFF000000 | r << 16 | gr << 8 | b;
+   // ---------------------------------------------------------------- drawing
+
+   /** Map units → 128-space: scale and offset so the dungeon fills the box, centred. */
+   private static float[] fit() {
+      float baseW = Math.max(1, QScan.mapW * 16 + (QScan.mapW - 1) * 4);
+      float baseH = Math.max(1, QScan.mapH * 16 + (QScan.mapH - 1) * 4);
+      float s = 116.0F / Math.max(baseW, baseH);
+      return new float[]{s, (128 - baseW * s) / 2.0F, (128 - baseH * s) / 2.0F};
    }
 
-   private static boolean cheater() {
-      return c().cheater;
-   }
-
-   /** Not yet seen on the hotbar map (only drawn in cheater mode). */
-   private static boolean hidden(State s) {
-      return s == State.UNDISCOVERED || s == State.UNOPENED;
-   }
-
-   // ---------------------------------------------------------------- drawing (128 x 128 map space)
-
-   /** Draws the map at the current pose origin, 128 x 128. forLeap: always show names, no background. */
+   /** Draws the map at the current pose origin, 128 wide. forLeap: names always on, no background. */
    public static void draw(GuiGraphicsExtractor g, boolean preview, boolean forLeap) {
       Config c = c();
       Minecraft mc = Minecraft.getInstance();
       Font font = mc.font;
+      int h = forLeap ? 128 : height();
       if (!forLeap) {
-         g.fill(0, 0, 128, 128, c.background);
-         int b = c.border;
+         Draw.roundFill(g, 0, 0, 128, h, c.radius, c.background);
          if (c.borderWidth > 0) {
             int t = c.borderWidth;
-            g.fill(0, 0, 128, t, b);
-            g.fill(0, 128 - t, 128, 128, b);
-            g.fill(0, 0, t, 128, b);
-            g.fill(128 - t, 0, 128, 128, b);
+            g.fill(0, 0, 128, t, c.border);
+            g.fill(0, h - t, 128, h, c.border);
+            g.fill(0, 0, t, h, c.border);
+            g.fill(128 - t, 0, 128, h, c.border);
          }
       }
-      if (preview && !DungeonScan.calibrated) {
-         String s = "Dungeon Map";
-         g.text(font, s, 64 - font.width(s) / 2, 60, 0xFFFFFFFF, true);
+      if (!QScan.ready()) {
+         String s = preview ? "Dungeon Map" : "Waiting for the dungeon...";
+         g.text(font, s, 64 - font.width(s) / 2, 60, preview ? 0xFFFFFFFF : 0xFFAAAAAA, true);
          return;
       }
-      if (!DungeonScan.calibrated) {
-         String s = RoomDb.loaded() ? "Waiting for map..." : "Loading rooms...";
-         g.text(font, s, 64 - font.width(s) / 2, 60, 0xFFAAAAAA, true);
-         return;
-      }
-      float sx = DungeonScan.cornerX == 5 ? 6 : DungeonScan.cornerX;
-      float sz = DungeonScan.cornerZ == 5 ? 6 : DungeonScan.cornerZ;
-      int size = DungeonScan.mapRoomSize;
-      int conn = Math.max(1, (size / 2) / 2);
+      float[] f = fit();
       g.pose().pushMatrix();
-      g.pose().translate(sx, sz);
-      for (int y = 0; y <= 10; y++) {
-         for (int x = 0; x <= 10; x++) {
-            Tile t = DungeonScan.GRID[y * 11 + x];
-            boolean cheat = cheater();
-            if (t == null || !cheat && (t.state == State.UNDISCOVERED || t.door && doorHidden(t))) {
-               continue;
-            }
-            int color;
-            if (cheat && hidden(t.state)) {
-               color = tint(realColor(t));
-            } else {
-               color = color(t);
-            }
-            if (cheat && c.mimicRoom && !mimicKilled && mimicRoom != null && t.unique == mimicRoom) {
-               color = mix(color, c.mimicColor, 0.35F);
-            }
-            int xo = (x >> 1) * (size + conn);
-            int yo = (y >> 1) * (size + conn);
-            boolean xe = (x & 1) == 0;
-            boolean ye = (y & 1) == 0;
-            if (xe && ye) {
-               g.fill(xo, yo, xo + size, yo + size, color);
-            } else if (!xe && !ye) {
-               g.fill(xo, yo, xo + size + conn, yo + size + conn, color);
-            } else {
-               connector(g, xo, yo, size, conn, t.door, !xe, color);
-            }
-            if (!t.door && (t.data == null || t.data.isUnknown()) && xe && ye && !(cheat && t.state == State.UNDISCOVERED)) {
-               mark(g, font, t.state, xo + size / 2, yo + size / 2);
-            }
+      g.pose().translate(f[1], f[2]);
+      g.pose().scale(f[0], f[0]);
+      for (Door d : QScan.DOORS) {
+         if (!c.showUndiscovered && d.state == State.UNDISCOVERED) {
+            continue;
          }
+         g.fill(d.px(), d.pz(), d.px() + 4, d.pz() + 4, doorColour(d));
       }
-      labels(g, font, size, conn);
-      g.pose().popMatrix();
+      for (Room r : QScan.ROOMS) {
+         if (!c.showUndiscovered && r.state == State.UNDISCOVERED) {
+            continue;
+         }
+         tiles(g, r, roomColour(r));
+      }
+      for (Room r : QScan.ROOMS) {
+         if (!c.showUndiscovered && r.state == State.UNDISCOVERED) {
+            continue;
+         }
+         if (c.labels == 0) {
+            checkmark(g, font, r);
+         }
+         label(g, font, r, forLeap);
+      }
       if (!Dungeon.inBoss()) {
-         MapPlayer self = null;
-         for (MapPlayer p : DungeonScan.PLAYERS) {
-            if (p.self) {
-               self = p;
-            } else if (!p.dead) {
-               head(g, font, p, forLeap);
+         Mate self = null;
+         for (Mate m : QScan.MATES) {
+            if (m.self) {
+               self = m;
+            } else if (!m.dead) {
+               head(g, font, m, forLeap);
             }
          }
-         if (self != null) {
+         if (self != null && !self.dead) {
             head(g, font, self, forLeap);
          }
       }
+      g.pose().popMatrix();
+      if (!forLeap && c.info && !infoLine.isEmpty()) {
+         float w = font.width(infoLine);
+         float sc = Math.min(0.7F, 124.0F / Math.max(1, w));
+         g.pose().pushMatrix();
+         g.pose().translate(64, 129);
+         g.pose().scale(sc, sc);
+         g.text(font, infoLine, -font.width(infoLine) / 2, 0, 0xFFFFFFFF, true);
+         g.pose().popMatrix();
+      }
    }
 
-   /** A door is shown once a room on either side of it is known. */
-   private static boolean doorHidden(Tile d) {
-      int row = d.z - DungeonScan.START_Z >> 4;
-      int col = d.x - DungeonScan.START_X >> 4;
-      int a;
-      int b;
-      if ((row & 1) == 0) {
-         a = col - 1 >= 0 ? row * 11 + col - 1 : -1;
-         b = col + 1 <= 10 ? row * 11 + col + 1 : -1;
-      } else {
-         a = row - 1 >= 0 ? (row - 1) * 11 + col : -1;
-         b = row + 1 <= 10 ? (row + 1) * 11 + col : -1;
+   private static int darken(int rgb, boolean dark) {
+      if (!dark) {
+         return 0xFF000000 | rgb;
       }
-      for (int i : new int[]{a, b}) {
-         if (i < 0 || DungeonScan.GRID[i] == null || DungeonScan.GRID[i].state == State.UNDISCOVERED) {
-            return true;
-         }
-      }
-      return false;
+      float m = 1.0F - c().darken / 100.0F;
+      int r = Math.round((rgb >> 16 & 255) * m);
+      int gr = Math.round((rgb >> 8 & 255) * m);
+      int b = Math.round((rgb & 255) * m);
+      return 0xFF000000 | r << 16 | gr << 8 | b;
    }
 
-   private static int color(Tile t) {
-      if (t.state == State.UNOPENED) {
-         return 0xFF000000 | c().unopened;
-      }
-      return realColor(t);
+   private static int mix(int argb, int rgb, float t) {
+      int r = Math.round((argb >> 16 & 255) * (1 - t) + (rgb >> 16 & 255) * t);
+      int gr = Math.round((argb >> 8 & 255) * (1 - t) + (rgb >> 8 & 255) * t);
+      int b = Math.round((argb & 255) * (1 - t) + (rgb & 255) * t);
+      return 0xFF000000 | r << 16 | gr << 8 | b;
    }
 
-   /** The room or door's own colour, whatever its state. */
-   private static int realColor(Tile t) {
+   private static int roomColour(Room r) {
       Config c = c();
-      if (t.door) {
-         return switch (t.doorType) {
-            case BLOOD -> 0xFF000000 | c.blood;
-            case ENTRANCE -> 0xFF000000 | c.entrance;
-            case WITHER -> t.opened ? 0xFF000000 | c.normal : 0xFF101010;
-            default -> 0xFF000000 | c.normal;
-         };
-      }
-      RoomDb.Type type = t.data == null ? RoomDb.Type.NORMAL : t.data.type();
-      return 0xFF000000 | switch (type) {
+      int base = switch (r.data.type()) {
+         case ENTRANCE -> c.entrance;
          case BLOOD -> c.blood;
          case FAIRY -> c.fairy;
-         case RARE -> 0xB2B2B2;
-         case CHAMPION -> c.miniboss;
          case PUZZLE -> c.puzzle;
          case TRAP -> c.trap;
-         case ENTRANCE -> c.entrance;
+         case CHAMPION -> c.miniboss;
+         case RARE -> c.rare;
+         case UNKNOWN -> c.unknown;
          default -> c.normal;
+      };
+      int col = darken(base, r.state == State.UNDISCOVERED || r.state == State.UNOPENED);
+      if (c.mimicRoom && !QScan.mimicKilled && r == QScan.mimicRoom) {
+         col = mix(col, c.mimicColor, 0.5F);
+      }
+      return col;
+   }
+
+   private static int doorColour(Door d) {
+      Config c = c();
+      int base = d.type == DoorType.BLOOD ? c.bloodDoor
+         : d.type == DoorType.WITHER && d.mapLocked ? c.witherDoor
+         : d.type == DoorType.ENTRANCE ? c.entranceDoor : c.normalDoor;
+      return darken(base, d.state == State.UNDISCOVERED);
+   }
+
+   /** A room's cells, joined into its real shape: neighbours share the 4-unit gap, L corners stay square. */
+   private static void tiles(GuiGraphicsExtractor g, Room r, int col) {
+      List<Tile> list = new ArrayList<>(r.tiles);
+      if (list.isEmpty()) {
+         return;
+      }
+      Set<Long> at = new HashSet<>();
+      for (Tile t : list) {
+         at.add(key(t.px(), t.pz()));
+      }
+      Set<Long> lCorners = new HashSet<>();
+      for (Tile t : list) {
+         int x = t.px();
+         int z = t.pz();
+         boolean n = at.contains(key(x, z - 20));
+         boolean s = at.contains(key(x, z + 20));
+         boolean w = at.contains(key(x - 20, z));
+         boolean e = at.contains(key(x + 20, z));
+         boolean line = n && s || w && e;
+         boolean square = n && e && at.contains(key(x + 20, z - 20)) || n && w && at.contains(key(x - 20, z - 20))
+            || s && e && at.contains(key(x + 20, z + 20)) || s && w && at.contains(key(x - 20, z + 20));
+         int links = (n ? 1 : 0) + (s ? 1 : 0) + (w ? 1 : 0) + (e ? 1 : 0);
+         if (links == 2 && !line && !square) {
+            lCorners.add(key(x, z));
+         }
+      }
+      int radius = c().roomRadius;
+      for (Tile t : list) {
+         int x = t.px();
+         int z = t.pz();
+         boolean isL = lCorners.contains(key(x, z));
+         boolean n = at.contains(key(x, z - 20));
+         boolean s = at.contains(key(x, z + 20));
+         boolean w = at.contains(key(x - 20, z));
+         boolean e = at.contains(key(x + 20, z));
+         int ng = gap(n, isL, lCorners.contains(key(x, z - 20)));
+         int sg = gap(s, isL, lCorners.contains(key(x, z + 20)));
+         int wg = gap(w, isL, lCorners.contains(key(x - 20, z)));
+         int eg = gap(e, isL, lCorners.contains(key(x + 20, z)));
+         int x0 = x - wg;
+         int z0 = z - ng;
+         int width = 16 + wg + eg;
+         int height = 16 + ng + sg;
+         if (radius > 0 && !n && !s && !w && !e) {
+            Draw.roundFill(g, x0, z0, width, height, radius, col);
+         } else {
+            g.fill(x0, z0, x0 + width, z0 + height, col);
+         }
+         // Bridges toward joined neighbours, reaching the diagonal one when it's part of the room too.
+         if (n) {
+            int a = at.contains(key(x - 20, z - 20)) ? -1 : wg;
+            int b = at.contains(key(x + 20, z - 20)) ? width + 1 : width - eg;
+            g.fill(x0 + a, z0 - 2, x0 + b, z0 + 2, col);
+         }
+         if (s) {
+            int a = at.contains(key(x - 20, z + 20)) ? -1 : wg;
+            int b = at.contains(key(x + 20, z + 20)) ? width + 1 : width - eg;
+            g.fill(x0 + a, z0 + height - 2, x0 + b, z0 + height + 2, col);
+         }
+         if (w) {
+            int a = at.contains(key(x - 20, z - 20)) ? -1 : ng;
+            int b = at.contains(key(x - 20, z + 20)) ? height + 1 : height - sg;
+            g.fill(x0 - 2, z0 + a, x0 + 2, z0 + b, col);
+         }
+         if (e) {
+            int a = at.contains(key(x + 20, z - 20)) ? -1 : ng;
+            int b = at.contains(key(x + 20, z + 20)) ? height + 1 : height - sg;
+            g.fill(x0 + width - 2, z0 + a, x0 + width + 2, z0 + b, col);
+         }
+      }
+   }
+
+   private static int gap(boolean exists, boolean isL, boolean nextIsL) {
+      return !exists || isL ? 0 : nextIsL ? 4 : 2;
+   }
+
+   private static long key(int x, int z) {
+      return (long)x << 32 | z & 0xFFFFFFFFL;
+   }
+
+   private static int textColour(Room r) {
+      return switch (r.state) {
+         case CLEARED -> 0xFFFFFFFF;
+         case GREEN -> 0xFF55FF55;
+         case FAILED -> 0xFFFF5555;
+         default -> 0xFFAAAAAA;
       };
    }
 
-   private static void connector(GuiGraphicsExtractor g, int x, int y, int size, int conn, boolean door, boolean vertical, int color) {
-      int dh = c().doorWidth;
-      int off = (size - dh) / 2;
-      int len = door ? dh : size;
-      int x1 = vertical ? x + size : x;
-      int y1 = vertical ? y : y + size;
-      if (door) {
-         if (vertical) {
-            y1 += off;
-         } else {
-            x1 += off;
-         }
+   private static void checkmark(GuiGraphicsExtractor g, Font font, Room r) {
+      if (r.tiles.isEmpty() || r.data.type() == Type.ENTRANCE || r.data.type() == Type.FAIRY) {
+         return;
       }
-      int w = vertical ? conn : len;
-      int h = vertical ? len : conn;
-      g.fill(x1, y1, x1 + w, y1 + h, color);
-   }
-
-   private static void mark(GuiGraphicsExtractor g, Font font, State s, int cx, int cy) {
       String m;
       int col;
-      switch (s) {
+      switch (r.state) {
          case GREEN -> {
             m = "✔";
             col = 0xFF55FF55;
@@ -385,118 +441,121 @@ public final class DungeonMap extends Feature {
             m = "✖";
             col = 0xFFFF5555;
          }
-         case UNOPENED -> {
-            m = "?";
-            col = 0xFFAAAAAA;
-         }
          default -> {
             return;
          }
       }
-      float sc = c().checkScale;
+      int[] p = r.textPlacement();
+      float sc = 1.1F * c().checkScale;
       g.pose().pushMatrix();
-      g.pose().translate(cx, cy);
+      g.pose().translate(p[0] + 8, p[1] + 8);
       g.pose().scale(sc, sc);
       g.text(font, m, -font.width(m) / 2, -4, col, true);
       g.pose().popMatrix();
    }
 
-   private static void labels(GuiGraphicsExtractor g, Font font, int size, int conn) {
+   private static void label(GuiGraphicsExtractor g, Font font, Room r, boolean forLeap) {
       Config c = c();
-      float cell = size + conn;
-      float half = size / 2.0F;
-      for (Unique u : DungeonScan.uniques()) {
-         if (u.data == null || u.data.isUnknown() || u.main == null) {
-            continue;
+      if (r.tiles.isEmpty() || !r.identified() || UNLABELLED.contains(r.data.type()) || c.labels == 0) {
+         return;
+      }
+      String secrets = r.data.secrets() == 0 ? "0" : r.secretsFound() + "/" + r.data.secrets();
+      List<String> lines = new ArrayList<>();
+      String[] words = r.name().split(" ");
+      switch (c.labels) {
+         case 1 -> lines.add(secrets);
+         case 2 -> lines.addAll(List.of(words));
+         case 3 -> {
+            lines.addAll(List.of(words));
+            if (r.data.secrets() > 0) {
+               lines.add(secrets);
+            }
          }
-         RoomDb.Type type = u.data.type();
-         boolean cheat = c.cheater && hidden(u.main.state);
-         if (type == RoomDb.Type.ENTRANCE || type == RoomDb.Type.FAIRY || u.main.state == State.UNDISCOVERED && !cheat) {
-            continue;
+         default -> {
+            if (r.data.type() == Type.PUZZLE || r.data.secrets() == 0) {
+               lines.addAll(List.of(words));
+            } else {
+               lines.add(secrets);
+            }
          }
-         int[] cellPos = u.labelCell(c.centerLabels);
-         float cx = cellPos[0] / 2.0F * cell + half;
-         float cy = cellPos[1] / 2.0F * cell + half;
-         State st = u.main.state;
-         if (st == State.UNOPENED && !cheat) {
-            mark(g, font, st, Math.round(cx), Math.round(cy));
-            continue;
-         }
-         int col = switch (st) {
-            case GREEN -> 0xFF55FF55;
-            case FAILED -> 0xFFFF5555;
-            case CLEARED -> 0xFFFFFFFF;
-            default -> 0xFFAAAAAA;
-         };
-         int style = c.labels;
-         if (style == 0) {
-            mark(g, font, st, Math.round(cx), Math.round(cy));
-            continue;
-         }
-         String secrets = u.data.secrets() == 0 ? "" : u.foundSecrets + "/" + u.data.secrets();
-         if (style == 1) {
-            String s = secrets.isEmpty() ? "0" : secrets;
-            text(g, font, s, cx, cy - 4 * c.textScale, col, c.textScale);
-            continue;
-         }
-         String[] lines = u.name.split(" ");
-         boolean withSecrets = style == 3 && !secrets.isEmpty();
-         int n = lines.length + (withSecrets ? 1 : 0);
-         // Shrink long names to fit the room's width.
+      }
+      // Fit to the room's footprint (L and 2x2 rooms use a safe box).
+      int minX = Integer.MAX_VALUE;
+      int maxX = Integer.MIN_VALUE;
+      int minZ = Integer.MAX_VALUE;
+      int maxZ = Integer.MIN_VALUE;
+      for (Tile t : r.tiles) {
+         minX = Math.min(minX, t.px());
+         maxX = Math.max(maxX, t.px());
+         minZ = Math.min(minZ, t.pz());
+         maxZ = Math.max(maxZ, t.pz());
+      }
+      int bw = maxX - minX + 16;
+      int bh = maxZ - minZ + 16;
+      if (bw > 16 && bh > 16) {
+         bw = 32;
+         bh = r.tiles.size() == 3 ? 16 : 32;
+      }
+      // Text height in map units (one line of the Minecraft font is 9 tall).
+      float size = Math.min(3.6F * c.textScale * 1.6F, (float)bh / lines.size());
+      if (c.fitText) {
          float maxW = 0;
          for (String l : lines) {
             maxW = Math.max(maxW, font.width(l));
          }
-         int tilesWide = 1;
-         if (u.data.shape().startsWith("1x") || "2x2".equals(u.data.shape()) || "L".equals(u.data.shape())) {
-            int minX = Integer.MAX_VALUE;
-            int maxX = Integer.MIN_VALUE;
-            for (Tile t : u.tiles) {
-               minX = Math.min(minX, t.x);
-               maxX = Math.max(maxX, t.x);
-            }
-            tilesWide = (maxX - minX) / DungeonScan.ROOM + 1;
+         if (maxW > 0) {
+            size = Math.min(size, bw / maxW * 9.0F);
          }
-         float roomW = tilesWide * size + (tilesWide - 1) * conn;
-         float scale = Math.max(0.39F, Math.min(c.textScale, maxW <= 0 ? c.textScale : roomW / maxW));
-         float lineH = 9 * scale;
-         float y = cy - n * lineH / 2.0F;
-         for (String l : lines) {
-            text(g, font, l, cx, y, col, scale);
-            y += lineH;
-         }
-         if (withSecrets) {
-            text(g, font, secrets, cx, y, col, scale);
-         }
+      }
+      float sc = size / 9.0F;
+      int[] p = r.textPlacement();
+      float cx = p[0] + 8.0F;
+      float top = p[1] + 8.0F - lines.size() * size / 2.0F;
+      int col = textColour(r);
+      for (int i = 0; i < lines.size(); i++) {
+         String l = lines.get(i);
+         g.pose().pushMatrix();
+         g.pose().translate(cx, top + i * size);
+         g.pose().scale(sc, sc);
+         g.text(font, l, -font.width(l) / 2, 0, col, c.shadow);
+         g.pose().popMatrix();
       }
    }
 
-   private static void text(GuiGraphicsExtractor g, Font font, String s, float cx, float y, int col, float scale) {
-      g.pose().pushMatrix();
-      g.pose().translate(cx, y);
-      g.pose().scale(scale, scale);
-      g.text(font, s, -font.width(s) / 2, 0, col, true);
-      g.pose().popMatrix();
-   }
-
-   private static void head(GuiGraphicsExtractor g, Font font, MapPlayer p, boolean forLeap) {
+   private static void head(GuiGraphicsExtractor g, Font font, Mate m, boolean forLeap) {
       Config c = c();
-      float[] pos = DungeonScan.drawPos(p);
+      float[] pos = QScan.drawPos(m);
+      if (pos == null || m.self && !c.ownHead && !forLeap) {
+         return;
+      }
       g.pose().pushMatrix();
       g.pose().translate(pos[0], pos[1]);
-      float rad = (float)Math.toRadians(pos[2] + 180.0F);
-      g.pose().rotate(rad);
-      g.pose().scale(c.headScale, c.headScale);
-      int border = c.classBorder ? Dungeon.classColor(p.clazz) : 0xFF000000;
-      g.fill(-7, -7, 7, 7, border);
-      PlayerFaceExtractor.extractRenderState(g, skin(p.name), -6, -6, 12);
-      boolean names = forLeap || c.names == 2 || c.names == 1 && holdingLeap();
+      boolean names = !m.self && (forLeap || c.names == 2 || c.names == 1 && holdingLeap());
       if (names) {
-         g.pose().rotate(-rad);
-         g.pose().translate(0, 8);
+         g.pose().pushMatrix();
+         g.pose().translate(0, 4 * c.headScale + 2);
          g.pose().scale(c.nameScale, c.nameScale);
-         int col = c.classNames ? Dungeon.classColor(p.clazz) : 0xFFFFFFFF;
-         g.text(font, p.name, -font.width(p.name) / 2, 0, col, true);
+         int col = c.classNames ? Dungeon.classColor(m.clazz) : 0xFFFFFFFF;
+         g.text(font, m.name, -font.width(m.name) / 2, 0, col, true);
+         g.pose().popMatrix();
+      }
+      g.pose().rotate((float)Math.toRadians(pos[2] + 180.0F));
+      g.pose().scale(c.headScale, c.headScale);
+      if (c.heads) {
+         if (c.headBorder > 0) {
+            float b = 4.0F + c.headBorder * 0.25F;
+            int col = c.classBorder ? Dungeon.classColor(m.clazz) : 0xFF000000;
+            g.pose().pushMatrix();
+            g.pose().scale(b / 4.0F, b / 4.0F);
+            g.fill(-4, -4, 4, 4, col);
+            g.pose().popMatrix();
+         }
+         PlayerFaceExtractor.extractRenderState(g, skin(m.name), -4, -4, 8);
+      } else {
+         // A plain arrow when heads are off.
+         int col = c.classBorder ? Dungeon.classColor(m.clazz) : 0xFFFFFFFF;
+         g.fill(-1, -4, 1, 3, col);
+         g.fill(-2, -2, 2, -1, col);
       }
       g.pose().popMatrix();
    }
@@ -525,13 +584,26 @@ public final class DungeonMap extends Feature {
       return DefaultPlayerSkin.getDefaultSkin();
    }
 
-   /** Map-space (0..128) position of a teammate's head, or null. */
+   /** Whether the map has anything to show yet (the Leap Menu's map layout waits for this). */
+   public static boolean ready() {
+      return QScan.ready();
+   }
+
+   /** 128-space position of a teammate's head, or null. */
    public static float[] headAt(String name) {
-      MapPlayer p = DungeonScan.player(name);
-      if (p == null || p.dead || !DungeonScan.calibrated) {
+      Mate m = QScan.mate(name);
+      if (m == null || m.dead || !QScan.ready() || Float.isNaN(m.x)) {
          return null;
       }
-      return new float[]{p.drawX == p.drawX ? p.drawX : p.mapX, p.drawX == p.drawX ? p.drawZ : p.mapZ};
+      float[] f = fit();
+      float x = Float.isNaN(m.drawX) ? m.x : m.drawX;
+      float z = Float.isNaN(m.drawX) ? m.z : m.drawZ;
+      return new float[]{f[1] + x * f[0], f[2] + z * f[0]};
+   }
+
+   /** Head radius in 128-space, for the Leap Menu's click targets. */
+   public static float headRadius() {
+      return 4.0F * c().headScale * fit()[0];
    }
 
    // ---------------------------------------------------------------- config & settings
@@ -540,45 +612,57 @@ public final class DungeonMap extends Feature {
       private static Config instance;
       public HudPos pos = new HudPos(0.005F, 0.01F);
       public boolean hideInBoss = true;
-      public int labels = 3;
-      public boolean centerLabels = true;
-      public float textScale = 0.75F;
+      public boolean info = true;
+      public int labels = 2;
+      public boolean fitText = true;
+      public float textScale = 1.0F;
       public float checkScale = 1.0F;
-      public int doorWidth = 6;
+      public boolean shadow = true;
+      public int roomRadius = 2;
+      public int radius = 4;
+      /** Rooms read from the world before you find them, darkened (quoi! always shows these). */
+      public boolean showUndiscovered = true;
+      public boolean loadWholeDungeon = true;
+      public int darken = 40;
+      public boolean mimicRoom = true;
+      public boolean mimicEsp = false;
+      public int mimicColor = 0xFF5555;
+      public boolean heads = true;
+      public boolean ownHead = true;
       public int names = 1;
       public float headScale = 1.0F;
       public float nameScale = 0.5F;
+      public int headBorder = 2;
       public boolean classBorder = true;
       public boolean classNames = true;
-      public int background = 0x80000000;
+      public int background = 0xCC000000;
       public int border = 0x40FFFFFF;
-      public int borderWidth = 1;
-      /** Cheater map: shows every room, unopened or not, with its name. */
-      public boolean cheater = false;
-      public int cheaterTint = 50;
-      public int cheaterColor = 0x000000;
-      public boolean mimicRoom = true;
-      public boolean mimicEsp = false;
-      public int mimicColor = 0xFF0000;
-      // Room colours (RGB).
-      public int unopened = 0x414141;
-      public int blood = 0xFF0000;
-      public int fairy = 0xF27FA5;
-      public int miniboss = 0xE5E533;
-      public int puzzle = 0xB24CD8;
+      public int borderWidth = 0;
+      // Room colours (RGB), quoi!'s defaults.
+      public int normal = 0x6B3A11;
+      public int entrance = 0x51FF00;
+      public int puzzle = 0x750085;
       public int trap = 0xD87F33;
-      public int normal = 0x72431B;
-      public int entrance = 0x007C00;
+      public int miniboss = 0xFEDF00;
+      public int blood = 0xFF0000;
+      public int fairy = 0xE000FF;
+      public int rare = 0xFFFF55;
+      public int unknown = 0xAAAAAA;
+      // Door colours (RGB).
+      public int normalDoor = 0xFF8400;
+      public int witherDoor = 0x28EE01;
+      public int bloodDoor = 0x00E7A9;
+      public int entranceDoor = 0x51FF00;
 
       public static Config get() {
          if (instance == null) {
-            instance = JsonConfig.load("dungeonmap", Config.class, Config::new);
+            instance = JsonConfig.load("dungeonmap-quoi", Config.class, Config::new);
          }
          return instance;
       }
 
       public void save() {
-         JsonConfig.save("dungeonmap", this);
+         JsonConfig.save("dungeonmap-quoi", this);
       }
    }
 
@@ -593,29 +677,34 @@ public final class DungeonMap extends Feature {
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Link("Move / resize", () -> "Edit GUI", () -> new HudEditorScreen(this)));
          this.rows.add(new Toggle("Hide in boss", () -> c.hideInBoss, v -> c.hideInBoss = v));
+         this.rows.add(new Toggle("Secrets / crypts / deaths line", () -> c.info, v -> c.info = v));
          this.rows.add(new Header("Rooms"));
-         this.rows.add(new Dropdown("Room labels", LABELS, () -> c.labels, v -> c.labels = v));
-         this.rows.add(new Toggle("Centre labels in the room", () -> c.centerLabels, v -> c.centerLabels = v));
-         this.rows.add(new Slider("Text size", 0.4, 1.5, 0.05, () -> c.textScale, v -> c.textScale = (float)v, v -> String.format(Locale.ROOT, "%.2fx", v)));
-         this.rows.add(new Slider("Checkmark size", 0.5, 2.0, 0.1, () -> c.checkScale, v -> c.checkScale = (float)v, v -> String.format(Locale.ROOT, "%.1fx", v)));
-         this.rows.add(new Slider("Door width", 4, 10, 1, () -> c.doorWidth, v -> c.doorWidth = (int)Math.round(v), v -> Math.round(v) + "px"));
-         this.rows.add(new Header("Cheater map"));
-         this.rows.add(new Toggle("Cheater map (show every room)", () -> c.cheater, v -> c.cheater = v));
-         this.rows.add(new Slider("Undiscovered room tint", 0, 100, 5, () -> c.cheaterTint, v -> c.cheaterTint = (int)Math.round(v), v -> Math.round(v) + "%"));
+         this.rows.add(new Dropdown("Room text", LABELS, () -> c.labels, v -> c.labels = v));
+         this.rows.add(new Toggle("Shrink text to fit the room", () -> c.fitText, v -> c.fitText = v));
+         this.rows.add(new Slider("Text size", 0.5, 3.0, 0.05, () -> c.textScale, v -> c.textScale = (float)v, v -> String.format(Locale.ROOT, "%.2fx", v)));
+         this.rows.add(new Slider("Checkmark size", 0.3, 1.5, 0.1, () -> c.checkScale, v -> c.checkScale = (float)v, v -> String.format(Locale.ROOT, "%.1fx", v)));
+         this.rows.add(new Toggle("Text shadow", () -> c.shadow, v -> c.shadow = v));
+         this.rows.add(new Slider("Room corner radius", 0, 6, 1, () -> c.roomRadius, v -> c.roomRadius = (int)Math.round(v), v -> Math.round(v) + "px"));
+         this.rows.add(new Header("Undiscovered rooms"));
+         this.rows.add(new Toggle("Show rooms you haven't found", () -> c.showUndiscovered, v -> c.showUndiscovered = v));
+         this.rows.add(new Toggle("Load the whole dungeon at the start", () -> c.loadWholeDungeon, v -> c.loadWholeDungeon = v));
+         this.rows.add(new Slider("Darken", 0, 100, 5, () -> c.darken, v -> c.darken = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Toggle("Highlight Mimic room (F6/F7)", () -> c.mimicRoom, v -> c.mimicRoom = v));
          this.rows.add(new Toggle("Mimic chest ESP", () -> c.mimicEsp, v -> c.mimicEsp = v));
          this.rows.add(new Header("Players"));
+         this.rows.add(new Toggle("Player heads", () -> c.heads, v -> c.heads = v));
+         this.rows.add(new Toggle("Your own head", () -> c.ownHead, v -> c.ownHead = v));
          this.rows.add(new Dropdown("Player names", NAMES, () -> c.names, v -> c.names = v));
-         this.rows.add(new Slider("Head size", 0.5, 2.0, 0.1, () -> c.headScale, v -> c.headScale = (float)v, v -> String.format(Locale.ROOT, "%.1fx", v)));
-         this.rows.add(new Slider("Name size", 0.3, 1.5, 0.05, () -> c.nameScale, v -> c.nameScale = (float)v, v -> String.format(Locale.ROOT, "%.2fx", v)));
-         this.rows.add(new Toggle("Class coloured head border", () -> c.classBorder, v -> c.classBorder = v));
+         this.rows.add(new Slider("Head size", 0.5, 3.0, 0.1, () -> c.headScale, v -> c.headScale = (float)v, v -> String.format(Locale.ROOT, "%.1fx", v)));
+         this.rows.add(new Slider("Name size", 0.2, 1.5, 0.05, () -> c.nameScale, v -> c.nameScale = (float)v, v -> String.format(Locale.ROOT, "%.2fx", v)));
+         this.rows.add(new Slider("Head border", 0, 6, 1, () -> c.headBorder, v -> c.headBorder = (int)Math.round(v), v -> Math.round(v) + "px"));
+         this.rows.add(new Toggle("Class coloured border", () -> c.classBorder, v -> c.classBorder = v));
          this.rows.add(new Toggle("Class coloured names", () -> c.classNames, v -> c.classNames = v));
          this.rows.add(new Header("Look"));
          this.rows.add(new Slider("Background opacity", 0, 100, 5, () -> (c.background >>> 24) * 100.0 / 255.0,
             v -> c.background = Math.round((float)(v * 2.55)) << 24, v -> Math.round(v) + "%"));
+         this.rows.add(new Slider("Corner radius", 0, 10, 1, () -> c.radius, v -> c.radius = (int)Math.round(v), v -> Math.round(v) + "px"));
          this.rows.add(new Slider("Border", 0, 4, 1, () -> c.borderWidth, v -> c.borderWidth = (int)Math.round(v), v -> Math.round(v) + "px"));
-         this.rows.add(new Header("Room data"));
-         this.rows.add(new Link("Room data", RoomDb::status, () -> null));
       }
 
       @Override

@@ -127,10 +127,14 @@ public final class RoomDb {
    }
 
    /** Loads the cached copy, and downloads a fresh one in the background when the data has changed. */
+   private static volatile long nextTry;
+
    public static void ensureLoaded() {
-      if (loading || loaded()) {
+      if (loading || loaded() || System.currentTimeMillis() < nextTry) {
          return;
       }
+      // A failed load waits a minute before trying again, instead of retrying every tick.
+      nextTry = System.currentTimeMillis() + 60_000L;
       loading = true;
       Thread t = new Thread(() -> {
          try {
