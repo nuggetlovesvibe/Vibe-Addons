@@ -1,6 +1,15 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.32.14
+- New Star Mob Highlight (Dungeons): starred mobs, Fels, minibosses and secret bats glow or get a box, each colour your own.
+- New Door & Key ESP (Dungeons): Wither and Blood doors coloured by whether you have the key, plus a box and tracer to keys.
+- New Leap Menu (Dungeons): themed Spirit Leap menu with grid or list layout, sorting, number-key leaps, a party leap message and hiding teammates after a leap.
+- New Mage Beam (Dungeons): clean coloured beam line (Chroma works), hides the beam particles and sheep.
+- New Nametag Tweaks (Visual): show your own nametag, change nametag background opacity, hide Dinnerbone tags.
+- Blaze Slayer: new Auto Dagger option swaps to and attunes the right dagger for you (off by default).
+- Ported from NoammAddons.
+
 ## 1.32.13
 - New Auto Sell module (Misc): sells items on your list in NPC shops, trades and the Booster Cookie menu. Edit the list in its settings or with /autosell. Ported from quoi!
 

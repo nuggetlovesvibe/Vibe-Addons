@@ -60,7 +60,15 @@
 		"custominventory.ScreenBackgroundMixin",
 		"custominventory.GuiBlitMixin",
 		"custominventory.ContainerLabelsMixin",
-		"keepcursor.MouseReleaseMixin"
+		"keepcursor.MouseReleaseMixin",
+		"dungeons.DungeonGlowMixin",
+		"dungeons.MageBeamParticlesMixin",
+		"dungeons.DungeonEntityRenderMixin",
+		"nametags.NametagSubmitMixin",
+		"nametags.NametagBackgroundMixin",
+		"nametags.LivingNameMixin",
+		"nametags.AvatarNameMixin",
+		"nametags.EntityNameStateMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
