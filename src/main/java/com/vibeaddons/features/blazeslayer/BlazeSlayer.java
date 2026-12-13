@@ -249,6 +249,9 @@ public final class BlazeSlayer extends Feature {
          if (this.tick % 2 == 0 && (this.inQuest || this.bossFound)) {
             this.scanWorld(mc);
             this.checkPopup(mc.player);
+         }
+         if (this.inQuest || this.bossFound) {
+            this.autoDagger(mc);
          } else if (!this.inQuest) {
             this.clearBoss();
          }
@@ -715,6 +718,48 @@ public final class BlazeSlayer extends Feature {
       return best;
    }
 
+   private long autoSwapAt;
+   private long autoClickAt;
+
+   /**
+    * Auto Dagger: while holding a Blaze dagger near a shielded target, swaps to the right dagger in your hotbar and
+    * right-clicks to the right attunement. Based on NoammAddons' AutoBlazeDagger (https://github.com/Noamm9/NoammAddons, CC0).
+    */
+   private void autoDagger(Minecraft mc) {
+      Config c = c();
+      LocalPlayer p = mc.player;
+      if (!c.autoDagger || p == null || mc.gui.screen() != null || this.heldLine < 0) {
+         return;
+      }
+      Target t = this.nearest(p);
+      if (t == null || t.att == null || t.at == null || t.at.distanceToSqr(p) > c.autoDaggerRange * c.autoDaggerRange) {
+         return;
+      }
+      long now = System.currentTimeMillis();
+      if (now - this.autoSwapAt < c.autoDaggerDelay) {
+         return;
+      }
+      int line = t.att.line();
+      if (this.heldLine != line) {
+         var inv = p.getInventory();
+         for (int i = 0; i < 9; i++) {
+            if (this.lineOf(inv.getItem(i)) == line) {
+               inv.setSelectedSlot(i);
+               this.heldLine = line;
+               this.autoSwapAt = now;
+               return;
+            }
+         }
+         return;
+      }
+      // Wait for the lore to show the new attunement before clicking again.
+      if (this.daggerAtt[line] != t.att && now - this.autoClickAt > 600L) {
+         net.minecraft.client.KeyMapping.click(mc.options.keyUse.key);
+         this.autoClickAt = now;
+         this.autoSwapAt = now;
+      }
+   }
+
    private void checkPopup(LocalPlayer p) {
       Config c = c();
       Target t = this.nearest(p);
@@ -1059,6 +1104,9 @@ public final class BlazeSlayer extends Feature {
       public float popupScale = 3.0F;
       public int popupOffsetX = 0;
       public int popupOffsetY = 0;
+      public boolean autoDagger = false;
+      public int autoDaggerDelay = 150;
+      public double autoDaggerRange = 6.0;
 
       public static Config get() {
          if (instance == null) {
@@ -1100,6 +1148,10 @@ public final class BlazeSlayer extends Feature {
             INSTANCE.pop("§lSWITCH TO " + Att.AURIC.bold(), "§7Right-click §f" + INSTANCE.daggerName[1], c.popupSound);
             return null;
          }));
+         this.rows.add(new Header("Auto Dagger"));
+         this.rows.add(new Toggle("Auto swap / attune dagger", () -> c.autoDagger, v -> c.autoDagger = v));
+         this.rows.add(new Slider("Swap delay", 0.0, 400.0, 10.0, () -> c.autoDaggerDelay, v -> c.autoDaggerDelay = (int)Math.round(v), v -> Math.round(v) + "ms"));
+         this.rows.add(new Slider("Range", 2.0, 12.0, 0.5, () -> c.autoDaggerRange, v -> c.autoDaggerRange = v, v -> String.format(Locale.ROOT, "%.1f blocks", v)));
          this.rows.add(new Header("Fight helpers"));
          this.rows.add(new Toggle("Fire Pits warning (T3/T4)", () -> c.firePits, v -> c.firePits = v));
          this.rows.add(new Toggle("Big Fire Pillar timer", () -> c.bigPillar, v -> c.bigPillar = v));
