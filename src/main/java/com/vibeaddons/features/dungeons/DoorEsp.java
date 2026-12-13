@@ -11,7 +11,6 @@ import com.vibeaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
@@ -70,7 +69,7 @@ public final class DoorEsp extends Feature {
    public void init() {
       Config.get();
       ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
-      ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+      com.vibeaddons.core.util.ChatBus.listen((message, overlay) -> {
          if (!overlay) {
             this.onChat(Skyblock.strip(message.getString()).trim());
          }

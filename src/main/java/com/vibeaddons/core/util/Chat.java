@@ -37,4 +37,10 @@ public final class Chat {
       Component text = Component.literal(PREFIX).append(message);
       mc.execute(() -> mc.gui.hud.getChat().addClientSystemMessage(text));
    }
+
+   /** Prints a client-only line as is, without the "Vibe Addons »" prefix (for reformatted server messages). */
+   public static void local(Component message) {
+      Minecraft mc = Minecraft.getInstance();
+      mc.execute(() -> mc.gui.hud.getChat().addClientSystemMessage(message));
+   }
 }

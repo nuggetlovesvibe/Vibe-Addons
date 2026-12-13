@@ -22,7 +22,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -282,7 +281,7 @@ public final class QScan {
          } catch (Throwable ignored) {
          }
       });
-      ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
+      com.vibeaddons.core.util.ChatBus.listen((msg, overlay) -> {
          String s = Skyblock.strip(msg.getString());
          if (overlay) {
             Room r = currentRoom;

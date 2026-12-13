@@ -152,12 +152,16 @@ public final class PlayerDisplay extends Feature {
    public void init() {
       PlayerDisplayConfig.get();
       ClientTickEvents.END_CLIENT_TICK.register(mc -> ActionBar.tick());
+      com.vibeaddons.core.util.ChatBus.listen((message, overlay) -> {
+         if (overlay) {
+            ActionBar.parse(message.getString());
+         }
+      });
       ClientReceiveMessageEvents.MODIFY_GAME.register((message, overlay) -> {
          if (!overlay) {
             return message;
          }
          String s = message.getString();
-         ActionBar.parse(s);
          if (!on()) {
             return message;
          }
