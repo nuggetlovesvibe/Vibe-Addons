@@ -16,7 +16,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -252,7 +251,7 @@ public final class DungeonScan {
          } catch (Throwable ignored) {
          }
       });
-      ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
+      com.vibeaddons.core.util.ChatBus.listen((msg, overlay) -> {
          if (!overlay || currentRoom == null) {
             return;
          }

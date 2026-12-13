@@ -153,7 +153,7 @@ public final class PartySlayer extends Feature {
             }
          }
       });
-      net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+      com.vibeaddons.core.util.ChatBus.listen((message, overlay) -> {
          if (!overlay && this.isEnabled() && c().readShared) {
             String plain = Skyblock.strip(message.getString()).trim();
             if (plain.startsWith("Party > ")) {

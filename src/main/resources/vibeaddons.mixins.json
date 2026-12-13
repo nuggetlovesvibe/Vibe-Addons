@@ -75,7 +75,8 @@
 		"nametags.NametagBackgroundMixin",
 		"nametags.LivingNameMixin",
 		"nametags.AvatarNameMixin",
-		"nametags.EntityNameStateMixin"
+		"nametags.EntityNameStateMixin",
+		"nametags.NameTagDisplayMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
