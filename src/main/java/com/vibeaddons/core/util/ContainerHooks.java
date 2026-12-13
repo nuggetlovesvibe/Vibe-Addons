@@ -40,6 +40,24 @@ public final class ContainerHooks {
    public static final List<SlotDraw> SLOT_PRE = new ArrayList<>();
    public static final List<SlotDraw> SLOT_POST = new ArrayList<>();
    public static final List<Overlay> OVERLAYS = new ArrayList<>();
+   /** Draws the whole screen in place of the container (return true): no chest, background or tooltips. */
+   public static final List<Replace> REPLACE = new ArrayList<>();
+
+   public interface Replace {
+      boolean draw(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g, int mouseX, int mouseY);
+   }
+
+   public static boolean replace(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, int mx, int my) {
+      for (Replace r : REPLACE) {
+         try {
+            if (r.draw(s, g, mx, my)) {
+               return true;
+            }
+         } catch (Throwable ignored) {
+         }
+      }
+      return false;
+   }
    public static final List<Runnable> CLOSE = new ArrayList<>();
    public static final List<Scroll> SCROLLS = new ArrayList<>();
 

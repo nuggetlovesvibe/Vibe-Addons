@@ -5,6 +5,7 @@
 	"client": [
 		"galaxyhand.ArmorRenderTypeMixin",
 		"dungeonmap.PlayerInformationMixin",
+		"screenstretch.ProjectionMixin",
 		"packdisabler.ItemModelResolverMixin",
 		"packdisabler.PackRepositorySourceMixin",
 		"packdisabler.PlayerHeadSpecialRendererMixin",
@@ -50,6 +51,7 @@
 		"corpseesp.CorpseNameTagMixin",
 		"corpseesp.CorpseLabelBackgroundMixin",
 		"core.ContainerScreenMixin",
+		"core.ScreenReplaceMixin",
 		"core.RecipeBookScreenMixin",
 		"core.GameModeContainerMixin",
 		"itemrarity.HudSlotMixin",
