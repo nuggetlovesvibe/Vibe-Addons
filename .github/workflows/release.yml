@@ -63,48 +63,35 @@ jobs:
           # Top-level jar/minecraft stay the default version's, for updaters older than 1.32.11.
           jq -n --arg v "$V" --arg j "Vibe-Addons-$V-mc$DEFAULT.jar" --arg mc "$DEFAULT" --argjson b "$BUILDS" \
             '{version:$v, jar:$j, minecraft:$mc, builds:$b}' > "vibe addons/version.json"
-          # README download links: the default version uses releases/latest, the others their own release tag.
-          for MC in $MCS; do
-            if [ "$MC" != "$DEFAULT" ]; then
-              sed -i -E "s#releases/download/v[^/]+-mc$MC/Vibe-Addons-$MC.jar#releases/download/v$V-mc$MC/Vibe-Addons-$MC.jar#" README.md
-            fi
-          done
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "vibe addons" README.md
+          git add "vibe addons"
           git commit -m "Release Vibe Addons $V"
           git push
           CHANGES=$(awk -v v="## $V" '$0==v{f=1;next} /^## /{f=0} f&&/^- /' src/main/resources/assets/vibeaddons/changelog.txt)
-          notes() {
-            echo "## [⬇ Download Vibe Addons $V for Minecraft $1](https://github.com/$REPO/releases/download/$2/Vibe-Addons-$1.jar)"
+          # One release per mod version with a jar per Minecraft version, named Vibe-Addons-<mc>.jar.
+          {
+            echo "## Downloads"
+            for MC in $MCS; do
+              echo "- [⬇ Vibe Addons $V for Minecraft $MC](https://github.com/$REPO/releases/download/v$V/Vibe-Addons-$MC.jar)"
+            done
             echo
-            echo "1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for Minecraft $1."
-            echo "2. Get [Fabric API](https://modrinth.com/mod/fabric-api) for $1."
+            echo "1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for your Minecraft version."
+            echo "2. Get [Fabric API](https://modrinth.com/mod/fabric-api) for the same version."
             echo "3. Put both jars in your \`.minecraft/mods\` folder and launch the Fabric profile."
             echo "4. In game: \`/vibe key <your key>\`, then \`/vibe\` or Right Shift. Updates install themselves (\`/vibe update\`) and match your Minecraft version."
             echo
             echo "### Changes"
             echo "$CHANGES"
-          }
-          # Other versions first, so the default version's release is the newest and "latest".
-          for MC in $MCS; do
-            [ "$MC" = "$DEFAULT" ] && continue
-            notes "$MC" "v$V-mc$MC" > notes.md
-            gh release create "v$V-mc$MC" "Vibe-Addons-$MC.jar" --title "Vibe Addons $V (MC $MC)" --notes-file notes.md --latest=false
-          done
-          # Vibe-Addons.jar is kept as an alias of the default build for older download links.
-          cp "Vibe-Addons-$DEFAULT.jar" Vibe-Addons.jar
-          notes "$DEFAULT" "v$V" > notes.md
-          gh release create "v$V" "Vibe-Addons-$DEFAULT.jar" Vibe-Addons.jar --title "Vibe Addons $V (MC $DEFAULT)" --notes-file notes.md --latest
+          } > notes.md
+          JARS=""
+          for MC in $MCS; do JARS="$JARS Vibe-Addons-$MC.jar"; done
+          gh release create "v$V" $JARS --title "Vibe Addons $V" --notes-file notes.md --latest
         env:
           GH_TOKEN: ${{ github.token }}
-      # Older releases were titled "Vibe Addons X" and were all 26.2 builds: add the Minecraft version to their titles.
-      - name: label older releases
+      # Older releases: fold per-Minecraft releases into one, label jar names, drop "(MC x)" from titles.
+      - name: tidy older releases
         if: steps.v.outputs.release == 'true'
-        run: |
-          gh api "repos/${{ github.repository }}/releases?per_page=100" --jq '.[] | select(.name | test("\\(MC ") | not) | "\(.id) \(.tag_name)"' |
-          while read -r ID TAG; do
-            gh api -X PATCH "repos/${{ github.repository }}/releases/$ID" -f name="Vibe Addons ${TAG#v} (MC 26.2)" --silent
-          done
+        run: bash .github/scripts/tidy-releases.sh "${{ github.repository }}"
         env:
           GH_TOKEN: ${{ github.token }}

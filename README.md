@@ -8,14 +8,14 @@ All-in-one Hypixel Skyblock client mod. Fabric, Minecraft Java 26.2 and 26.3, ne
 ## Install
 Pick the jar for your Minecraft version:
 - **[⬇ Vibe Addons for Minecraft 26.2](https://github.com/nuggetlovesvibe/vibe-addons/releases/latest/download/Vibe-Addons-26.2.jar)**
-- **[⬇ Vibe Addons for Minecraft 26.3](https://github.com/nuggetlovesvibe/vibe-addons/releases/download/v1.32.12-mc26.3/Vibe-Addons-26.3.jar)**
+- **[⬇ Vibe Addons for Minecraft 26.3](https://github.com/nuggetlovesvibe/vibe-addons/releases/latest/download/Vibe-Addons-26.3.jar)**
 
 Put it in your `mods` folder with [Fabric API](https://modrinth.com/mod/fabric-api) for the same Minecraft version. One jar has every module.
 
 ## Updates
 The mod checks `vibe addons/version.json` on start and every 5-10 minutes. When a newer version is listed, a popup with an Update button shows in the bottom-right of menus (or run `/vibe update`).
 
-To release: bump `version` in `gradle.properties` and push to `main`. The `release` workflow builds one jar per Minecraft version (`mc_versions`), puts them in `vibe addons/`, updates `version.json` (the updater picks the jar for the player's Minecraft version) and makes a GitHub Release per Minecraft version.
+To release: bump `version` in `gradle.properties` and push to `main`. The `release` workflow builds one jar per Minecraft version (`mc_versions`), puts them in `vibe addons/`, updates `version.json` (the updater picks the jar for the player's Minecraft version) and makes one GitHub Release per mod version with a jar for each Minecraft version (`Vibe-Addons-<mc>.jar`).
 
 ## License keys
 The whole mod needs a license key. Make keys on the Vibe dashboard (License keys box), then in game type `/vibe key <key>`. A key locks to the first Minecraft account that uses it (Unbind on the dashboard frees it). The mod rechecks every 30 minutes and keeps working for 72 hours if the license server can't be reached. `/vibe key` shows the current status.
