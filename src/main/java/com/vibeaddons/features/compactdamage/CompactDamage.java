@@ -3,6 +3,7 @@ package com.vibeaddons.features.compactdamage;
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.JsonConfig;
+import com.vibeaddons.core.ui.Palette;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.features.dps.DpsMeter;
 import java.util.ArrayList;
@@ -19,6 +20,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 
@@ -29,6 +31,7 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 public final class CompactDamage extends Feature {
    public static final CompactDamage INSTANCE = new CompactDamage();
    private static final String[] SUFFIX = {"", "k", "m", "b", "t"};
+   static final String[] COLOUR_MODES = {"Original", "Custom", "Custom (keep crit colours)"};
 
    /** Exact damage of stands this module rewrote, by entity id. */
    private final Map<Integer, Double> originals = new HashMap<>();
@@ -121,21 +124,57 @@ public final class CompactDamage extends Feature {
       if (start < 0 || (end < cps.size() && Character.isLetter(cps.get(end)))) {
          return; // no number, or already shortened by Hypixel
       }
-      String compact = format(value, Config.get().decimals, Config.get().trimZeros);
+      Config c = Config.get();
+      String compact = format(value, c.decimals, c.trimZeros);
+      boolean recolour = c.colourMode == 1 || c.colourMode == 2 && !isCrit(cps, styles, start, end);
       int len = end - start;
+      int numLen = compact.length();
+      while (numLen > 0 && Character.isLetter(compact.charAt(numLen - 1))) {
+         numLen--;
+      }
       MutableComponent out = Component.empty();
       for (int i = 0; i < start; i++) {
-         out.append(Component.literal(prefixes.get(i) + new String(Character.toChars(cps.get(i)))).setStyle(styles.get(i)));
+         out.append(part(prefixes.get(i), cps.get(i), styles.get(i), recolour ? c.symbolColor : -1, i));
       }
       for (int j = 0; j < compact.length(); j++) {
          int src = start + Math.min(len - 1, (int)((long)j * len / compact.length()));
-         out.append(Component.literal(prefixes.get(src) + compact.charAt(j)).setStyle(styles.get(src)));
+         out.append(part(prefixes.get(src), compact.charAt(j), styles.get(src), recolour ? (j < numLen ? c.numberColor : c.suffixColor) : -1, start + j));
       }
       for (int i = end; i < cps.size(); i++) {
-         out.append(Component.literal(prefixes.get(i) + new String(Character.toChars(cps.get(i)))).setStyle(styles.get(i)));
+         out.append(part(prefixes.get(i), cps.get(i), styles.get(i), recolour ? c.symbolColor : -1, i + compact.length() - len));
       }
       this.originals.put(stand.getId(), value);
       stand.setCustomName(out);
+   }
+
+   /** One char; colour < 0 keeps its original colour, otherwise the palette colour replaces it (Chroma shifts per char). */
+   private static Component part(String prefix, int cp, Style style, int colour, int index) {
+      String ch = new String(Character.toChars(cp));
+      if (colour < 0) {
+         return Component.literal(prefix + ch).setStyle(style);
+      }
+      StringBuilder fmt = new StringBuilder();
+      for (int k = 0; k + 1 < prefix.length(); k += 2) {
+         char code = Character.toLowerCase(prefix.charAt(k + 1));
+         if ("klmno".indexOf(code) >= 0) {
+            fmt.append('§').append(code); // keep bold/italic etc., drop § colours so ours shows
+         }
+      }
+      return Component.literal(fmt + ch).setStyle(style.withColor(TextColor.fromRgb(Palette.rgb(colour, index * 0.06F))));
+   }
+
+   /** Hypixel crits are wrapped in ✧ and coloured per digit. */
+   private static boolean isCrit(List<Integer> cps, List<Style> styles, int start, int end) {
+      if (cps.contains((int)'✧') || cps.contains((int)'✯')) {
+         return true;
+      }
+      Set<TextColor> seen = new HashSet<>();
+      for (int i = start; i < end; i++) {
+         if (styles.get(i).getColor() != null) {
+            seen.add(styles.get(i).getColor());
+         }
+      }
+      return seen.size() > 1;
    }
 
    /** 3865659 → "3.9m" (1 decimal), with k/m/b/t. */
@@ -163,6 +202,11 @@ public final class CompactDamage extends Feature {
       public int decimals = 1;
       public boolean trimZeros = false;
       public boolean uppercase = false;
+      /** 0 = original Hypixel colours, 1 = custom, 2 = custom but crits keep their rainbow. */
+      public int colourMode = 0;
+      public int numberColor = 15;
+      public int suffixColor = 6;
+      public int symbolColor = 7;
 
       public static Config get() {
          if (instance == null) {
@@ -189,6 +233,11 @@ public final class CompactDamage extends Feature {
             v -> Math.round(v) + "  (" + format(3_865_659, (int)Math.round(v), c.trimZeros) + ")"));
          this.rows.add(new Toggle("Trim trailing zeros", () -> c.trimZeros, v -> c.trimZeros = v));
          this.rows.add(new Toggle("Uppercase suffix (M instead of m)", () -> c.uppercase, v -> c.uppercase = v));
+         this.rows.add(new Header("Colours"));
+         this.rows.add(new Dropdown("Colours", COLOUR_MODES, () -> c.colourMode, v -> c.colourMode = v));
+         this.rows.add(new ColorPicker("Number colour", () -> c.numberColor, v -> c.numberColor = v));
+         this.rows.add(new ColorPicker("Suffix colour (k/m/b)", () -> c.suffixColor, v -> c.suffixColor = v));
+         this.rows.add(new ColorPicker("Symbol colour", () -> c.symbolColor, v -> c.symbolColor = v));
       }
 
       @Override
