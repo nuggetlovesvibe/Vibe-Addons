@@ -54,6 +54,10 @@ public final class VibeCommand {
                com.vibeaddons.core.util.Dungeon.dump();
                return 1;
             }))
+            .then(ClientCommands.literal("dojodebug").executes(ctx -> {
+               com.vibeaddons.features.dojo.Dojo.dump();
+               return 1;
+            }))
             .then(ClientCommands.literal("slayerdebug").executes(ctx -> {
                com.vibeaddons.features.partyslayer.PartySlayer.dump();
                return 1;
