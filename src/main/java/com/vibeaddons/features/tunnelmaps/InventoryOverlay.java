@@ -1,5 +1,7 @@
 package com.vibeaddons.features.tunnelmaps;
 
+import com.vibeaddons.core.util.Keys;
+
 import com.vibeaddons.core.ui.Draw;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -43,7 +45,7 @@ public final class InventoryOverlay {
                   double ly = toLocalY(e.y());
                   for (InventoryOverlay.Entry en : entries) {
                      if (lx >= en.x && lx < en.x + en.w && ly >= en.y && ly < en.y + en.h) {
-                        Runnable r = e.button() == 1 && en.right != null ? en.right : en.left;
+                        Runnable r = Keys.button(e) == 1 && en.right != null ? en.right : en.left;
                         if (r != null) {
                            r.run();
                            return false;
@@ -70,7 +72,7 @@ public final class InventoryOverlay {
                }
             });
             ScreenMouseEvents.allowMouseClick(screen).register((AllowMouseClick)(s, e) -> {
-               if (e.button() == 1 && TunnelMapsFeature.INSTANCE.isEnabled()) {
+               if (Keys.button(e) == 1 && TunnelMapsFeature.INSTANCE.isEnabled()) {
                   Slot slot = cs.hoveredSlot;
                   if (slot != null && slot.container != Minecraft.getInstance().player.getInventory()) {
                      TunnelMaps.onCommissionRightClick(slot.getContainerSlot());

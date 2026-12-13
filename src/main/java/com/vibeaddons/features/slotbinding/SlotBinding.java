@@ -77,7 +77,7 @@ public final class SlotBinding extends Feature {
             this.bind(s.index);
             return true;
          }
-         if (!ContainerHooks.shift(e) || e.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+         if (!ContainerHooks.shift(e) || Keys.button(e) != 0) {
             return false;
          }
          Integer partner = partner(s.index);

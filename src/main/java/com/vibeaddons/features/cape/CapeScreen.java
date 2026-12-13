@@ -1,5 +1,7 @@
 package com.vibeaddons.features.cape;
 
+import com.vibeaddons.core.util.Keys;
+
 import com.vibeaddons.core.ui.Draw;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -11,7 +13,6 @@ import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-import org.lwjgl.glfw.GLFW;
 
 /** Cape wardrobe: your character from behind wearing the cape, arrows to flip through saved capes, Edit for the fit. */
 public class CapeScreen extends CapeBaseScreen {
@@ -36,7 +37,7 @@ public class CapeScreen extends CapeBaseScreen {
       CapeConfig c = CapeConfig.get();
       this.rows.add(new Toggle("Enabled", CapeFeature.INSTANCE::isEnabled, CapeFeature.INSTANCE::setEnabled));
       this.rows.add(new Action("Paste link from clipboard", () -> "Click", () -> {
-         String clip = GLFW.glfwGetClipboardString(0L);
+         String clip = net.minecraft.client.Minecraft.getInstance().keyboardHandler.getClipboard();
          CapeFeature.INSTANCE.setCape(clip == null ? "" : clip.trim());
       }));
       this.rows.add(new Action("Save this cape", () -> c.url.isEmpty() ? "No cape" : c.savedIndex() >= 0 ? "Saved, click to update" : "Click", () -> {
@@ -173,7 +174,7 @@ public class CapeScreen extends CapeBaseScreen {
    public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
       double mx = e.x();
       double my = e.y();
-      if (e.button() == 0) {
+      if (Keys.button(e) == 0) {
          if (in(this.prevBtn, mx, my)) {
             this.flip(-1);
             return true;

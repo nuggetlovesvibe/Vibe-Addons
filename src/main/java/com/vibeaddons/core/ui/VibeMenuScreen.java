@@ -1,5 +1,7 @@
 package com.vibeaddons.core.ui;
 
+import com.vibeaddons.core.util.Keys;
+
 import com.vibeaddons.VibeAddons;
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
@@ -644,9 +646,9 @@ public class VibeMenuScreen extends VibeBaseScreen {
                boolean gear = settings != null && mx >= x + c.w - 41 && mx < x + c.w - 26 && my < y + 20;
                // Found only through a setting: clicking the card (not its switch) goes straight to that setting.
                boolean toSetting = c.settingOnly && settings != null && mx < x + c.w - 8 - 16 - 2;
-               if (gear || toSetting || (e.button() == 1 && settings != null)) {
+               if (gear || toSetting || (Keys.button(e) == 1 && settings != null)) {
                   this.minecraft.gui.setScreen(settings);
-               } else if (e.button() == 0) {
+               } else if (Keys.button(e) == 0) {
                   c.feature.setEnabled(!c.feature.isEnabled());
                }
                return true;

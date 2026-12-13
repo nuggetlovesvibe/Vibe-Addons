@@ -64,7 +64,11 @@ public final class PlayerEspLayer extends RenderLayer<AvatarRenderState, PlayerM
       int var19 = PlayerEspFeature.colourAt(var11, var9) | -1610612736;
       int var20 = PlayerEspFeature.colourAt(var11, var9 + 0.3) | -1610612736;
       var1.submitCustomGeometry(
+         //#if MC >= 26.3
+         //$$ var0, com.vibeaddons.core.render.WorldBoxes.QUADS_XRAY, (var8x, var9x) -> box(var8x, var9x, var13, var14, var15, var16, var17, var18, var19, var20)
+         //#else
          var0, RenderTypes.textBackgroundSeeThrough(), (var8x, var9x) -> box(var8x, var9x, var13, var14, var15, var16, var17, var18, var19, var20)
+         //#endif
       );
       var0.popPose();
    }

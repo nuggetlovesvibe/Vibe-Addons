@@ -13,7 +13,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(EntityRenderer.class)
 public class EntityRendererMixin<T extends Entity> {
    @Inject(method = "shouldRender", at = @At("HEAD"), cancellable = true)
+   //#if MC >= 26.3
+   //$$ private void vibe$hideEntity(T entity, Frustum frustum, double x, double y, double z, float pt, CallbackInfoReturnable<Boolean> cir) {
+   //#else
    private void vibe$hideEntity(T entity, Frustum frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> cir) {
+   //#endif
       if (RenderOptimiser.hideEntity(entity)) {
          cir.setReturnValue(false);
       }

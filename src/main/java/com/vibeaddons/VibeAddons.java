@@ -67,6 +67,18 @@ public final class VibeAddons implements ClientModInitializer {
          }
          Runtime.getRuntime().halt(0);
       }
+      if ("1".equals(System.getenv("VIBE_SHADER_CHECK"))) {
+         // CI only: start the game until the first resource load finishes (vanilla shaders, with the Galaxy Hand
+         // patch, are compiled then), then quit. Shader errors land in the log.
+         int[] ticks = {0};
+         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            // The title screen is shown once the first resource load has finished.
+            if (client.gui.screen() instanceof net.minecraft.client.gui.screens.TitleScreen && ++ticks[0] > 40) {
+               System.out.println("VIBE_SHADERS_LOADED");
+               Runtime.getRuntime().halt(0);
+            }
+         });
+      }
       // Register every feature here. Each one lives in its own package under features/.
       FeatureManager.register(GalaxyHandFeature.INSTANCE);
       FeatureManager.register(TunnelMapsFeature.INSTANCE);
@@ -134,7 +146,7 @@ public final class VibeAddons implements ClientModInitializer {
       HudMessage.register();
       Updater.checkAsync();
       // Right Shift opens the main menu by default.
-      menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.vibeaddons.menu", InputConstants.Type.KEYSYM, 344, KEY_CATEGORY));
+      menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.vibeaddons.menu", InputConstants.Type.KEYSYM, InputConstants.KEY_RSHIFT, KEY_CATEGORY));
       ClientTickEvents.END_CLIENT_TICK.register(client -> {
          while (menuKey.consumeClick()) {
             openMenu = true;

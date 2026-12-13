@@ -53,7 +53,7 @@ public final class Zoom extends Feature {
    public void init() {
       ZoomConfig.get();
       // C by default, like most zoom mods.
-      key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.vibeaddons.zoom", InputConstants.Type.KEYSYM, 67, VibeAddons.KEY_CATEGORY));
+      key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.vibeaddons.zoom", InputConstants.Type.KEYSYM, InputConstants.KEY_C, VibeAddons.KEY_CATEGORY));
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
          boolean was = active;
          if (!this.isEnabled() || mc.player == null) {

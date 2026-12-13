@@ -429,7 +429,7 @@ public class VibeTabsScreen extends VibeBaseScreen {
 
    @Override
    public boolean keyPressed(net.minecraft.client.input.KeyEvent e) {
-      if (this.embed != null && e.key() != 256 && this.embed.keyPressed(e)) {
+      if (this.embed != null && e.key() != com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE && this.embed.keyPressed(e)) {
          return true;
       }
       return super.keyPressed(e);

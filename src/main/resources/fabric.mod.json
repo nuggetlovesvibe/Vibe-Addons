@@ -24,11 +24,15 @@
 		{
 			"config": "vibeaddons.mixins.json",
 			"environment": "client"
+		},
+		{
+			"config": "vibeaddons.mc.mixins.json",
+			"environment": "client"
 		}
 	],
 	"depends": {
 		"fabricloader": ">=0.20.1",
-		"minecraft": "~26.2",
+		"minecraft": "~${mc}",
 		"java": ">=25",
 		"fabric-api": "*"
 	},

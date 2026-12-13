@@ -147,7 +147,11 @@ public final class CommandShortcuts extends Feature {
          if (!s.enabled || s.key < 0 || s.command == null || s.command.isBlank()) {
             continue;
          }
+         //#if MC >= 26.3
+         //$$ boolean down = free && InputConstants.isKeyDown(s.key);
+         //#else
          boolean down = free && InputConstants.isKeyDown(mc.getWindow(), s.key);
+         //#endif
          boolean before = this.wasDown.getOrDefault(s.key, false);
          if (down && !before) {
             Chat.command(expand(strip(s.command)));

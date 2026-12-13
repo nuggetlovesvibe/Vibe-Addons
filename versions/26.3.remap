@@ -1,0 +1,25 @@
+# Text replacements applied to the Java sources when building for 26.3 ("old -> new", or just "old" to delete).
+# Longer/more specific entries must come before shorter ones they contain.
+
+# Input: GLFW is gone (SDL), use InputConstants.
+import org.lwjgl.glfw.GLFW; -> import com.mojang.blaze3d.platform.InputConstants;
+GLFW.GLFW_KEY_KP_ENTER -> InputConstants.KEY_NUMPADENTER
+GLFW.GLFW_KEY_ENTER -> InputConstants.KEY_RETURN
+GLFW.GLFW_KEY_EQUAL -> InputConstants.KEY_EQUALS
+GLFW.GLFW_KEY_LEFT_BRACKET -> InputConstants.KEY_LBRACKET
+GLFW.GLFW_KEY_RIGHT_BRACKET -> InputConstants.KEY_RBRACKET
+GLFW.GLFW_KEY_KP_ -> InputConstants.KEY_NUMPAD
+GLFW.GLFW_KEY_ -> InputConstants.KEY_
+GLFW.GLFW_MOD_ -> InputConstants.MOD_
+GLFW.GLFW_MOUSE_BUTTON_ -> InputConstants.MOUSE_BUTTON_
+InputConstants.Type.KEYSYM -> InputConstants.Type.KEYBOARD
+
+# Rendering API moved to com.mojang.renderpearl.
+com.mojang.blaze3d.pipeline.RenderPipeline -> com.mojang.renderpearl.api.pipeline.RenderPipeline
+
+# Renames
+net.minecraft.world.entity.monster.EnderMan; -> net.minecraft.world.entity.monster.Enderman;
+instanceof EnderMan -> instanceof Enderman
+.mulPose( -> .rotate(
+Lcom/mojang/blaze3d/pipeline/RenderPipeline; -> Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;
+com.mojang.blaze3d.PrimitiveTopology -> com.mojang.renderpearl.api.pipeline.PrimitiveTopology

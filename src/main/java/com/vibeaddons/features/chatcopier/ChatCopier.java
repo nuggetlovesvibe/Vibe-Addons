@@ -1,5 +1,7 @@
 package com.vibeaddons.features.chatcopier;
 
+import com.vibeaddons.core.util.Keys;
+
 import com.vibeaddons.core.JsonConfig;
 import com.vibeaddons.core.ui.HudMessage;
 import java.util.List;
@@ -48,7 +50,7 @@ public final class ChatCopier {
                Config c = get();
                int want = c.button == 1 ? 1 : 0;
                int bits = MOD_BITS[Math.max(0, Math.min(3, c.modifier))];
-               if (e.button() != want || (bits != 0 && (e.modifiers() & bits) == 0)) {
+               if (Keys.button(e) != want || (bits != 0 && (e.modifiers() & bits) == 0)) {
                   return true;
                }
                String text = messageAt(e.x(), e.y());

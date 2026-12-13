@@ -16,7 +16,11 @@ public class CorpseRenderMixin<T extends Entity> {
       at = {@At("HEAD")},
       cancellable = true
    )
+   //#if MC >= 26.3
+   //$$ private void vibe$alwaysRenderCorpse(T var1, Frustum var2, double var3, double var5, double var7, float pt, CallbackInfoReturnable<Boolean> var9) {
+   //#else
    private void vibe$alwaysRenderCorpse(T var1, Frustum var2, double var3, double var5, double var7, CallbackInfoReturnable<Boolean> var9) {
+   //#endif
       if (CorpseEsp.isCorpse(var1)) {
          var9.setReturnValue(true);
       }

@@ -2,9 +2,29 @@ plugins {
 	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
 
+// Which Minecraft version to build: -Pmc=26.3, default is the first of mc_versions.
+def mc = (findProperty('mc') ?: mc_versions.split(',')[0]).trim()
+def mcProps = new Properties()
+file("versions/${mc}.properties").withInputStream { mcProps.load(it) }
+mcProps.each { k, v -> ext.set(k, v) }
+ext.mc = mc
+
 base {
-	archivesName = project.archives_base_name
+	archivesName = "${project.archives_base_name}-mc${mc}"
 }
+
+// Java sources are preprocessed per Minecraft version (//#if MC >= 26.3 blocks, src/mc<version>/java
+// overrides, versions/<version>.remap renames). See buildSrc/src/main/groovy/PreprocessTask.groovy.
+def preprocessJava = tasks.register('preprocessJava', PreprocessTask) {
+	source = file('src/main/java')
+	if (file("src/mc${mc}/java").exists()) overlay = file("src/mc${mc}/java")
+	if (file("versions/${mc}.remap").exists()) remap = file("versions/${mc}.remap")
+	it.mc = mc
+	output = layout.buildDirectory.dir("preprocessed/mc${mc}/java")
+}
+sourceSets.main.java.srcDirs = [preprocessJava]
+// Per-version resources (the class tweaker) live in src/mc<version>/resources.
+sourceSets.main.resources.srcDir "src/mc${mc}/resources"
 
 // Maven Central rate-limits (429) GitHub Actions runners, so every Maven Central repo
 // (including the ones Loom adds) is pointed at Google's mirror of it.
@@ -15,7 +35,7 @@ repositories.withType(MavenArtifactRepository).configureEach {
 }
 
 loom {
-	accessWidenerPath = file("src/main/resources/vibeaddons.classtweaker")
+	accessWidenerPath = file("src/mc${mc}/resources/vibeaddons.classtweaker")
 }
 
 dependencies {
@@ -26,14 +46,17 @@ dependencies {
 
 processResources {
 	def version = project.version
+	def mcVersion = mc
 	inputs.property "version", version
+	inputs.property "mc", mcVersion
 	filesMatching("fabric.mod.json") {
-		expand "version": version
+		expand "version": version, "mc": mcVersion
 	}
 }
 
 tasks.withType(JavaCompile).configureEach {
 	it.options.release = 25
+	it.options.compilerArgs += ["-Xmaxerrs", "2000"]
 }
 
 java {

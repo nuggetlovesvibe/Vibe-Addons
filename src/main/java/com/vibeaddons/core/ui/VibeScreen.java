@@ -1,5 +1,7 @@
 package com.vibeaddons.core.ui;
 
+import com.vibeaddons.core.util.Keys;
+
 import com.vibeaddons.VibeAddons;
 import java.util.ArrayList;
 import java.util.List;
@@ -372,18 +374,18 @@ public abstract class VibeScreen extends VibeBaseScreen {
    public boolean keyPressed(net.minecraft.client.input.KeyEvent e) {
       if (this.openDropdown instanceof ColorPicker cp && cp.hexFocused) {
          int k = e.key();
-         if (k == 259) {
+         if (k == com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE) {
             cp.backspaceHex();
-         } else if (k == 256 || k == 257 || k == 335) {
+         } else if (k == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE || k == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || k == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER) {
             cp.hexFocused = false;
          }
          return true;
       }
       if (this.typing != null) {
          int k = e.key();
-         if (k == 259) {
+         if (k == com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE) {
             this.typing.backspace();
-         } else if (k == 256 || k == 257 || k == 335) {
+         } else if (k == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE || k == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || k == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER) {
             this.typing = null;
          }
          return true;
@@ -391,7 +393,7 @@ public abstract class VibeScreen extends VibeBaseScreen {
       if (this.listening != null) {
          Keybind k = this.listening;
          this.listening = null;
-         k.bind(e.key() == 256 ? com.mojang.blaze3d.platform.InputConstants.UNKNOWN : com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(e.key()));
+         k.bind(e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE ? com.mojang.blaze3d.platform.InputConstants.UNKNOWN : com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(e.key()));
          return true;
       }
       return super.keyPressed(e);
@@ -404,7 +406,7 @@ public abstract class VibeScreen extends VibeBaseScreen {
       if (this.typing != null && !this.typing.contains(mx, my)) {
          this.typing = null;
       }
-      if (this.listening != null && e.button() > 1) {
+      if (this.listening != null && Keys.button(e) > 1) {
          Keybind k = this.listening;
          this.listening = null;
          k.bind(com.mojang.blaze3d.platform.InputConstants.Type.MOUSE.getOrCreate(e.button()));

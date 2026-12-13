@@ -1,0 +1,11 @@
+{
+	"required": true,
+	"package": "com.vibeaddons.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"itemanimations.FirstPersonHandsAndItemsMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

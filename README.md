@@ -1,17 +1,21 @@
 # Vibe Addons
 
-All-in-one Hypixel Skyblock client mod. Fabric, Minecraft Java 26.2, needs Fabric API.
+All-in-one Hypixel Skyblock client mod. Fabric, Minecraft Java 26.2 and 26.3, needs Fabric API.
 
 ## Build
-`./gradlew build` (Java 25). Jar lands in `build/libs/`. Every push is also built by GitHub Actions (download the jar from the run's artifacts).
+`./gradlew build` (Java 25) builds for Minecraft 26.2; `./gradlew build -Pmc=26.3` for 26.3. Per-version Fabric API versions are in `versions/`, version-specific code in `src/mc<version>/java`. Jar lands in `build/libs/`. Every push is also built by GitHub Actions (download the jar from the run's artifacts).
 
 ## Install
-**[⬇ Download Vibe Addons (latest)](https://github.com/nuggetlovesvibe/vibe-addons/releases/latest/download/Vibe-Addons.jar)**, then put it in your `mods` folder with [Fabric API](https://modrinth.com/mod/fabric-api) (Fabric, Minecraft 26.2). One jar has every module.
+Pick the jar for your Minecraft version:
+- **[⬇ Vibe Addons for Minecraft 26.2](https://github.com/nuggetlovesvibe/vibe-addons/releases/latest/download/Vibe-Addons-26.2.jar)**
+- **[⬇ Vibe Addons for Minecraft 26.3](https://github.com/nuggetlovesvibe/vibe-addons/releases/download/v1.32.12-mc26.3/Vibe-Addons-26.3.jar)**
+
+Put it in your `mods` folder with [Fabric API](https://modrinth.com/mod/fabric-api) for the same Minecraft version. One jar has every module.
 
 ## Updates
 The mod checks `vibe addons/version.json` on start and every 5-10 minutes. When a newer version is listed, a popup with an Update button shows in the bottom-right of menus (or run `/vibe update`).
 
-To release: bump `version` in `gradle.properties` and push to `main`. The `release` workflow builds the jar, puts it in `vibe addons/` and updates `version.json`.
+To release: bump `version` in `gradle.properties` and push to `main`. The `release` workflow builds one jar per Minecraft version (`mc_versions`), puts them in `vibe addons/`, updates `version.json` (the updater picks the jar for the player's Minecraft version) and makes a GitHub Release per Minecraft version.
 
 ## License keys
 The whole mod needs a license key. Make keys on the Vibe dashboard (License keys box), then in game type `/vibe key <key>`. A key locks to the first Minecraft account that uses it (Unbind on the dashboard frees it). The mod rechecks every 30 minutes and keeps working for 72 hours if the license server can't be reached. `/vibe key` shows the current status.

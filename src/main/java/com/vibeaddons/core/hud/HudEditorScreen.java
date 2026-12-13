@@ -1,5 +1,7 @@
 package com.vibeaddons.core.hud;
 
+import com.vibeaddons.core.util.Keys;
+
 import com.vibeaddons.core.ui.Draw;
 import com.vibeaddons.core.ui.VibeScreen;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -111,7 +113,7 @@ public class HudEditorScreen extends Screen {
    public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
       Movable m = this.at(e.x(), e.y());
       if (m != null) {
-         if (e.button() == 1) {
+         if (Keys.button(e) == 1) {
             m.reset();
          } else {
             this.dragging = m;

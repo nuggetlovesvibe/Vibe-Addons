@@ -18,10 +18,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class AvatarRendererMixin {
    @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V", at = @At("RETURN"))
    private void vibe$thirdPersonSwing(Avatar avatar, AvatarRenderState state, float pt, CallbackInfo ci) {
+      //#if MC >= 26.3
+      //$$ InteractionHand hand = state.currentSwing != null ? state.currentSwing.hand() : InteractionHand.MAIN_HAND;
+      //$$ if (!ItemAnimations.isMap(avatar.getItemInHand(hand))) {
+      //$$    state.swingAnimation = ItemAnimations.thirdPersonSwing(state.swingAnimation, state.id);
+      //$$ }
+      //#else
       InteractionHand hand = avatar.swingingArm != null ? avatar.swingingArm : InteractionHand.MAIN_HAND;
       if (!ItemAnimations.isMap(avatar.getItemInHand(hand))) {
          state.attackTime = ItemAnimations.thirdPersonSwing(state.attackTime, state.id);
       }
+      //#endif
    }
 
    @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V", at = @At("RETURN"))
