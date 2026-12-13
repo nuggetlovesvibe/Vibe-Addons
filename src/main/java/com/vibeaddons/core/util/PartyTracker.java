@@ -60,12 +60,16 @@ public final class PartyTracker {
          return;
       }
       registered = true;
+      ChatBus.listen((message, overlay) -> {
+         if (!overlay) {
+            onChat(Skyblock.strip(message.getString()));
+         }
+      });
       ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
          if (overlay) {
             return true;
          }
          String plain = Skyblock.strip(message.getString());
-         onChat(plain);
          // Hide the reply to our own automatic /p list.
          return !(System.currentTimeMillis() < hideUntil
             && (plain.contains("Party Members (") || plain.contains("You are not currently in a party.")));

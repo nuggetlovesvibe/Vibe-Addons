@@ -76,7 +76,11 @@
 		"nametags.LivingNameMixin",
 		"nametags.AvatarNameMixin",
 		"nametags.EntityNameStateMixin",
+<<<<<<< HEAD
 		"nametags.ArmorStandNameMixin"
+=======
+		"nametags.NameTagDisplayMixin"
+>>>>>>> origin/main
 	],
 	"injectors": {
 		"defaultRequire": 1
