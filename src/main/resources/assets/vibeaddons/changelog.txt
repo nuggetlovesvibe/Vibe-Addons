@@ -1,6 +1,18 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.33.12
+- Fixed Melody terminal solver sometimes showing the wrong column (old panes were never cleared), and a newly opened terminal sometimes being wiped by the previous one's close
+- Fixed puzzle solvers not detecting rooms: the room scan now retries chunks that arrive empty, and finds the corner marker at any height
+- Fixed Tic Tac Toe never solving (it only checked once, before the boards were filled in)
+- Simon Says, Arrow Align and Lights Device are now one module: F7 Devices, with a toggle and settings page for each
+- Arrow Align numbers and highlights now sit on the item frames
+- Lights Device highlight goes away as soon as the lever's lamp lights
+- Maxor Crystals place reminder works with the crystal in any hotbar slot
+- Tick Timers: new death tick timer during clear
+- Leap Menu: the dungeon map layout switches to the normal leap overlay in boss fights
+- Bubble notifications are now one fully rounded pill (no bar on the left) and size properly for long names
+
 ## 1.33.11
 - New Floor 7 modules (Dungeons, off by default), ported from NoammAddons: Simon Says (button order, wrong click blocking, stage HUD, break / restart alerts with party chat), Arrow Align (clicks left per arrow, wrong click blocking), Maxor Crystals (spawn timer, placement time with PB, place reminder), F7 Titles (crystal, wither stun / death, lightning and terminal progress titles as bubble notifications) and Terminal Waypoints (highlights inactive terminals in your section, flashes on click)
 - New modules ported from quoi!: Splits (blood, portal and every boss phase, real and server tick times), Tick Timers (Storm pad, Goldor start and death tick), Lights Device (hide useless levers, highlight the right ones, optional triggerbot) and Score Calculator (live score, breakdown, secrets needed for 300, 270 / 300 bubbles)

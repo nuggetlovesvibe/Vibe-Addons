@@ -182,7 +182,7 @@ public final class LeapMenu extends Feature {
       int sw = s.width;
       int sh = s.height;
       Theme.dim(g, sw, sh);
-      this.mapShown = c.layout == 2 && DungeonMap.ready();
+      this.mapShown = c.layout == 2 && DungeonMap.ready() && !com.vibeaddons.core.util.Dungeon.inBoss();
       if (this.mapShown) {
          this.renderMap(g, font, sw, sh, mx, my);
          return;
@@ -192,7 +192,7 @@ public final class LeapMenu extends Feature {
       int cardH = Math.round(44 * scale);
       int gap = Math.round(8 * scale);
       int n = Math.max(1, this.entries.size());
-      boolean grid = c.layout == 0;
+      boolean grid = c.layout == 0 || c.layout == 2; // map layout falls back to the grid in boss fights
       int cols = grid ? Math.min(2, n) : 1;
       int rows = grid ? (n + 1) / 2 : n;
       int gridW = cols * cardW + (cols - 1) * gap;

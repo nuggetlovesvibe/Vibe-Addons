@@ -234,6 +234,7 @@ public final class DungeonScan {
    private static boolean worldScanned;
    /** Columns known to be empty (chunk loaded, nothing built there): never scanned again this run. */
    private static final boolean[] emptyColumn = new boolean[121];
+   private static final int[] emptyTries = new int[121];
    /** Earliest time a column whose room didn't match may be scanned again. */
    private static final long[] retryAt = new long[121];
    private static int scanCursor;
@@ -273,6 +274,7 @@ public final class DungeonScan {
       mult = 0.625;
       worldScanned = false;
       java.util.Arrays.fill(emptyColumn, false);
+      java.util.Arrays.fill(emptyTries, 0);
       java.util.Arrays.fill(retryAt, 0L);
       scanCursor = 0;
       currentRoom = null;
@@ -370,7 +372,12 @@ public final class DungeonScan {
          }
          int roof = highestY(lvl, wx, wz);
          if (roof <= 0) {
-            emptyColumn[idx] = true;
+            // The chunk can arrive before its blocks: retry for a while before calling the column empty.
+            if (++emptyTries[idx] >= 15) {
+               emptyColumn[idx] = true;
+            } else {
+               retryAt[idx] = now + 1000L;
+            }
             continue;
          }
          Tile t = scanTile(lvl, wx, wz, z, x, roof, in);
@@ -480,6 +487,13 @@ public final class DungeonScan {
          at = new BlockPos(x, top, z);
          if (lvl.getBlockState(at).is(blue)) {
             return at;
+         }
+      }
+      // Last resort: anywhere in the corner column between the floor and the roof.
+      BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+      for (int y = Math.max(roof, top) + 2; y >= 60; y--) {
+         if (lvl.getBlockState(m.set(x, y, z)).is(blue)) {
+            return m.immutable();
          }
       }
       return null;

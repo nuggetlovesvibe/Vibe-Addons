@@ -321,6 +321,7 @@ public final class TerminalSolvers extends Feature {
       int win = pendingWindow;
       String t = pendingTitle;
       reset();
+      resetNextTick = false; // a close packet for the previous window must not wipe this one
       inTerm = true;
       handler = h;
       title = t;
@@ -357,6 +358,11 @@ public final class TerminalSolvers extends Feature {
          return;
       }
       ItemStack item = p.getItem();
+      if (h == Term.MELODY && item.is(Items.STAINED_GLASS_PANE.black())) {
+         // Keep the map current: a pane turning black means the old lime / magenta one is gone.
+         ITEMS.put(p.getSlot(), item);
+         return;
+      }
       if (item.is(Items.STAINED_GLASS_PANE.black()) || h == Term.RUBIX) {
          return;
       }

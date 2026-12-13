@@ -74,6 +74,17 @@ public final class SimonSays extends Feature {
       super("simonsays", "Simon Says", "F7 Simon Says solver: button order, wrong click blocking, stage and break alerts", Category.DUNGEONS, false);
    }
 
+   /** Part of {@link F7Devices}: on when that module and this device's toggle are. */
+   @Override
+   public boolean isEnabled() {
+      return F7Devices.on(0);
+   }
+
+   @Override
+   public void setEnabled(boolean enabled) {
+      F7Devices.set(0, enabled);
+   }
+
    @Override
    public String icon() {
       return "◉";

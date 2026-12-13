@@ -228,7 +228,7 @@ public final class PuzzleSolvers extends Feature {
       if (this.in("Ice Path")) {
          this.tickIcePath(mc);
       }
-      if (this.in("Tic Tac Toe") && this.tttDirty > 0 && --this.tttDirty == 0) {
+      if (this.in("Tic Tac Toe") && ((this.tttDirty > 0 && --this.tttDirty == 0) || mc.player.tickCount % 10 == 0)) {
          this.solveTtt(mc);
       }
       if (this.in("Water Board") && this.waterPattern < 0 && mc.player.tickCount % 10 == 0) {

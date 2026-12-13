@@ -16,7 +16,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
- * Bubble notification in the same look as Mining Ability Alert's: a box with an accent bar, a round icon and one or two
+ * Bubble notification: a fully rounded pill with a round icon and one or two
  * lines, that slides in, waits and swipes out. Each feature makes one, registers it, and calls {@link #show}.
  */
 public final class Bubble {
@@ -97,11 +97,16 @@ public final class Bubble {
 
    public static int[] size(Style s, String top, String sub) {
       Font f = Minecraft.getInstance().font;
-      int text = Math.max(Fonts.width(f, top), sub.isEmpty() ? 0 : Fonts.width(f, sub));
-      int pad = HudStyle.padX() + 2;
+      int text = Math.max(textWidth(f, top), sub.isEmpty() ? 0 : textWidth(f, sub));
+      int h = sub.isEmpty() ? 20 : 30;
+      int pad = Math.max(HudStyle.padX() + 2, h / 2 - 2);
       int iconW = s.icon ? ICON + 6 : 0;
-      int bar = s.accent ? 3 : 0;
-      return new int[]{bar + pad + iconW + text + pad, sub.isEmpty() ? 20 : 30};
+      return new int[]{pad + iconW + text + pad, h};
+   }
+
+   /** Widest of the custom-font and vanilla measurements, so names with unusual glyphs never spill out. */
+   private static int textWidth(Font f, String s) {
+      return Math.max(Fonts.width(f, s), f.width(s)) + 2;
    }
 
    /** Draws the bubble at 0,0. Also used for always-on HUDs that want the bubble look. */
@@ -111,14 +116,14 @@ public final class Bubble {
       int w = sz[0];
       int h = sz[1];
       int a = Math.round(alpha * 255.0F);
-      HudStyle.box(g, 0, 0, w, h, Math.round(s.opacity * alpha), s.outline);
-      int accent = Theme.accent();
-      int x = 0;
-      if (s.accent) {
-         Draw.roundFill(g, 0, 2, 3, h - 4, 1, withAlpha(accent, a));
-         x = 3;
+      // One fully rounded pill, the same at both ends.
+      float op = Math.max(0, Math.min(100, Math.round(s.opacity * alpha))) / 100.0F;
+      Draw.roundFill(g, 0, 0, w, h, h / 2, Math.round(op * 200.0F) << 24 | 0x101014);
+      if (s.outline) {
+         Draw.roundOutline(g, 0, 0, w, h, h / 2, withAlpha(0xFFFFFF, Math.round(a * 0.35F)));
       }
-      x += HudStyle.padX() + 2;
+      int accent = Theme.accent();
+      int x = Math.max(HudStyle.padX() + 2, h / 2 - 2);
       if (s.icon) {
          int iy = (h - ICON) / 2;
          Draw.roundFill(g, x, iy, ICON, ICON, ICON / 2, withAlpha(accent, Math.round(a * 0.35F)));
@@ -138,7 +143,6 @@ public final class Bubble {
       rows.add(screen.new Dropdown("Slide in from", SLIDES, () -> s.slideFrom, v -> s.slideFrom = v));
       rows.add(screen.new Slider("Bubble time", 1.0, 10.0, 0.5, () -> s.seconds, v -> s.seconds = (float)v, v -> String.format("%.1fs", v)));
       rows.add(screen.new Toggle("Bubble icon", () -> s.icon, v -> s.icon = v));
-      rows.add(screen.new Toggle("Bubble accent bar", () -> s.accent, v -> s.accent = v));
       rows.add(screen.new ColorPicker("Bubble title colour", () -> s.titleColor, v -> s.titleColor = v));
       rows.add(screen.new ColorPicker("Bubble text colour", () -> s.subColor, v -> s.subColor = v));
       rows.add(screen.new Slider("Bubble opacity", 0.0, 100.0, 5.0, () -> s.opacity, v -> s.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));

@@ -45,10 +45,22 @@ public final class ArrowAlign extends Feature {
    private final Map<Integer, Long> clickedAt = new HashMap<>();
    private final Map<Integer, Integer> remaining = new HashMap<>();
    private int[] solution;
+   private final ItemFrame[] frames = new ItemFrame[25];
 
    private ArrowAlign() {
       super("arrowalign", "Arrow Align", "F7 Arrow Align solver: clicks left on each arrow and wrong click blocking", Category.DUNGEONS, false);
       Arrays.fill(this.rotations, -1);
+   }
+
+   /** Part of {@link F7Devices}: on when that module and this device's toggle are. */
+   @Override
+   public boolean isEnabled() {
+      return F7Devices.on(1);
+   }
+
+   @Override
+   public void setEnabled(boolean enabled) {
+      F7Devices.set(1, enabled);
    }
 
    @Override
@@ -76,6 +88,7 @@ public final class ArrowAlign extends Feature {
 
    private void reset() {
       Arrays.fill(this.rotations, -1);
+      Arrays.fill(this.frames, null);
       this.solution = null;
       this.remaining.clear();
       this.clickedAt.clear();
@@ -95,6 +108,9 @@ public final class ArrowAlign extends Feature {
          long now = System.currentTimeMillis();
          for (ItemFrame f : mc.level.getEntitiesOfClass(ItemFrame.class, GRID, e -> e.getItem().is(Items.ARROW))) {
             int i = index(f.blockPosition());
+            if (i >= 0 && i < 25) {
+               this.frames[i] = f;
+            }
             if (i >= 0 && i < 25 && now - this.clickedAt.getOrDefault(i, 0L) > 1000L) {
                this.rotations[i] = f.getRotation();
             }
@@ -151,12 +167,18 @@ public final class ArrowAlign extends Feature {
          for (Map.Entry<Integer, Integer> e : this.remaining.entrySet()) {
             int i = e.getKey();
             int n = e.getValue();
-            Vec3 at = new Vec3(CORNER.getX() + 0.5, CORNER.getY() + i % 5 + 1.05, CORNER.getZ() + i / 5 + 1.0);
+            ItemFrame f = this.frames[i];
+            if (f == null || f.isRemoved()) {
+               continue;
+            }
+            // Draw on the frame itself, nudged a hair off the wall towards the player.
+            Vec3 normal = new Vec3(f.getDirection().getStepX(), f.getDirection().getStepY(), f.getDirection().getStepZ());
+            Vec3 at = f.getBoundingBox().getCenter().add(normal.scale(0.08)).add(0, -0.12, 0);
             int rgb = c.gradient ? (n < 3 ? 0x51CF66 : n < 5 ? 0xFF922B : 0xFF6B6B) : Palette.rgb(c.color, 0.0F);
             String s = String.valueOf(n);
             WorldBoxes.text(ctx, at, s, rgb, c.scale, true);
             if (c.boxes) {
-               AABB box = new AABB(CORNER.getX() + 0.875, CORNER.getY() + i % 5, CORNER.getZ() + i / 5, CORNER.getX() + 1.0, CORNER.getY() + i % 5 + 1, CORNER.getZ() + i / 5 + 1);
+               AABB box = f.getBoundingBox().inflate(0.01);
                WorldBoxes.filled(ctx, box, 0x50000000 | rgb, true);
             }
          }

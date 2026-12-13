@@ -199,7 +199,7 @@ public abstract class Term {
          }
          Integer newCorrect = null;
          for (Map.Entry<Integer, ItemStack> e : items.entrySet()) {
-            if (e.getValue().is(Items.STAINED_GLASS_PANE.magenta())) {
+            if (e.getKey() < 9 && e.getValue().is(Items.STAINED_GLASS_PANE.magenta())) {
                newCorrect = e.getKey() - 1;
                break;
             }

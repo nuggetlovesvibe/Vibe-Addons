@@ -1,6 +1,7 @@
 package com.vibeaddons.features.quoi;
 
 import com.vibeaddons.core.Category;
+import com.vibeaddons.features.floor7.F7Devices;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.JsonConfig;
 import com.vibeaddons.core.render.WorldBoxes;
@@ -48,6 +49,17 @@ public final class LightsDevice extends Feature {
       super("lightsdevice", "Lights Device", "F7 lights device: hide useless levers, highlight the right ones, optional triggerbot", Category.DUNGEONS, false);
    }
 
+   /** Part of {@link F7Devices}: on when that module and this device's toggle are. */
+   @Override
+   public boolean isEnabled() {
+      return F7Devices.on(2);
+   }
+
+   @Override
+   public void setEnabled(boolean enabled) {
+      F7Devices.set(2, enabled);
+   }
+
    @Override
    public String icon() {
       return "☀";
@@ -67,6 +79,21 @@ public final class LightsDevice extends Feature {
       return st.is(Blocks.LEVER) && !st.getValue(LeverBlock.POWERED);
    }
 
+   /** A lever still to flip: its lamp is off (Hypixel lights the lamp), or with no lamp, the lever is off. */
+   private static boolean needsClick(net.minecraft.world.level.Level lvl, BlockPos pos) {
+      BlockState st = lvl.getBlockState(pos);
+      if (!st.is(Blocks.LEVER)) {
+         return false;
+      }
+      for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+         BlockState n = lvl.getBlockState(pos.relative(d));
+         if (n.is(Blocks.REDSTONE_LAMP)) {
+            return !n.getValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT);
+         }
+      }
+      return !st.getValue(LeverBlock.POWERED);
+   }
+
    private boolean ghost(BlockPos pos) {
       return this.isEnabled() && Config.get().hideUseless && USELESS.contains(pos) && F7.phase() == 3;
    }
@@ -75,7 +102,15 @@ public final class LightsDevice extends Feature {
    public void init() {
       Config.get();
       PacketHooks.register(p -> p instanceof ClientboundBlockUpdatePacket b && this.ghost(b.getPos()));
-      UseBlockCallback.EVENT.register((player, lvl, hand, hit) -> this.ghost(hit.getBlockPos()) ? InteractionResult.FAIL : InteractionResult.PASS);
+      UseBlockCallback.EVENT.register((player, lvl, hand, hit) -> {
+         if (this.ghost(hit.getBlockPos())) {
+            return InteractionResult.FAIL;
+         }
+         if (this.isEnabled() && LEVERS.contains(hit.getBlockPos())) {
+            this.pending.put(hit.getBlockPos().immutable(), System.currentTimeMillis());
+         }
+         return InteractionResult.PASS;
+      });
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
          if (!this.isEnabled() || mc.level == null || mc.player == null || mc.gameMode == null || F7.phase() != 3) {
             this.pending.clear();
@@ -83,7 +118,7 @@ public final class LightsDevice extends Feature {
          }
          Config c = Config.get();
          long now = System.currentTimeMillis();
-         this.pending.entrySet().removeIf(e -> !offLever(mc.level.getBlockState(e.getKey())) || now - e.getValue() >= c.delay + 150L);
+         this.pending.entrySet().removeIf(e -> !needsClick(mc.level, e.getKey()) || now - e.getValue() >= Math.max(c.delay + 150L, 1000L));
          if (c.hideUseless && mc.player.distanceToSqr(60, 135, 142) < 400) {
             for (BlockPos p : USELESS) {
                if (!mc.level.getBlockState(p).isAir()) {
@@ -95,7 +130,7 @@ public final class LightsDevice extends Feature {
             return;
          }
          BlockPos pos = hit.getBlockPos();
-         if (!LEVERS.contains(pos) || this.pending.containsKey(pos) || !offLever(mc.level.getBlockState(pos)) || now - this.lastTrigger < c.delay) {
+         if (!LEVERS.contains(pos) || this.pending.containsKey(pos) || !needsClick(mc.level, pos) || now - this.lastTrigger < c.delay) {
             return;
          }
          InteractionResult r = mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
@@ -117,7 +152,7 @@ public final class LightsDevice extends Feature {
          }
          int rgb = Palette.rgb(c.color, 0.0F);
          for (BlockPos p : LEVERS) {
-            if (offLever(mc.level.getBlockState(p))) {
+            if (needsClick(mc.level, p) && !this.pending.containsKey(p)) {
                AABB box = new AABB(p).deflate(0.25);
                WorldBoxes.filled(ctx, box, 0x60000000 | rgb, true);
                WorldBoxes.outline(ctx, box, 0xFF000000 | rgb, 2.0F, true);

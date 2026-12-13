@@ -75,7 +75,7 @@ public final class MaxorCrystals extends Feature {
          }
       });
       ChatBus.listen((msg, overlay) -> {
-         if (overlay || !this.isEnabled() || F7.phase() != 1) {
+         if (overlay || !this.isEnabled() || !F7.inBoss()) {
             return;
          }
          String s = F7Util.text(msg);
@@ -102,15 +102,21 @@ public final class MaxorCrystals extends Feature {
          if (!this.isEnabled() || mc.player == null) {
             return;
          }
-         if (F7.phase() != 1) {
+         if (!F7.inBoss() || mc.player.getY() < 160) {
             this.pickedAt = -1;
             return;
          }
          if (!c().remind) {
             return;
          }
-         ItemStack st = mc.player.getInventory().getItem(8);
-         if (Skyblock.strip(st.getHoverName().getString()).contains("Energy Crystal") && System.currentTimeMillis() - this.lastRemind > 2500L) {
+         boolean holding = false;
+         for (int i = 0; i < 9; i++) {
+            ItemStack st = mc.player.getInventory().getItem(i);
+            if (!st.isEmpty() && Skyblock.strip(st.getHoverName().getString()).contains("Energy Crystal")) {
+               holding = true;
+            }
+         }
+         if (holding && System.currentTimeMillis() - this.lastRemind > 2500L) {
             this.lastRemind = System.currentTimeMillis();
             this.bubble.show("§d§lPLACE CRYSTAL", "§fYou're holding an Energy Crystal");
             if (c().sound) {
