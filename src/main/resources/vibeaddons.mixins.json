@@ -33,6 +33,8 @@
 		"core.PacketProcessorMixin",
 		"core.PingMonitorMixin",
 		"fonts.StyleFontMixin",
+		"fonts.TrueTypeLoadMixin",
+		"fonts.GlyphSamplerMixin",
 		"itemanimations.AvatarRendererMixin",
 		"itemanimations.FishingHookRendererMixin",
 		"itemanimations.ItemInHandLayerMixin",
