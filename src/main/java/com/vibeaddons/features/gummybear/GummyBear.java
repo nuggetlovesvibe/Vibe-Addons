@@ -20,7 +20,6 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
@@ -108,7 +107,7 @@ public final class GummyBear extends Feature {
          this.draw(g, false);
          g.pose().popMatrix();
       });
-      ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+      com.vibeaddons.core.util.ChatBus.listen((message, overlay) -> {
          if (overlay || !this.isEnabled()) {
             return;
          }

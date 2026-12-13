@@ -24,7 +24,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
@@ -210,7 +209,7 @@ public final class CommissionHud extends Feature {
             drawLive(g, mc);
          }
       });
-      ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+      com.vibeaddons.core.util.ChatBus.listen((message, overlay) -> {
          if (!overlay && this.isEnabled()) {
             onCommissionComplete(message.getString());
          }

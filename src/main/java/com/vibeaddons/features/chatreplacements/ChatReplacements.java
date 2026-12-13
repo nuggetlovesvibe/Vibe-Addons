@@ -64,7 +64,7 @@ public final class ChatReplacements extends Feature {
    }
 
    private ChatReplacements() {
-      super("chatreplacements", "Chat Replacements", "Shortens dungeon and Party Finder messages and hides chat spam", Category.MISC, false);
+      super("chatreplacements", "Chat Replacements", "Hides dungeon spam, shortens Party Finder messages and hides chat spam", Category.MISC, false);
    }
 
    @Override
@@ -148,12 +148,14 @@ public final class ChatReplacements extends Feature {
             return true;
          }
       }
-      if (c.dungeons) {
+      if (c.dungeonMode != 2) {
          for (int i = 0; i < REPLACE.size(); i++) {
             Matcher m = REPLACE.get(i).matcher(plain);
             if (m.find()) {
-               String text = m.group().replaceAll(REPLACE.get(i).pattern(), REPLACE_WITH.get(i));
-               Chat.mod(Component.literal("§dDungeon§f > " + text));
+               if (c.dungeonMode == 1) {
+                  String text = m.group().replaceAll(REPLACE.get(i).pattern(), REPLACE_WITH.get(i));
+                  Chat.local(Component.literal("§dDungeon §8» " + text));
+               }
                return true;
             }
          }
@@ -164,17 +166,17 @@ public final class ChatReplacements extends Feature {
       if (c.partyFinder) {
          String pf = PARTY_FINDER.get(plain);
          if (pf != null) {
-            Chat.mod(Component.literal(pf));
+            Chat.local(Component.literal(pf));
             return true;
          }
          Matcher m = PF_CLASS.matcher(plain);
          if (m.find()) {
-            Chat.mod(Component.literal("§dPF > §b" + m.group(1) + " §echanged to §b" + m.group(2) + " " + m.group(3) + "§e!"));
+            Chat.local(Component.literal("§dPF > §b" + m.group(1) + " §echanged to §b" + m.group(2) + " " + m.group(3) + "§e!"));
             return true;
          }
          m = PF_JOIN.matcher(plain);
          if (m.find()) {
-            Chat.mod(Component.literal("§dPF > §b" + m.group(1) + " §ejoined the group! (§b" + m.group(2) + " " + m.group(3) + "§e)"));
+            Chat.local(Component.literal("§dPF > §b" + m.group(1) + " §ejoined the group! (§b" + m.group(2) + " " + m.group(3) + "§e)"));
             return true;
          }
       }
@@ -189,7 +191,7 @@ public final class ChatReplacements extends Feature {
             return true;
          }
          if (plain.contains(DISCORD_WARNING)) {
-            Chat.mod(Component.literal(legacy(message).replace(DISCORD_WARNING, "").trim()));
+            Chat.local(Component.literal(legacy(message).replace(DISCORD_WARNING, "").trim()));
             return true;
          }
       }
@@ -236,7 +238,8 @@ public final class ChatReplacements extends Feature {
 
    public static final class Config {
       private static Config instance;
-      public boolean dungeons = true;
+      /** Shortened dungeon messages (blessings, essence, keys...): 0 hide, 1 show short version, 2 leave alone. */
+      public int dungeonMode = 0;
       public boolean partyFinder = true;
       public boolean hideUseless = false;
       public boolean hideNonRankInvites = false;
@@ -253,6 +256,8 @@ public final class ChatReplacements extends Feature {
       }
    }
 
+   static final String[] DUNGEON_MODES = {"Hide", "Shorten", "Show normally"};
+
    static final class SettingsScreen extends VibeScreen {
       SettingsScreen(Screen parent) {
          super("Chat Replacements", parent);
@@ -262,7 +267,7 @@ public final class ChatReplacements extends Feature {
       protected void buildRows() {
          Config c = Config.get();
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
-         this.rows.add(new Toggle("Cleaner dungeon messages", () -> c.dungeons, v -> c.dungeons = v));
+         this.rows.add(new Dropdown("Dungeon spam (blessings, essence, keys)", DUNGEON_MODES, () -> c.dungeonMode, v -> c.dungeonMode = v));
          this.rows.add(new Toggle("Cleaner Party Finder messages", () -> c.partyFinder, v -> c.partyFinder = v));
          this.rows.add(new Toggle("Hide useless messages", () -> c.hideUseless, v -> c.hideUseless = v));
          this.rows.add(new Toggle("Hide invites from players without a rank", () -> c.hideNonRankInvites, v -> c.hideNonRankInvites = v));

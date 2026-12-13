@@ -219,22 +219,22 @@ public final class BlazeSlayer extends Feature {
          }
          this.renderPopup(g, w, h);
       });
+      // Detection runs before any hider; hiding is separate so other modules still see the warnings.
+      com.vibeaddons.core.util.ChatBus.listen((message, overlay) -> {
+         if (overlay || !this.isEnabled() || this.demonWarning()) {
+            return;
+         }
+         Matcher m = STRIKE.matcher(Skyblock.strip(message.getString()));
+         if (m.find()) {
+            this.onStrikeWarning(Att.parse(m.group(1)));
+         }
+      });
       ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
-         if (overlay || !this.isEnabled()) {
+         if (overlay || !this.isEnabled() || !c().hideWarnings || this.demonWarning()) {
             return true;
          }
          String plain = Skyblock.strip(message.getString());
-         Matcher m = STRIKE.matcher(plain);
-         // Demons up and the boss immune: the warning is about a demon.
-         boolean mini = !c().demonAttunements && !this.demons.isEmpty() && (this.boss == null || this.boss.att == null);
-         if (m.find()) {
-            if (mini) {
-               return true;
-            }
-            this.onStrikeWarning(Att.parse(m.group(1)));
-            return !c().hideWarnings;
-         }
-         return !(plain.contains(REDUCED) && c().hideWarnings && !mini);
+         return !(STRIKE.matcher(plain).find() || plain.contains(REDUCED));
       });
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
          if (!this.isEnabled() || mc.player == null || mc.level == null) {
@@ -292,6 +292,11 @@ public final class BlazeSlayer extends Feature {
    }
 
    /** Hypixel's own "wrong attunement" chat line: pop up straight away if the HUD hasn't already. */
+   /** Demons up and the boss immune: the attunement warnings are about a demon. */
+   private boolean demonWarning() {
+      return !c().demonAttunements && !this.demons.isEmpty() && (this.boss == null || this.boss.att == null);
+   }
+
    private void onStrikeWarning(Att a) {
       if (a == null || !c().popup) {
          return;
