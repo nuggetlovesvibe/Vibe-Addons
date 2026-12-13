@@ -18,6 +18,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
@@ -94,9 +95,15 @@ public final class StarMobHighlight extends Feature {
    }
 
    private void onTick(Minecraft mc) {
-      if (mc.level == null || mc.player == null || !this.isEnabled() || !Dungeon.inClear()) {
+      if (mc.level == null || mc.player == null) {
          this.marked.clear();
          this.checkedTags.clear();
+         return;
+      }
+      if (!this.isEnabled() || !Dungeon.inClear()) {
+         if (!this.marked.isEmpty() || !this.checkedTags.isEmpty()) {
+            this.clearAll();
+         }
          return;
       }
       if (++this.tick % 4 != 0) {
@@ -108,35 +115,52 @@ public final class StarMobHighlight extends Feature {
          return e == null || !e.isAlive();
       });
       for (Entity e : mc.level.entitiesForRendering()) {
-         if (e instanceof ArmorStand stand) {
-            this.checkTag(mc, stand, c);
+         if (e instanceof ArmorStand || e instanceof Display.TextDisplay) {
+            this.checkTag(mc, e, c);
          } else if (c.bats && e instanceof Bat bat && BAT_HEALTH.contains(bat.getMaxHealth()) && !bat.isInvisible()) {
-            this.marked.put(e.getId(), c.batColor);
+            this.mark(e, c.batColor);
          } else if (c.minibosses && e instanceof Player p && p != mc.player && MINIBOSSES.contains(p.getName().getString())) {
-            this.marked.put(e.getId(), c.minibossColor);
+            this.mark(e, c.minibossColor);
          }
       }
    }
 
-   private void checkTag(Minecraft mc, ArmorStand stand, Config c) {
-      if (!stand.hasCustomName() || this.checkedTags.contains(stand.getId())) {
+   /** Name-tag text of an armor stand or text display, or null. */
+   private static String tagText(Entity e) {
+      try {
+         if (e instanceof Display.TextDisplay t && t.textRenderState() != null) {
+            return Skyblock.strip(t.textRenderState().text().getString()).trim();
+         }
+         if (e.hasCustomName()) {
+            return Skyblock.strip(e.getCustomName().getString()).trim();
+         }
+      } catch (Throwable ignored) {
+      }
+      return null;
+   }
+
+   private void checkTag(Minecraft mc, Entity stand, Config c) {
+      if (this.checkedTags.contains(stand.getId())) {
          return;
       }
-      String name = Skyblock.strip(stand.getCustomName().getString());
-      if (!name.endsWith("❤")) {
+      String name = tagText(stand);
+      if (name == null) {
          return;
       }
-      this.checkedTags.add(stand.getId());
+      if (!name.contains("❤")) {
+         return;
+      }
       if (!name.contains("✯")) {
+         this.checkedTags.add(stand.getId());
          return;
       }
       // Withermancers' real entity is 3 ids below the tag (the two in between are their skulls); everything else is 1.
       int id = stand.getId() - (name.toUpperCase().contains("WITHERMANCER") ? 3 : 1);
       Entity mob = mc.level.getEntity(id);
-      if (mob == null || mob instanceof ArmorStand) {
+      if (mob == null || mob instanceof ArmorStand || mob instanceof Display || !(mob instanceof LivingEntity)) {
          mob = null;
-         AABB below = stand.getBoundingBox().move(0.0, -1.0, 0.0);
-         List<Entity> near = mc.level.getEntities(stand, below, e -> !(e instanceof ArmorStand) && !(e instanceof ExperienceOrb));
+         AABB below = stand.getBoundingBox().move(0.0, -1.0, 0.0).inflate(0.3, 1.0, 0.3);
+         List<Entity> near = mc.level.getEntities(stand, below, e -> !(e instanceof ArmorStand) && !(e instanceof Display) && !(e instanceof ExperienceOrb));
          for (Entity e : near) {
             if (!this.marked.containsKey(e.getId()) && !(e instanceof WitherBoss) && e instanceof LivingEntity && e != mc.player) {
                mob = e;
@@ -145,8 +169,30 @@ public final class StarMobHighlight extends Feature {
          }
       }
       if (mob != null) {
-         this.marked.put(mob.getId(), mob instanceof EnderMan ? c.felColor : c.starColor);
+         this.checkedTags.add(stand.getId());
+         this.mark(mob, mob instanceof EnderMan ? c.felColor : c.starColor);
       }
+   }
+
+   private void mark(Entity e, int color) {
+      this.marked.put(e.getId(), color);
+      if (c().mode != 1) {
+         e.setGlowingTag(true);
+      }
+   }
+
+   private void clearAll() {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.level != null) {
+         for (Integer id : this.marked.keySet()) {
+            Entity e = mc.level.getEntity(id);
+            if (e != null) {
+               e.setGlowingTag(false);
+            }
+         }
+      }
+      this.marked.clear();
+      this.checkedTags.clear();
    }
 
    private void render(LevelRenderContext ctx) {
@@ -175,8 +221,7 @@ public final class StarMobHighlight extends Feature {
 
    @Override
    protected void onToggle(boolean enabled) {
-      this.marked.clear();
-      this.checkedTags.clear();
+      this.clearAll();
    }
 
    public static final class Config {

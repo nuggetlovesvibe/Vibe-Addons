@@ -50,6 +50,10 @@ public final class VibeCommand {
                com.vibeaddons.features.endermanferocity.EndermanFerocity.toggleDebug();
                return 1;
             }))
+            .then(ClientCommands.literal("dungeondebug").executes(ctx -> {
+               com.vibeaddons.core.util.Dungeon.dump();
+               return 1;
+            }))
             .then(ClientCommands.literal("slayerdebug").executes(ctx -> {
                com.vibeaddons.features.partyslayer.PartySlayer.dump();
                return 1;
