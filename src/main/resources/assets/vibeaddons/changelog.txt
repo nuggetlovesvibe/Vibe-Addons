@@ -1,8 +1,11 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
-## 1.32.14
+## 1.32.15
 - GitHub releases: one release per version with a jar for each Minecraft version (Vibe-Addons-26.2.jar, Vibe-Addons-26.3.jar)
+
+## 1.32.14
+- Compact Damage: new Colours options to recolour the numbers, the k/m/b suffix and the symbols (Chroma works too), with an option to keep crit rainbow colours
 
 ## 1.32.13
 - New Auto Sell module (Misc): sells items on your list in NPC shops, trades and the Booster Cookie menu. Edit the list in its settings or with /autosell. Ported from quoi!
