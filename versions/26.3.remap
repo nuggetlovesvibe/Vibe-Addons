@@ -23,3 +23,5 @@ instanceof EnderMan -> instanceof Enderman
 .mulPose( -> .rotate(
 Lcom/mojang/blaze3d/pipeline/RenderPipeline; -> Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;
 com.mojang.blaze3d.PrimitiveTopology -> com.mojang.renderpearl.api.pipeline.PrimitiveTopology
+com.mojang.blaze3d.textures. -> com.mojang.renderpearl.api.textures.
+com.mojang.blaze3d.GpuFormat -> com.mojang.renderpearl.api.GpuFormat
