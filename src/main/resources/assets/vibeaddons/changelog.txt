@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.33.13
+- New Auto Claim Commission (Mining): claims finished commissions in the Royal Pigeon menu, and can use the pigeon automatically when a commission completes. Automates clicks, may be bannable.
+
 ## 1.33.12
 - Fixed Melody terminal solver sometimes showing the wrong column (old panes were never cleared), and a newly opened terminal sometimes being wiped by the previous one's close
 - Fixed puzzle solvers not detecting rooms: the room scan now retries chunks that arrive empty, and finds the corner marker at any height

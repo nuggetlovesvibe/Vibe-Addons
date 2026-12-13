@@ -113,6 +113,7 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.dojo.Dojo.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.commissionhud.CommissionHud.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.commissionhighlight.CommissionHighlight.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.autocommission.AutoClaimCommission.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.perfhud.PerfHud.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.scoreboard.CustomScoreboard.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.norecipebook.NoRecipeBook.INSTANCE);
