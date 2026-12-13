@@ -54,7 +54,7 @@ public final class ShaderPatcher {
       if (vertex && !has(source, "Sampler1")) {
          extra = "\n#define GALAXY_NO_DATA\n" + extra;
       }
-      if (System.getenv("VIBE_MIXIN_AUDIT") != null) {
+      if (System.getenv("VIBE_SHADER_CHECK") != null) {
          System.out.println("VIBE_SHADER_PATCHED " + path);
       }
       return renamed + extra;

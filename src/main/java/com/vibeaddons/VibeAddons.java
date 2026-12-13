@@ -67,6 +67,16 @@ public final class VibeAddons implements ClientModInitializer {
          }
          Runtime.getRuntime().halt(0);
       }
+      if ("1".equals(System.getenv("VIBE_SHADER_CHECK"))) {
+         // CI only: start the game until the first resource load finishes (vanilla shaders, with the Galaxy Hand
+         // patch, are compiled then), then quit. Shader errors land in the log.
+         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.getOverlay() == null && client.screen != null) {
+               System.out.println("VIBE_SHADERS_LOADED");
+               Runtime.getRuntime().halt(0);
+            }
+         });
+      }
       // Register every feature here. Each one lives in its own package under features/.
       FeatureManager.register(GalaxyHandFeature.INSTANCE);
       FeatureManager.register(TunnelMapsFeature.INSTANCE);
