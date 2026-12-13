@@ -17,7 +17,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
@@ -29,6 +28,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionResult;
@@ -49,7 +49,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Dojo helpers for the Crimson Isle Dojo, one per test (Force, Discipline, Mastery, Swiftness, Control, Tenacity). The
- * test is read from the "OBJECTIVES" chat message and cleared on "Your Rank:". Port of quoi!'s Dojo (jcnlk), GPL-3.0:
+ * test is read from the "Test of X OBJECTIVES" chat packet and cleared on "Your Rank:" / "CHALLENGE COMPLETED|FAILED"; /vibe dojodebug dumps state. Port of quoi!'s Dojo (jcnlk), GPL-3.0:
  * see LICENSE-GPL-3.0.txt. Swiftness shows the path; quoi!'s auto-walk isn't ported.
  */
 public final class Dojo extends Feature {
@@ -58,6 +58,8 @@ public final class Dojo extends Feature {
    private static final BlockPos CENTRE_BLOCK = BlockPos.containing(CENTRE);
    private static final Map<Item, Item> SWORD_HELMET = Map.of(Items.WOODEN_SWORD, Items.LEATHER_HELMET, Items.IRON_SWORD,
       Items.IRON_HELMET, Items.GOLDEN_SWORD, Items.GOLDEN_HELMET, Items.DIAMOND_SWORD, Items.DIAMOND_HELMET);
+   private static final java.util.regex.Pattern TEST_OF = java.util.regex.Pattern.compile("TEST OF (\\w+)");
+   private static final ArrayDeque<String> RECENT_CHAT = new ArrayDeque<>();
    private static final int[] MASTERY_COLORS = {0xFFFF5555, 0xFFFFAA00, 0xFFFFFF55, 0xFF55FF55};
 
    enum Test { NONE, FORCE, STAMINA, MASTERY, DISCIPLINE, SWIFTNESS, CONTROL, TENACITY }
@@ -141,25 +143,16 @@ public final class Dojo extends Feature {
    @Override
    public void init() {
       Config.get();
-      ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
-         if (overlay || !this.isEnabled() || !Skyblock.area().contains("Crimson")) {
-            return;
-         }
-         String s = Skyblock.strip(message.getString());
-         if (s.contains("Your Rank:")) {
-            this.test = Test.NONE;
-            this.reset();
-         } else if (s.contains("OBJECTIVES")) {
-            String up = s.toUpperCase();
-            this.test = Test.NONE;
-            for (Test t : Test.values()) {
-               if (t != Test.NONE && up.contains(t.name())) {
-                  this.test = t;
-                  break;
-               }
+      // Read from the packet so chat filters (ours or another mod's) can't hide the start/end lines from us.
+      // No island check: the sidebar shows "⏣ Dojo" there, not "Crimson Isle"; active() checks distance instead.
+      PacketHooks.register(packet -> {
+         if (packet instanceof ClientboundSystemChatPacket p && !p.overlay()) {
+            try {
+               this.onChat(Skyblock.strip(p.content().getString()));
+            } catch (Throwable ignored) {
             }
-            this.reset();
          }
+         return false;
       });
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
          try {
@@ -179,18 +172,12 @@ public final class Dojo extends Feature {
             return InteractionResult.PASS;
          }
          Config c = c();
-         if (this.active(Test.FORCE) && c.forceBlock && helmet(z) == Items.LEATHER_HELMET) {
+         if (this.active(Test.FORCE) && c.forceBlock && negative(z)) {
             return InteractionResult.FAIL;
          }
          if (this.active(Test.DISCIPLINE)) {
             Item held = player.getMainHandItem().getItem();
-            Item helmet = helmet(z);
-            Item sword = null;
-            for (Map.Entry<Item, Item> e : SWORD_HELMET.entrySet()) {
-               if (e.getValue() == helmet) {
-                  sword = e.getKey();
-               }
-            }
+            Item sword = swordFor(z);
             if (sword == null || held == sword) {
                return InteractionResult.PASS;
             }
@@ -231,6 +218,121 @@ public final class Dojo extends Feature {
          }
          return false;
       });
+   }
+
+   private void onChat(String s) {
+      if (!s.contains("OBJECTIVES") && !s.contains("Your Rank:") && !s.contains("CHALLENGE ")) {
+         return;
+      }
+      synchronized (RECENT_CHAT) {
+         RECENT_CHAT.addLast(s.replace('\n', '|'));
+         while (RECENT_CHAT.size() > 6) {
+            RECENT_CHAT.removeFirst();
+         }
+      }
+      if (!this.isEnabled()) {
+         return;
+      }
+      if (s.contains("Your Rank:") || s.contains("CHALLENGE COMPLETED") || s.contains("CHALLENGE FAILED")) {
+         this.test = Test.NONE;
+         this.reset();
+         return;
+      }
+      String up = s.toUpperCase(java.util.Locale.ROOT);
+      Test found = Test.NONE;
+      java.util.regex.Matcher m = TEST_OF.matcher(up);
+      if (m.find()) {
+         try {
+            found = Test.valueOf(m.group(1));
+         } catch (IllegalArgumentException ignored) {
+         }
+      }
+      if (found == Test.NONE) {
+         for (Test t : Test.values()) {
+            if (t != Test.NONE && up.contains(t.name())) {
+               found = t;
+               break;
+            }
+         }
+      }
+      if (found != Test.NONE) {
+         this.test = found;
+         this.reset();
+      }
+   }
+
+   /** The mob's name tag: its own custom name, or the name of the armor stand floating over it. Stripped, or "". */
+   private static String tag(LivingEntity e) {
+      if (e.hasCustomName() && e.getCustomName() != null) {
+         return Skyblock.strip(e.getCustomName().getString());
+      }
+      if (e.level() == null) {
+         return "";
+      }
+      AABB above = new AABB(e.getX() - 0.6, e.getY(), e.getZ() - 0.6, e.getX() + 0.6, e.getY() + 3.2, e.getZ() + 0.6);
+      String best = "";
+      double bestD = Double.MAX_VALUE;
+      for (ArmorStand s : e.level().getEntitiesOfClass(ArmorStand.class, above, ArmorStand::hasCustomName)) {
+         double d = s.distanceToSqr(e);
+         if (d < bestD && s.getCustomName() != null) {
+            bestD = d;
+            best = Skyblock.strip(s.getCustomName().getString());
+         }
+      }
+      return best;
+   }
+
+   /** Force: a zombie worth minus points (leather helmet, or a "-" in its tag). */
+   private static boolean negative(LivingEntity z) {
+      return helmet(z) == Items.LEATHER_HELMET || tag(z).contains("-");
+   }
+
+   /** Discipline: the sword this zombie needs, from its helmet or the last word of its tag (Wood/Iron/Gold/Diamond). */
+   private static Item swordFor(LivingEntity z) {
+      Item helmet = helmet(z);
+      for (Map.Entry<Item, Item> e : SWORD_HELMET.entrySet()) {
+         if (e.getValue() == helmet) {
+            return e.getKey();
+         }
+      }
+      String t = tag(z).trim();
+      String last = t.substring(t.lastIndexOf(' ') + 1).toLowerCase(java.util.Locale.ROOT);
+      return switch (last) {
+         case "wood", "wooden" -> Items.WOODEN_SWORD;
+         case "iron" -> Items.IRON_SWORD;
+         case "gold", "golden" -> Items.GOLDEN_SWORD;
+         case "diamond" -> Items.DIAMOND_SWORD;
+         default -> null;
+      };
+   }
+
+   /** /vibe dojodebug: what the Dojo helpers see. */
+   public static void dump() {
+      Minecraft mc = Minecraft.getInstance();
+      Dojo d = INSTANCE;
+      if (mc.player == null || mc.level == null) {
+         return;
+      }
+      com.vibeaddons.core.util.Chat.mod("§eDojo: enabled=" + d.isEnabled() + " test=" + d.test + " dist="
+         + Math.round(Math.sqrt(mc.player.position().distanceToSqr(CENTRE))) + " area=\"" + Skyblock.area() + "\"");
+      synchronized (RECENT_CHAT) {
+         for (String s : RECENT_CHAT) {
+            com.vibeaddons.core.util.Chat.mod("§7chat: " + s);
+         }
+      }
+      AABB box = new AABB(CENTRE, CENTRE).inflate(25.0);
+      int n = 0;
+      for (LivingEntity e : mc.level.getEntitiesOfClass(LivingEntity.class, box, e -> e instanceof Zombie || e instanceof WitherSkeleton)) {
+         if (n++ >= 8) {
+            break;
+         }
+         Item sword = swordFor(e);
+         com.vibeaddons.core.util.Chat.mod("§7" + e.getType().toShortString() + " helmet=" + helmet(e) + " tag=\"" + tag(e) + "\" neg="
+            + negative(e) + " sword=" + sword);
+      }
+      com.vibeaddons.core.util.Chat.mod("§7stands=" + mc.level.getEntitiesOfClass(ArmorStand.class, box, Entity::isAlive).size()
+         + " fireballs=" + d.fireballs.size() + " wool(mastery)=" + d.mastery.size() + " wool(swift)=" + d.swift.size()
+         + " marked=" + d.marked.size() + " control=" + (d.controlTarget != null));
    }
 
    private static Item helmet(LivingEntity e) {
@@ -289,14 +391,14 @@ public final class Dojo extends Feature {
          case FORCE -> {
             if (c.forceHighlight && this.active(Test.FORCE)) {
                this.marked.addAll(mc.level.getEntitiesOfClass(Zombie.class, new AABB(CENTRE, CENTRE).inflate(11.0),
-                  z -> z.isAlive() && helmet(z) == Items.LEATHER_HELMET));
+                  z -> z.isAlive() && negative(z)));
             }
          }
          case DISCIPLINE -> {
-            Item want = SWORD_HELMET.get(p.getMainHandItem().getItem());
-            if (c.disciplineHighlight && want != null && this.active(Test.DISCIPLINE)) {
+            Item held = p.getMainHandItem().getItem();
+            if (c.disciplineHighlight && SWORD_HELMET.containsKey(held) && this.active(Test.DISCIPLINE)) {
                this.marked.addAll(mc.level.getEntitiesOfClass(Zombie.class, new AABB(CENTRE, CENTRE).inflate(16.0),
-                  z -> z.isAlive() && helmet(z) == want));
+                  z -> z.isAlive() && swordFor(z) == held));
             }
          }
          case MASTERY -> this.tickMastery(mc, c);
@@ -386,7 +488,8 @@ public final class Dojo extends Feature {
    }
 
    private void tickTenacity(Minecraft mc) {
-      for (ArmorStand s : mc.level.getEntitiesOfClass(ArmorStand.class, new AABB(CENTRE, CENTRE).inflate(25.0), Entity::isAlive)) {
+      for (ArmorStand s : mc.level.getEntitiesOfClass(ArmorStand.class, new AABB(CENTRE, CENTRE).inflate(25.0),
+            s -> s.isAlive() && !s.isCustomNameVisible())) {
          this.fireballs.computeIfAbsent(s.getId(), id -> new Fireball(s));
       }
       Iterator<Fireball> it = this.fireballs.values().iterator();
