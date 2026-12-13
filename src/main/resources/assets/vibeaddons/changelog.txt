@@ -1,8 +1,16 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
-## 1.33.9
+## 1.33.10
 - New module: Scrollable Tooltips (Misc, off by default). Scroll item tooltips that are taller than the screen with the mouse wheel. Settings for speed, smooth scrolling and direction. Idea from the Scrollable Tooltips mod
+
+## 1.33.9
+- Terminal Solvers is now a full port of NoammAddons' terminal solver: a custom terminal menu showing only what to click (scale, slot gap, padding, Rect / Bordered / Button slots, background, border, rainbow border, title and every solution colour with opacity), clicks on the hovered solution or with the drop key (max CPS), first click delay, break timeout re-sync, click and completion sounds that replace Hypixel's, and blocking double-opens of a terminal
+- Terminal Solvers: Auto Terminal (click delay range, None / Random / Human / Skizo click order, per-terminal toggles, Melody auto with first click delay and Melody skip) and a Fake InvWalk progress HUD
+- Terminal Simulator: practise every terminal offline with /termsim [name|random] or from the settings, with an Auto next option
+- New Screen Stretch: stretched resolution in game (4:3, 5:4, 5:3, 16:10 or a custom ratio) without changing your monitor resolution
+- Screen Stretch: "Scale mod HUDs with the screen" toggle; off keeps mod HUDs in place when you switch resolution or aspect ratio, so you don't have to move them again
+- Smoother custom font: the mod's own font (Inter) is now drawn unhinted at high resolution with smooth scaling, so it looks clean and even at every GUI and HUD scale and on nametags. Text widths and layout don't change
 
 ## 1.33.8
 - New installs now start with every module turned off. Turn on what you want in the menu (Right Shift). Existing settings are kept.

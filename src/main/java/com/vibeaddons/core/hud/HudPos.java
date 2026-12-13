@@ -14,8 +14,23 @@ public final class HudPos {
       this.fy = fy;
    }
 
+   /**
+    * Width of the frame HUD x fractions are measured in. Normally the screen; with Screen Stretch's "keep mod
+    * HUDs in place" it is a fixed 16:9 frame around the centre, so a resolution or aspect change doesn't move them.
+    */
+   public static float frame(int w) {
+      return com.vibeaddons.features.screenstretch.ScreenStretch.hudFrame(w);
+   }
+
    public int x(int w) {
-      return Math.round(this.fx * w);
+      float f = frame(w);
+      return Math.max(0, Math.min(Math.max(0, w - 1), Math.round(w / 2.0F + (this.fx - 0.5F) * f)));
+   }
+
+   /** The fraction to store for a left edge at x. */
+   public static float fraction(int x, int w) {
+      float f = frame(w);
+      return f <= 0 ? 0.0F : 0.5F + (x - w / 2.0F) / f;
    }
 
    public int y(int h) {
@@ -23,7 +38,7 @@ public final class HudPos {
    }
 
    public void set(int x, int y, float scale, int w, int h) {
-      this.fx = w <= 0 ? 0.0F : (float)x / w;
+      this.fx = w <= 0 ? 0.0F : fraction(x, w);
       this.fy = h <= 0 ? 0.0F : (float)y / h;
       this.scale = scale;
    }

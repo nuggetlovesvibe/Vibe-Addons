@@ -95,7 +95,7 @@ public final class CustomScoreboard extends Feature {
          int[] sz = size(lines);
          int lx = liveX(c, w, sz[0]);
          if (c.rightAnchor && w > 0) {
-            c.pos.fx = (float)lx / w; // keep the Edit GUI box where it is drawn
+            c.pos.fx = com.vibeaddons.core.hud.HudPos.fraction(lx, w); // keep the Edit GUI box where it is drawn
          }
          g.pose().translate(lx, c.pos.y(h));
          g.pose().scale(c.pos.scale, c.pos.scale);
