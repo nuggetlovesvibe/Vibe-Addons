@@ -67,12 +67,12 @@ public final class CommissionHighlight extends Feature {
    }
 
    /** The Royal Pigeon "Commissions" menu, or an Emissary's menu. */
-   private static boolean commissionMenu(AbstractContainerScreen<?> screen) {
+   public static boolean commissionMenu(AbstractContainerScreen<?> screen) {
       String title = Skyblock.strip(screen.getTitle().getString()).toLowerCase(Locale.ROOT);
       return title.contains("commission") || title.contains("emissary");
    }
 
-   private static boolean completed(ItemStack stack) {
+   public static boolean completed(ItemStack stack) {
       String name = Skyblock.strip(stack.getHoverName().getString()).toLowerCase(Locale.ROOT);
       if (name.contains("milestone") || name.contains("filter") || name.contains("close") || name.contains("go back")) {
          return false;
