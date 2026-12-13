@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.32.19
+- Your license key is now remembered per Minecraft account, so swapping accounts no longer asks for it again
+
 ## 1.32.18
 - Ferocity Tracker: proc count resets after 10s with no procs (new "Reset after idle" setting, 0 = never)
 
