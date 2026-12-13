@@ -153,6 +153,10 @@ public final class EndermanFerocity extends Feature {
          while (!this.recentProcs.isEmpty() && now - this.recentProcs.peekFirst() > 1000L) {
             this.recentProcs.pollFirst();
          }
+         int idle = c().resetAfter;
+         if (idle > 0 && this.sessionProcs > 0 && !this.inFight() && now - this.lastProc > idle * 1000L) {
+            this.sessionProcs = 0; // idle: start a fresh count
+         }
          if (mc.player.tickCount % 5 == 0) {
             this.scanBoss(mc);
          }
@@ -419,6 +423,8 @@ public final class EndermanFerocity extends Feature {
       public boolean showSession = true;
       public boolean chatSummary = true;
       public boolean hideIdle = true;
+      /** Seconds without a proc before the count resets; 0 = never. */
+      public int resetAfter = 10;
       public Bubble.Style bubble = defaultStyle();
       public HudPos pos = new HudPos(0.02F, 0.55F);
 
@@ -460,6 +466,7 @@ public final class EndermanFerocity extends Feature {
          }));
          this.rows.add(new Header("Counting"));
          this.rows.add(new Slider("Count radius", 4.0, 40.0, 1.0, () -> c.radius, v -> c.radius = (int)Math.round(v), v -> Math.round(v) + " blocks"));
+         this.rows.add(new Slider("Reset after idle", 0.0, 60.0, 1.0, () -> c.resetAfter, v -> c.resetAfter = (int)Math.round(v), v -> Math.round(v) == 0 ? "Never" : Math.round(v) + "s"));
          this.rows.add(new Toggle("Chat summary after boss", () -> c.chatSummary, v -> c.chatSummary = v));
          this.rows.add(new Header("Display"));
          this.rows.add(new Toggle("Show Fatal Tempo", () -> c.showTempo, v -> c.showTempo = v));
