@@ -1,6 +1,15 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.33.11
+- New Floor 7 modules (Dungeons, off by default), ported from NoammAddons: Simon Says (button order, wrong click blocking, stage HUD, break / restart alerts with party chat), Arrow Align (clicks left per arrow, wrong click blocking), Maxor Crystals (spawn timer, placement time with PB, place reminder), F7 Titles (crystal, wither stun / death, lightning and terminal progress titles as bubble notifications) and Terminal Waypoints (highlights inactive terminals in your section, flashes on click)
+- New modules ported from quoi!: Splits (blood, portal and every boss phase, real and server tick times), Tick Timers (Storm pad, Goldor start and death tick), Lights Device (hide useless levers, highlight the right ones, optional triggerbot) and Score Calculator (live score, breakdown, secrets needed for 300, 270 / 300 bubbles)
+- New module: Rag Axe Timer. Cast, buff and cooldown timer, with bubbles when the buff starts, ends or is cancelled
+- New module: Mask Timers. Bonzo's Mask, Spirit Mask and Phoenix cooldowns with proc and ready bubbles
+- New module: Party Finder Helper. Shows the classes each party is missing, highlights parties that need your class and that you can join, and dims ones you can't
+- Terminal solver menu now opens instantly instead of showing the normal chest for a moment
+- Fixed puzzle solvers sometimes not starting in a puzzle room (room rotation was missed when the corner block sat at a different height)
+
 ## 1.33.10
 - New module: Scrollable Tooltips (Misc, off by default). Scroll item tooltips that are taller than the screen with the mouse wheel. Settings for speed, smooth scrolling and direction. Idea from the Scrollable Tooltips mod
 

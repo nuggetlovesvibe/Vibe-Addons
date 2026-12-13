@@ -42,6 +42,7 @@ public final class Dungeon {
    private static long locAt;
    private static boolean inDungeon;
    private static int floor = -1;
+   private static boolean master;
    private static final Pattern FLOOR = Pattern.compile("\\((?:([FM])(\\d)|E)\\)");
    private static final Pattern TAB_AREA = Pattern.compile("(?:Area|Dungeon):\\s*(?:The\\s*)?Catacombs", Pattern.CASE_INSENSITIVE);
 
@@ -66,6 +67,7 @@ public final class Dungeon {
       locAt = now;
       boolean in = false;
       int f = -1;
+      boolean m7 = false;
       try {
          for (String raw : com.vibeaddons.features.tunnelmaps.Area.sidebarLines()) {
             String l = letters(raw);
@@ -75,6 +77,7 @@ public final class Dungeon {
                Matcher m = FLOOR.matcher(l.replace(" ", ""));
                if (m.find()) {
                   f = m.group(2) == null ? 0 : m.group(2).charAt(0) - '0';
+                  m7 = "M".equals(m.group(1));
                }
             }
          }
@@ -94,6 +97,13 @@ public final class Dungeon {
       }
       inDungeon = in;
       floor = in ? f : -1;
+      master = in && m7;
+   }
+
+   /** Master Mode run (from "The Catacombs (M7)"). */
+   public static boolean master() {
+      refreshLocation();
+      return master;
    }
 
    public static boolean inDungeon() {

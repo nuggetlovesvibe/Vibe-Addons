@@ -462,6 +462,29 @@ public final class DungeonScan {
 
    // ---------------------------------------------------------------- rotation & secrets
 
+   /**
+    * The blue terracotta marking a room's corner: at the room's roof height, or on top of the corner column itself
+    * (puzzle rooms often have a core column taller or shorter than the corner, which hid their rotation).
+    */
+   private static BlockPos blueCorner(ClientLevel lvl, int x, int z, int roof) {
+      if (!lvl.hasChunk(x >> 4, z >> 4)) {
+         return null;
+      }
+      Block blue = Blocks.DYED_TERRACOTTA.blue();
+      BlockPos at = new BlockPos(x, roof, z);
+      if (lvl.getBlockState(at).is(blue)) {
+         return at;
+      }
+      int top = highestY(lvl, x, z);
+      if (top > 0) {
+         at = new BlockPos(x, top, z);
+         if (lvl.getBlockState(at).is(blue)) {
+            return at;
+         }
+      }
+      return null;
+   }
+
    private static void findRotation(ClientLevel lvl, Unique u) {
       if (u.rotation != null || u.data == null || u.data.isUnknown()) {
          return;
@@ -501,9 +524,9 @@ public final class DungeonScan {
          int[] cx = {minX - HALF, maxX + HALF, maxX + HALF, minX - HALF};
          int[] cz = {minZ - HALF, minZ - HALF, maxZ + HALF, maxZ + HALF};
          for (int i = 0; i < 4; i++) {
-            p.set(cx[i], u.highest, cz[i]);
-            if (lvl.hasChunk(p.getX() >> 4, p.getZ() >> 4) && lvl.getBlockState(p).is(blue)) {
-               setRotation(u, i, p.immutable());
+            BlockPos hit = blueCorner(lvl, cx[i], cz[i], u.highest);
+            if (hit != null) {
+               setRotation(u, i, hit);
                return;
             }
          }
@@ -511,12 +534,14 @@ public final class DungeonScan {
       }
       for (Tile t : rooms) {
          for (int i = 0; i < 4; i++) {
-            p.set(t.x + CLAY_CORNERS[i][0], u.highest, t.z + CLAY_CORNERS[i][1]);
-            if (!lvl.hasChunk(p.getX() >> 4, p.getZ() >> 4)) {
+            int x = t.x + CLAY_CORNERS[i][0];
+            int z = t.z + CLAY_CORNERS[i][1];
+            if (!lvl.hasChunk(x >> 4, z >> 4)) {
                return;
             }
-            if (lvl.getBlockState(p).is(blue)) {
-               setRotation(u, i, p.immutable());
+            BlockPos hit = blueCorner(lvl, x, z, u.highest);
+            if (hit != null) {
+               setRotation(u, i, hit);
                return;
             }
          }

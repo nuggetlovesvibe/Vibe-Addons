@@ -155,4 +155,25 @@ public final class WorldBoxes {
          b.addVertex(p, q[0], q[1], q[2]).setColor(r, g, bl, a);
       }
    }
+
+   /** A billboard text label at a world position (scale 1 = nametag size). */
+   public static void text(LevelRenderContext ctx, Vec3 at, String text, float scale, boolean throughWalls) {
+      text(ctx, at, text, 0xFFFFFF, scale, throughWalls);
+   }
+
+   /** Same, in an RGB colour. */
+   public static void text(LevelRenderContext ctx, Vec3 at, String text, int rgb, float scale, boolean throughWalls) {
+      net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+      var cam = ctx.levelState().cameraRenderState;
+      PoseStack pose = ctx.poseStack();
+      net.minecraft.network.chat.Component comp = net.minecraft.network.chat.Component.literal(text);
+      float s = 0.025F * scale;
+      pose.pushPose();
+      pose.translate((float)(at.x - cam.pos.x), (float)(at.y - cam.pos.y), (float)(at.z - cam.pos.z));
+      pose.mulPose(cam.orientation);
+      pose.scale(s, -s, s);
+      ctx.submitNodeCollector().submitText(pose, -mc.font.width(comp) / 2.0F, 0.0F, comp.getVisualOrderText(), true,
+         throughWalls ? net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH : net.minecraft.client.gui.Font.DisplayMode.NORMAL, 15728880, 0xFF000000 | rgb, 0, 0);
+      pose.popPose();
+   }
 }

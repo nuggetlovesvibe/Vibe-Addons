@@ -154,8 +154,21 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.screenstretch.ScreenStretch.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.autoclosechest.AutoCloseChest.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.nametags.NametagTweaks.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.floor7.SimonSays.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.floor7.ArrowAlign.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.floor7.MaxorCrystals.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.floor7.F7Titles.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.floor7.TerminalWaypoints.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.quoi.Splits.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.quoi.TickTimers.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.quoi.LightsDevice.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.quoi.ScoreCalculator.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.timers.RagAxeTimer.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.timers.MaskTimers.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.partyfinder.PartyFinderHelper.INSTANCE);
       com.vibeaddons.core.util.PartyTracker.register();
       com.vibeaddons.core.util.Ticks.register();
+      com.vibeaddons.core.util.F7.register();
       com.vibeaddons.core.util.ServerStats.register();
 
       com.vibeaddons.core.License.register();

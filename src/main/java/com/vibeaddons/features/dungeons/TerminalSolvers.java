@@ -173,6 +173,9 @@ public final class TerminalSolvers extends Feature {
             pendingWindow = h == null ? -1 : p.getContainerId();
             pendingHandler = h;
             pendingTitle = t;
+            if (h != null) {
+               begin(); // the custom menu takes over from the very first frame, before the items arrive
+            }
          } else if (packet instanceof ClientboundContainerSetContentPacket p && p.containerId() == pendingWindow && pendingHandler != null) {
             open(p.items());
          } else if (packet instanceof ClientboundContainerSetSlotPacket p) {
@@ -312,7 +315,8 @@ public final class TerminalSolvers extends Feature {
 
    // ---------------------------------------------------------------- listener
 
-   private static void open(List<ItemStack> items) {
+   /** The terminal's window is opening: show the custom menu straight away (its items follow in the next packet). */
+   private static void begin() {
       Term h = pendingHandler;
       int win = pendingWindow;
       String t = pendingTitle;
@@ -323,6 +327,16 @@ public final class TerminalSolvers extends Feature {
       windowId = win;
       openTime = System.currentTimeMillis();
       fcDelay = randomIn(c().fcDelayMin, c().fcDelayMax);
+   }
+
+   private static void open(List<ItemStack> items) {
+      Term h = pendingHandler;
+      if (!inTerm || handler != h || windowId != pendingWindow) {
+         begin();
+      }
+      ITEMS.clear();
+      CLICKED.clear();
+      h.reset();
       for (int i = 0; i < Math.min(items.size(), h.slotCount); i++) {
          ITEMS.put(i, items.get(i));
       }
