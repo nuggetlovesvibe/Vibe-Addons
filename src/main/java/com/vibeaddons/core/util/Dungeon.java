@@ -15,7 +15,7 @@ import net.minecraft.world.phys.AABB;
  */
 public final class Dungeon {
    /** "[45] Name ♲ (Mage XL)" / "[12] [MVP+] Name (DEAD)". */
-   private static final Pattern TAB = Pattern.compile("^\\[\\d+] (?:\\[[^]]+] )*([A-Za-z0-9_]{1,16}) .*\\((\\w+)(?: (\\w+))?\\)$");
+   private static final Pattern TAB = Pattern.compile("\\[\\d+] (?:\\[[^]]+] )*([A-Za-z0-9_]{1,16}) .*\\((\\w+)(?: (\\w+))?\\)$");
    private static final AABB[] BOSS = {
       box(-14, 55, 49, -72, 146, -40),
       box(-40, 99, -40, 24, 54, 59),
@@ -39,20 +39,72 @@ public final class Dungeon {
       return new AABB(Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1), Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1));
    }
 
+   private static long locAt;
+   private static boolean inDungeon;
+   private static int floor = -1;
+   private static final Pattern FLOOR = Pattern.compile("\\((?:([FM])(\\d)|E)\\)");
+   private static final Pattern TAB_AREA = Pattern.compile("(?:Area|Dungeon):\\s*(?:The\\s*)?Catacombs", Pattern.CASE_INSENSITIVE);
+
+   /** Keeps letters, digits, spaces and brackets: Hypixel splits sidebar lines with emoji/odd glyphs mid-word. */
+   private static String letters(String raw) {
+      String t = Skyblock.strip(raw);
+      StringBuilder b = new StringBuilder(t.length());
+      for (int i = 0; i < t.length(); i++) {
+         char c = t.charAt(i);
+         if (c < 128 && (Character.isLetterOrDigit(c) || c == ' ' || c == '(' || c == ')' || c == ':')) {
+            b.append(c);
+         }
+      }
+      return b.toString();
+   }
+
+   private static void refreshLocation() {
+      long now = System.currentTimeMillis();
+      if (now - locAt < 1000L) {
+         return;
+      }
+      locAt = now;
+      boolean in = false;
+      int f = -1;
+      try {
+         for (String raw : com.vibeaddons.features.tunnelmaps.Area.sidebarLines()) {
+            String l = letters(raw);
+            String squashed = l.replace(" ", "").toLowerCase(java.util.Locale.ROOT);
+            if (squashed.contains("thecatacombs")) {
+               in = true;
+               Matcher m = FLOOR.matcher(l.replace(" ", ""));
+               if (m.find()) {
+                  f = m.group(2) == null ? 0 : m.group(2).charAt(0) - '0';
+               }
+            }
+         }
+         if (!in) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.getConnection() != null) {
+               for (PlayerInfo p : mc.getConnection().getOnlinePlayers()) {
+                  Component name = p.getTabListDisplayName();
+                  if (name != null && TAB_AREA.matcher(letters(name.getString())).find()) {
+                     in = true;
+                     break;
+                  }
+               }
+            }
+         }
+      } catch (Throwable ignored) {
+      }
+      inDungeon = in;
+      floor = in ? f : -1;
+   }
+
    public static boolean inDungeon() {
-      return Skyblock.area().contains("Catacombs");
+      refreshLocation();
+      return inDungeon;
    }
 
    /** 1-7 from "The Catacombs (M7)", 0 for Entrance, -1 when unknown. */
    public static int floor() {
-      String a = Skyblock.area();
-      int open = a.indexOf('(');
-      int close = a.indexOf(')', open + 1);
-      if (open < 0 || close < 0) {
-         return -1;
-      }
-      char c = a.charAt(close - 1);
-      return Character.isDigit(c) ? c - '0' : 0;
+      refreshLocation();
+      return floor;
    }
 
    public static boolean inBoss() {
@@ -86,7 +138,7 @@ public final class Dungeon {
                   continue;
                }
                Matcher m = TAB.matcher(Skyblock.strip(name.getString()).trim());
-               if (m.matches()) {
+               if (m.find()) {
                   String clazz = m.group(2);
                   boolean dead = clazz.equalsIgnoreCase("DEAD");
                   String prev = "";
@@ -124,5 +176,40 @@ public final class Dungeon {
          case "Tank" -> 0xFF55FF55;
          default -> 0xFFAAAAAA;
       };
+   }
+
+   /** /vibe dungeondebug: what the dungeon features see. */
+   public static void dump() {
+      locAt = 0L;
+      teamAt = 0L;
+      Chat.mod("§7In dungeon: §f" + inDungeon() + " §7floor: §f" + floor() + " §7boss: §f" + inBoss());
+      for (String raw : com.vibeaddons.features.tunnelmaps.Area.sidebarLines()) {
+         String l = Skyblock.strip(raw).trim();
+         if (!l.isEmpty()) {
+            Chat.mod("§8sidebar: §7" + l);
+         }
+      }
+      StringBuilder t = new StringBuilder();
+      for (Teammate m : teammates()) {
+         t.append(m.name()).append(" (").append(m.clazz()).append(m.dead() ? ", dead" : "").append(") ");
+      }
+      Chat.mod("§7Teammates: §f" + (t.length() == 0 ? "none" : t.toString()));
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.level != null && mc.player != null) {
+         int stars = 0;
+         String sample = null;
+         for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) {
+            if (e.hasCustomName() && e.distanceToSqr(mc.player) < 40 * 40) {
+               String n = Skyblock.strip(e.getCustomName().getString());
+               if (n.contains("✯")) {
+                  stars++;
+                  if (sample == null) {
+                     sample = n + " [" + e.getClass().getSimpleName() + "]";
+                  }
+               }
+            }
+         }
+         Chat.mod("§7Starred tags within 40 blocks: §f" + stars + (sample == null ? "" : " §7e.g. §f" + sample));
+      }
    }
 }
