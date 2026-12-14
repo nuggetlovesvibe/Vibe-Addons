@@ -1,9 +1,12 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
-## 1.33.16
+## 1.33.17
 - I4 Solver (F7 Devices): highlights the emerald to shoot, finished blocks and a predicted next block, and shows a title when the device is done. Port of NoammAddons
 - New module: Auto I4 (Dungeons, off by default). Aims and shoots the I4 emeralds for you, rod and mask swaps, leaps out when done, optional Last Breath debuff. May be bannable
+
+## 1.33.16
+- Removed the Body Shape cosmetic
 
 ## 1.33.15
 - New menu fonts: Roboto, Geist, Montserrat, Manrope, Plus Jakarta Sans, Outfit, IBM Plex Sans, DM Sans and Space Grotesk (Menu Settings > Font)
