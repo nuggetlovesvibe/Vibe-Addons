@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.33.22
+- New Room Notifications (Dungeons): "Room Cleared!" when your room's map checkmark appears and "Secrets Done!" when you find its last secret, with optional sound
+
 ## 1.33.21
 - Settings now live in .minecraft/vibeaddons-config and save the moment you change them. Copy that folder to share your setup or move it to another instance
 - /vibe config shows the folder. /vibe config save <name> and /vibe config load <name> keep presets (loading applies on restart)

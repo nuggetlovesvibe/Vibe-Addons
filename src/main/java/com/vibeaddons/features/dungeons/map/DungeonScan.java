@@ -315,10 +315,15 @@ public final class DungeonScan {
    // ---------------------------------------------------------------- grid helpers
 
    public static Unique roomAt(double x, double z) {
-      int gx = Math.clamp(Math.round((x - START_X) / ROOM) * 2, 0, 10);
-      int gz = Math.clamp(Math.round((z - START_Z) / ROOM) * 2, 0, 10);
-      Tile t = GRID[gz * 11 + gx];
+      Tile t = GRID[cellAt(x, z)];
       return t == null || t.door ? null : t.unique;
+   }
+
+   /** GRID index of the room cell at a world position. */
+   public static int cellAt(double x, double z) {
+      int gx = (int)Math.clamp(Math.round((x - START_X) / ROOM) * 2, 0, 10);
+      int gz = (int)Math.clamp(Math.round((z - START_Z) / ROOM) * 2, 0, 10);
+      return gz * 11 + gx;
    }
 
    private static void addToUnique(Tile t, int row, int col, String name) {
