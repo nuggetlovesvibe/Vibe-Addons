@@ -9,7 +9,7 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.network.chat.Component;
 
-/** /vibe opens the menu, /vibe list lists features, /vibe toggle &lt;id&gt; flips one, /vibe disableall turns every module off, /vibe update checks for / installs updates, /vibe config opens the shareable config folder. Stand-in until the main menu exists. */
+/** /vibe opens the menu, /vibe list lists features, /vibe toggle &lt;id&gt; flips one, /vibe disableall turns every module off, /vibe update checks for / installs updates, /vibe config shows the shareable config folder. Stand-in until the main menu exists. */
 public final class VibeCommand {
    private VibeCommand() {
    }
@@ -93,10 +93,6 @@ public final class VibeCommand {
       var names = ConfigFolder.profileNames();
       if (!names.isEmpty()) {
          src.sendFeedback(Component.literal("§7Saved presets: §f" + String.join(", ", names)));
-      }
-      try {
-         net.minecraft.util.Util.getPlatform().openPath(dir);
-      } catch (Exception ignored) {
       }
       return 1;
    }
