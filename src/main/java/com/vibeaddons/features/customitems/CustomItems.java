@@ -554,7 +554,7 @@ public final class CustomItems extends Feature {
                flush(out, run, style);
                if (f == ChatFormatting.RESET) {
                   style = Style.EMPTY.withItalic(false);
-               } else if (f.isColor()) {
+               } else if (TextColor.fromLegacyFormat(f) != null) {
                   style = Style.EMPTY.withItalic(false).withColor(f);
                } else {
                   style = style.applyFormat(f);
