@@ -9,7 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import net.fabricmc.loader.api.FabricLoader;
 
-/** Stores which features are on, in config/vibeaddons/features.json. */
+/** Stores which features are on, in vibeaddons-config/features.json. dir() is for caches/downloads. */
 public final class FeatureConfig {
    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
    private static FeatureConfig instance;
@@ -22,7 +22,7 @@ public final class FeatureConfig {
    }
 
    private static Path file() {
-      return dir().resolve("features.json");
+      return ConfigFolder.dir().resolve("features.json");
    }
 
    public static FeatureConfig get() {
@@ -70,7 +70,7 @@ public final class FeatureConfig {
 
    public void save() {
       try {
-         Files.createDirectories(dir());
+         Files.createDirectories(file().getParent());
          Files.writeString(file(), GSON.toJson(this.enabled));
       } catch (Exception ignored) {
       }

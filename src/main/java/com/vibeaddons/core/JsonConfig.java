@@ -6,7 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.function.Supplier;
 
-/** Loads and saves a module's settings object as config/vibeaddons/&lt;name&gt;.json. */
+/** Loads and saves a module's settings object as vibeaddons-config/&lt;name&gt;.json (see ConfigFolder). */
 public final class JsonConfig {
    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
@@ -14,7 +14,7 @@ public final class JsonConfig {
    }
 
    private static Path file(String name) {
-      return FeatureConfig.dir().resolve(name + ".json");
+      return ConfigFolder.dir().resolve(name + ".json");
    }
 
    public static <T> T load(String name, Class<T> type, Supplier<T> fallback) {
@@ -33,7 +33,7 @@ public final class JsonConfig {
 
    public static void save(String name, Object value) {
       try {
-         Files.createDirectories(FeatureConfig.dir());
+         Files.createDirectories(ConfigFolder.dir());
          Files.writeString(file(name), GSON.toJson(value));
       } catch (Exception ignored) {
       }

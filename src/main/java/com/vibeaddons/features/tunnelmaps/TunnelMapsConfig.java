@@ -38,7 +38,7 @@ public final class TunnelMapsConfig {
    }
 
    private static Path file() {
-      return FabricLoader.getInstance().getConfigDir().resolve("vibeaddons").resolve("tunnelmaps.json");
+      return com.vibeaddons.core.ConfigFolder.dir().resolve("tunnelmaps.json");
    }
 
    /** Settings file of the standalone Tunnel Maps mod, imported on first launch. */

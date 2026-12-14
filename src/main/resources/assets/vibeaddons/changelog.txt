@@ -1,6 +1,10 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.33.16
+- Settings now live in .minecraft/vibeaddons-config and save the moment you change them. Copy that folder to share your setup or move it to another instance
+- /vibe config opens the folder. /vibe config save <name> and /vibe config load <name> keep presets (loading applies on restart)
+
 ## 1.33.15
 - New menu fonts: Roboto, Geist, Montserrat, Manrope, Plus Jakarta Sans, Outfit, IBM Plex Sans, DM Sans and Space Grotesk (Menu Settings > Font)
 - Long dropdowns open upwards when they would run off the screen

@@ -40,6 +40,11 @@ public class BodyShapeScreen extends VibeScreen {
    }
 
    @Override
+   protected boolean autoSave() {
+      return false;
+   }
+
+   @Override
    protected void save() {
       BodyShapeConfig.get().save();
       CosmeticFlags.share();

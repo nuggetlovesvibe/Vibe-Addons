@@ -50,6 +50,11 @@ public class CapeEditScreen extends CapeBaseScreen {
    }
 
    @Override
+   protected boolean autoSave() {
+      return false;
+   }
+
+   @Override
    protected void save() {
       if (this.cropChanged) {
          this.cropChanged = false;
