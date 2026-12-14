@@ -1,9 +1,12 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
-## 1.33.16
+## 1.33.17
 - Secret Waypoints: fixed waypoints pointing the wrong way in rooms like Withermancer. Every corner is now checked at the roof first before the looser checks, so blue terracotta decor no longer gives the room the wrong rotation
 - /vibe dungeondebug also shows the current room's rotation, corner and how many secret waypoints it has
+
+## 1.33.16
+- Removed the Body Shape cosmetic
 
 ## 1.33.15
 - New menu fonts: Roboto, Geist, Montserrat, Manrope, Plus Jakarta Sans, Outfit, IBM Plex Sans, DM Sans and Space Grotesk (Menu Settings > Font)
