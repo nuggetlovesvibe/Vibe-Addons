@@ -1,6 +1,12 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.33.23
+- Custom Items: pick the item model from a searchable grid of every Minecraft and SkyBlock item (heads too), no typing needed
+- Custom Items: name colour, gradient and bold options (also recolours the real name if you leave the name empty)
+- Custom Items: the custom name now also shows above the hotbar when you hold the item
+- Custom Items: armor model is now a dropdown
+
 ## 1.33.22
 - New Room Notifications (Dungeons): "Room Cleared!" when your room's map checkmark appears and "Secrets Done!" when you find its last secret, with optional sound
 

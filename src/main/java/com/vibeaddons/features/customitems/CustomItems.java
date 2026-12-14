@@ -123,7 +123,7 @@ public final class CustomItems extends Feature {
       });
 
       ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
-         if (!active || !c().names || lines.isEmpty()) {
+         if (lines.isEmpty()) {
             return;
          }
          Component name = customName(stack);
@@ -405,17 +405,30 @@ public final class CustomItems extends Feature {
 
    // ---------------------------------------------------------------- hooks (called from mixins)
 
-   /** Custom name for the tooltip, or null. */
-   static Component customName(ItemStack stack) {
+   /** Custom name (tooltip and held-item popup), or null if this item has none. */
+   public static Component customName(ItemStack stack) {
+      if (!active || !c().names || stack == null || stack.isEmpty()) {
+         return null;
+      }
       String uuid = ItemData.uuid(stack);
       if (uuid.isEmpty()) {
          return null;
       }
-      String raw = c().customNames.get(uuid);
+      CustomItemsConfig cfg = c();
+      String raw = cfg.customNames.get(uuid);
+      Integer color = cfg.nameColors.get(uuid);
+      Integer gradient = cfg.nameGradients.get(uuid);
+      boolean bold = Boolean.TRUE.equals(cfg.nameBold.get(uuid));
       if (raw == null) {
-         return null;
+         if (color == null && gradient == null && !bold) {
+            return null;
+         }
+         // Only recolouring: keep the real name's text.
+         raw = stack.getHoverName().getString();
       }
-      return NAME_CACHE.computeIfAbsent(raw, CustomItems::parseName);
+      String key = raw + "\u0000" + color + "\u0000" + gradient + "\u0000" + bold;
+      String text = raw;
+      return NAME_CACHE.computeIfAbsent(key, k -> parseName(text, color, gradient, bold));
    }
 
    /** Dye colour override (DyedItemColor.getOrDefault). */
@@ -448,7 +461,7 @@ public final class CustomItems extends Feature {
          return t != null ? t : original;
       }
       if (type == DataComponents.PROFILE) {
-         if (!c().heads || !stack.is(Items.PLAYER_HEAD)) return original;
+         if (!c().heads) return original;
          String uuid = ItemData.uuid(stack);
          if (uuid.isEmpty()) return original;
          String tex = c().helmetTextures.get(uuid);
@@ -530,32 +543,45 @@ public final class CustomItems extends Feature {
 
    // ---------------------------------------------------------------- names
 
-   /** Parses a name with &amp; codes (&amp;a, &amp;l, ...) and &amp;#RRGGBB hex colours. Not italic unless asked. */
    static Component parseName(String raw) {
-      MutableComponent out = Component.empty().withStyle(s -> s.withItalic(false));
-      Style style = Style.EMPTY.withItalic(false);
+      return parseName(raw, null, null, false);
+   }
+
+   /**
+    * Parses a name with &amp; codes (&amp;a, &amp;l, ...) and &amp;#RRGGBB hex colours. Text without its own colour code
+    * gets {@code color}, or a gradient from it (white if none) to {@code gradient}. Never italic unless asked.
+    */
+   static Component parseName(String raw, Integer color, Integer gradient, boolean bold) {
+      record Run(String text, Style style, boolean colored) {}
+      List<Run> runs = new ArrayList<>();
+      Style base = Style.EMPTY.withItalic(false).withBold(bold ? Boolean.TRUE : null);
+      Style style = base;
+      boolean colored = false;
       StringBuilder run = new StringBuilder();
       int i = 0;
       while (i < raw.length()) {
          char ch = raw.charAt(i);
-         if ((ch == '&' || ch == '§') && i + 1 < raw.length()) {
+         if ((ch == '&' || ch == '\u00a7') && i + 1 < raw.length()) {
             char code = Character.toLowerCase(raw.charAt(i + 1));
             if (code == '#' && i + 8 <= raw.length()) {
                Integer col = hex(raw.substring(i + 2, i + 8));
                if (col != null) {
-                  flush(out, run, style);
-                  style = Style.EMPTY.withItalic(false).withColor(TextColor.fromRgb(col));
+                  if (!run.isEmpty()) { runs.add(new Run(run.toString(), style, colored)); run.setLength(0); }
+                  style = base.withColor(TextColor.fromRgb(col));
+                  colored = true;
                   i += 8;
                   continue;
                }
             }
             ChatFormatting f = ChatFormatting.getByCode(code);
             if (f != null) {
-               flush(out, run, style);
+               if (!run.isEmpty()) { runs.add(new Run(run.toString(), style, colored)); run.setLength(0); }
                if (f == ChatFormatting.RESET) {
-                  style = Style.EMPTY.withItalic(false);
+                  style = base;
+                  colored = false;
                } else if (TextColor.fromLegacyFormat(f) != null) {
-                  style = Style.EMPTY.withItalic(false).withColor(f);
+                  style = base.withColor(f);
+                  colored = true;
                } else {
                   style = style.applyFormat(f);
                }
@@ -566,14 +592,32 @@ public final class CustomItems extends Feature {
          run.append(ch);
          i++;
       }
-      flush(out, run, style);
+      if (!run.isEmpty()) {
+         runs.add(new Run(run.toString(), style, colored));
+      }
+      int plainLen = 0;
+      for (Run r : runs) {
+         if (!r.colored()) plainLen += r.text().codePointCount(0, r.text().length());
+      }
+      MutableComponent out = Component.empty().withStyle(s -> s.withItalic(false));
+      int from = color != null ? color : 0xFFFFFF;
+      int done = 0;
+      for (Run r : runs) {
+         if (r.colored() || (color == null && gradient == null)) {
+            out.append(Component.literal(r.text()).setStyle(r.style()));
+         } else if (gradient == null) {
+            out.append(Component.literal(r.text()).setStyle(r.style().withColor(TextColor.fromRgb(color))));
+         } else {
+            int[] cps = r.text().codePoints().toArray();
+            for (int cp : cps) {
+               float t = plainLen <= 1 ? 0.0F : (float)done / (plainLen - 1);
+               int col = OkLabColor.interpolate(from, gradient, t);
+               out.append(Component.literal(new String(Character.toChars(cp))).setStyle(r.style().withColor(TextColor.fromRgb(col))));
+               done++;
+            }
+         }
+      }
       return out;
    }
 
-   private static void flush(MutableComponent out, StringBuilder run, Style style) {
-      if (!run.isEmpty()) {
-         out.append(Component.literal(run.toString()).setStyle(style));
-         run.setLength(0);
-      }
-   }
 }

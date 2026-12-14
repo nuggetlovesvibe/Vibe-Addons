@@ -20,6 +20,11 @@ public final class CustomItemsConfig {
 
    /** Name with &amp; colour codes (&amp;#RRGGBB for hex). */
    public Map<String, String> customNames = new HashMap<>();
+   /** Base colour of the name (RGB), used where the name has no colour code. */
+   public Map<String, Integer> nameColors = new HashMap<>();
+   /** End colour of a gradient across the name, from the name colour (or white). */
+   public Map<String, Integer> nameGradients = new HashMap<>();
+   public Map<String, Boolean> nameBold = new HashMap<>();
    public Map<String, Integer> dyeColors = new HashMap<>();
    public Map<String, AnimatedDye> animatedDyes = new HashMap<>();
    public Map<String, Trim> armorTrims = new HashMap<>();
@@ -87,6 +92,9 @@ public final class CustomItemsConfig {
       if (instance == null) {
          CustomItemsConfig c = JsonConfig.load("customitems", CustomItemsConfig.class, CustomItemsConfig::new);
          if (c.customNames == null) c.customNames = new HashMap<>();
+         if (c.nameColors == null) c.nameColors = new HashMap<>();
+         if (c.nameGradients == null) c.nameGradients = new HashMap<>();
+         if (c.nameBold == null) c.nameBold = new HashMap<>();
          if (c.dyeColors == null) c.dyeColors = new HashMap<>();
          if (c.animatedDyes == null) c.animatedDyes = new HashMap<>();
          if (c.armorTrims == null) c.armorTrims = new HashMap<>();
@@ -104,6 +112,9 @@ public final class CustomItemsConfig {
    public int count() {
       java.util.Set<String> all = new java.util.HashSet<>();
       all.addAll(this.customNames.keySet());
+      all.addAll(this.nameColors.keySet());
+      all.addAll(this.nameGradients.keySet());
+      all.addAll(this.nameBold.keySet());
       all.addAll(this.dyeColors.keySet());
       all.addAll(this.animatedDyes.keySet());
       all.addAll(this.armorTrims.keySet());
@@ -115,12 +126,15 @@ public final class CustomItemsConfig {
    }
 
    public boolean isEmpty() {
-      return this.customNames.isEmpty() && this.dyeColors.isEmpty() && this.animatedDyes.isEmpty() && this.armorTrims.isEmpty()
+      return this.customNames.isEmpty() && this.nameColors.isEmpty() && this.nameGradients.isEmpty() && this.nameBold.isEmpty() && this.dyeColors.isEmpty() && this.animatedDyes.isEmpty() && this.armorTrims.isEmpty()
          && this.glints.isEmpty() && this.helmetTextures.isEmpty() && this.itemModels.isEmpty() && this.armorModels.isEmpty();
    }
 
    public void clear(String uuid) {
       this.customNames.remove(uuid);
+      this.nameColors.remove(uuid);
+      this.nameGradients.remove(uuid);
+      this.nameBold.remove(uuid);
       this.dyeColors.remove(uuid);
       this.animatedDyes.remove(uuid);
       this.armorTrims.remove(uuid);
@@ -132,6 +146,9 @@ public final class CustomItemsConfig {
 
    public void clearAll() {
       this.customNames.clear();
+      this.nameColors.clear();
+      this.nameGradients.clear();
+      this.nameBold.clear();
       this.dyeColors.clear();
       this.animatedDyes.clear();
       this.armorTrims.clear();
