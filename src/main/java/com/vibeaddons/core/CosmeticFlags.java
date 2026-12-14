@@ -21,8 +21,6 @@ import org.slf4j.LoggerFactory;
 /** On/off cosmetics shared with every Vibe Addons user, one bit each (synced via /v1/flags). */
 public final class CosmeticFlags {
    public static final int KIPPY_HAT = 1;
-   /** Body Shape on; its two 0-15 sizes ride in bits 2-5 (chest) and 6-9 (hips). */
-   public static final int BODY_SHAPE = 2;
    private static final Logger LOG = LoggerFactory.getLogger("vibeaddons");
    private static final String API = "https://api.vibeaddons.workers.dev/v1/flags";
    private static final long REFRESH_MS = 60000L;
@@ -74,7 +72,7 @@ public final class CosmeticFlags {
    }
 
    private static int own() {
-      return (KippyHatFeature.INSTANCE.isEnabled() ? KIPPY_HAT : 0) | com.vibeaddons.features.bodyshape.BodyShape.INSTANCE.flags();
+      return (KippyHatFeature.INSTANCE.isEnabled() ? KIPPY_HAT : 0);
    }
 
    /** Whether another player (by entity id) has this cosmetic on. */
