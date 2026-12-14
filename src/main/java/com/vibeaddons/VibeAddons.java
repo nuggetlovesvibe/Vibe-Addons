@@ -104,6 +104,7 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.playerscale.PlayerScale.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.musicdisplay.MusicDisplay.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.petdisplay.PetDisplay.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.blockcoords.BlockCoords.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.zoom.Zoom.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.chatpeek.ChatPeek.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.chattweaks.ChatTweaks.INSTANCE);
