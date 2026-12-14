@@ -1,0 +1,235 @@
+// Port of Skyblocker's Custom Items (https://github.com/SkyblockerMod/Skyblocker), LGPL-3.0: see LICENSE-LGPL-3.0.txt.
+package com.vibeaddons.features.customitems;
+
+import com.vibeaddons.core.ui.VibeScreen;
+import com.vibeaddons.core.util.ItemData;
+import com.vibeaddons.features.packdisabler.PackDisabler;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+/** Editor for one item's looks. Changes show live on the preview and in game. */
+public class CustomizeItemScreen extends VibeScreen {
+   private static final String[] GLINT = {"Default", "On", "Off"};
+   private final ItemStack stack;
+   private final String uuid;
+   private String headId = "";
+
+   public CustomizeItemScreen(Screen parent, ItemStack stack) {
+      super("Customize Item", parent);
+      this.stack = stack;
+      this.uuid = ItemData.uuid(stack);
+   }
+
+   private static CustomItemsConfig c() {
+      return CustomItemsConfig.get();
+   }
+
+   private void changed() {
+      CustomItems.refresh();
+   }
+
+   @Override
+   protected void buildRows() {
+      CustomItemsConfig c = c();
+      String id = this.uuid;
+      this.rows.add(new Header("Name"));
+      this.rows.add(new TextInput("Name", "&6My Item", 120, () -> c.customNames.getOrDefault(id, ""), v -> {
+         if (v.isEmpty()) c.customNames.remove(id); else c.customNames.put(id, v);
+         this.changed();
+      }));
+
+      if (CustomItems.dyeable(this.stack)) {
+         this.rows.add(new Header("Dye"));
+         this.rows.add(new Toggle("Custom dye", () -> c.dyeColors.containsKey(id), v -> {
+            if (v) c.dyeColors.put(id, 0xFF55AA); else c.dyeColors.remove(id);
+            this.changed();
+         }));
+         this.rows.add(new ColorPicker("Dye colour", false, () -> 0xFF000000 | c.dyeColors.getOrDefault(id, 0xFF55AA), v -> {
+            c.dyeColors.put(id, v & 0xFFFFFF);
+            this.changed();
+         }));
+         this.rows.add(new Toggle("Animated dye", () -> c.animatedDyes.containsKey(id), v -> {
+            if (v) c.animatedDyes.put(id, new CustomItemsConfig.AnimatedDye(0xFF55AA, 0x55FFFF, 2.0F, true, 0.0F)); else c.animatedDyes.remove(id);
+            this.changed();
+         }));
+         this.rows.add(new ColorPicker("Animation start", false, () -> 0xFF000000 | anim(id).keyframes.get(0).color, v -> {
+            anim(id).keyframes.get(0).color = v & 0xFFFFFF;
+            this.changed();
+         }));
+         this.rows.add(new ColorPicker("Animation end", false, () -> {
+            List<CustomItemsConfig.Keyframe> k = anim(id).keyframes;
+            return 0xFF000000 | k.get(k.size() - 1).color;
+         }, v -> {
+            List<CustomItemsConfig.Keyframe> k = anim(id).keyframes;
+            k.get(k.size() - 1).color = v & 0xFFFFFF;
+            this.changed();
+         }));
+         this.rows.add(new Slider("Animation seconds", 0.1, 10.0, 0.1, () -> anim(id).duration, v -> {
+            anim(id).duration = (float)v;
+            this.changed();
+         }, v -> String.format("%.1fs", v)));
+         this.rows.add(new Toggle("Cycle back", () -> anim(id).cycleBack, v -> {
+            anim(id).cycleBack = v;
+            this.changed();
+         }));
+         this.rows.add(new Slider("Animation delay", 0.0, 10.0, 0.1, () -> anim(id).delay, v -> {
+            anim(id).delay = (float)v;
+            this.changed();
+         }, v -> String.format("%.1fs", v)));
+      }
+
+      if (CustomItems.trimmable(this.stack)) {
+         List<String> materials = CustomItems.trimMaterials();
+         List<String> patterns = CustomItems.trimPatterns();
+         String[] matOpts = withNone(materials);
+         String[] patOpts = pretty(patterns);
+         this.rows.add(new Header("Armor Trim"));
+         this.rows.add(new Dropdown("Trim material", matOpts, () -> {
+            CustomItemsConfig.Trim t = c.armorTrims.get(id);
+            return t == null ? 0 : materials.indexOf(t.material) + 1;
+         }, i -> {
+            if (i <= 0 || patterns.isEmpty()) {
+               c.armorTrims.remove(id);
+            } else {
+               CustomItemsConfig.Trim t = c.armorTrims.get(id);
+               c.armorTrims.put(id, new CustomItemsConfig.Trim(materials.get(i - 1), t != null ? t.pattern : patterns.get(0)));
+            }
+            this.changed();
+         }));
+         this.rows.add(new Dropdown("Trim pattern", patOpts, () -> {
+            CustomItemsConfig.Trim t = c.armorTrims.get(id);
+            return t == null ? 0 : Math.max(0, patterns.indexOf(t.pattern));
+         }, i -> {
+            if (i < 0 || i >= patterns.size() || materials.isEmpty()) {
+               return;
+            }
+            CustomItemsConfig.Trim t = c.armorTrims.get(id);
+            c.armorTrims.put(id, new CustomItemsConfig.Trim(t != null ? t.material : materials.get(0), patterns.get(i)));
+            this.changed();
+         }));
+         this.rows.add(new TextInput("Armor model", "minecraft:netherite", 80, () -> c.armorModels.getOrDefault(id, ""), v -> {
+            setId(c.armorModels, id, v);
+            this.changed();
+         }));
+      }
+
+      if (this.stack.is(Items.PLAYER_HEAD)) {
+         this.rows.add(new Header("Head Texture"));
+         this.rows.add(new TextInput("Look like item", "WISE_DRAGON_HELMET", 60, () -> this.headId, v -> {
+            this.headId = v;
+            String tex = v.isBlank() ? null : PackDisabler.headTexture(v.trim().toUpperCase());
+            if (tex != null) {
+               c.helmetTextures.put(id, tex);
+               this.changed();
+            }
+         }));
+         this.rows.add(new Link("Paste texture (base64)", () -> c.helmetTextures.containsKey(id) ? "Set" : "None", () -> {
+            String clip = Minecraft.getInstance().keyboardHandler.getClipboard();
+            String tex = clip == null ? null : CustomItems.headTexture(clip);
+            if (tex != null) {
+               c.helmetTextures.put(id, tex);
+               this.changed();
+            }
+            return null;
+         }));
+         this.rows.add(new Link("Remove head texture", () -> "", () -> {
+            c.helmetTextures.remove(id);
+            this.headId = "";
+            this.changed();
+            return null;
+         }));
+      }
+
+      this.rows.add(new Header("Look"));
+      this.rows.add(new Dropdown("Enchant glint", GLINT, () -> {
+         Boolean g = c.glints.get(id);
+         return g == null ? 0 : g ? 1 : 2;
+      }, i -> {
+         if (i == 1) c.glints.put(id, true); else if (i == 2) c.glints.put(id, false); else c.glints.remove(id);
+         this.changed();
+      }));
+      this.rows.add(new TextInput("Item model", "minecraft:diamond_sword", 80, () -> c.itemModels.getOrDefault(id, ""), v -> {
+         setId(c.itemModels, id, v);
+         this.changed();
+      }));
+      this.rows.add(new Header("Reset"));
+      this.rows.add(new Link("Reset this item", () -> "", () -> {
+         c.clear(id);
+         this.headId = "";
+         this.changed();
+         return null;
+      }));
+   }
+
+   private static CustomItemsConfig.AnimatedDye anim(String id) {
+      return c().animatedDyes.computeIfAbsent(id, k -> new CustomItemsConfig.AnimatedDye(0xFF55AA, 0x55FFFF, 2.0F, true, 0.0F));
+   }
+
+   private static void setId(java.util.Map<String, String> map, String id, String v) {
+      String t = v.trim();
+      if (t.isEmpty()) {
+         map.remove(id);
+      } else if (t.contains(":") && Identifier.tryParse(t) != null) {
+         map.put(id, t);
+      }
+   }
+
+   private static String[] withNone(List<String> ids) {
+      List<String> out = new ArrayList<>();
+      out.add("None");
+      for (String s : ids) out.add(prettyId(s));
+      return out.toArray(new String[0]);
+   }
+
+   private static String[] pretty(List<String> ids) {
+      String[] out = new String[ids.size()];
+      for (int i = 0; i < out.length; i++) out[i] = prettyId(ids.get(i));
+      return out.length == 0 ? new String[]{"None"} : out;
+   }
+
+   private static String prettyId(String id) {
+      String p = id.startsWith("minecraft:") ? id.substring(10) : id;
+      p = p.replace('_', ' ');
+      return p.isEmpty() ? p : Character.toUpperCase(p.charAt(0)) + p.substring(1);
+   }
+
+   @Override
+   protected int cardWidth() {
+      return 130;
+   }
+
+   @Override
+   protected void drawCard(GuiGraphicsExtractor g, int x, int y, int w, int h, int mx, int my) {
+      g.text(this.font, "Preview", x + 8, y + 8, ACCENT, false);
+      int size = 48;
+      int ix = x + (w - size) / 2;
+      int iy = y + 30;
+      g.pose().pushMatrix();
+      g.pose().translate(ix, iy);
+      g.pose().scale(3.0F, 3.0F);
+      g.item(this.stack, 0, 0);
+      g.pose().popMatrix();
+      Component name = c().names ? CustomItems.customName(this.stack) : null;
+      if (name == null) {
+         name = this.stack.getHoverName();
+      }
+      int ny = iy + size + 12;
+      for (var line : this.font.split(name, w - 16)) {
+         g.text(this.font, line, x + 8, ny, -1, true);
+         ny += 10;
+      }
+      g.text(this.font, "Only you see this.", x + 8, y + h - 14, TEXT_DIM, false);
+   }
+
+   @Override
+   protected void save() {
+      c().save();
+   }
+}
