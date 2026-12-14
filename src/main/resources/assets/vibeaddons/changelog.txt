@@ -1,8 +1,11 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
-## 1.33.17
+## 1.33.18
 - New Room Notifications (Dungeons): "Room Cleared!" when your room's map checkmark appears and "Secrets Done!" when you find its last secret, with optional sound
+
+## 1.33.17
+- New module: Custom Items (Cosmetics), ported from Skyblocker. Give your own items a custom name, dye colour, animated dye, armor trim, enchant glint, head texture or item/armor model. Only you see it. Hold the item and type /customitem
 
 ## 1.33.16
 - Removed the Body Shape cosmetic
