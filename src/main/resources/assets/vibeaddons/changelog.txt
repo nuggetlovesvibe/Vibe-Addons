@@ -1,8 +1,12 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
-## 1.33.18
+## 1.33.19
 - New Gyro Overlay (Dungeons): shows the Gyrokinetic Wand's 10-block pull ring where you aim, red with a timer while on cooldown
+
+## 1.33.18
+- I4 Solver (F7 Devices): highlights the emerald to shoot, finished blocks and a predicted next block, and shows a title when the device is done. Port of NoammAddons
+- New module: Auto I4 (Dungeons, off by default). Aims and shoots the I4 emeralds for you, rod and mask swaps, leaps out when done, optional Last Breath debuff. May be bannable
 
 ## 1.33.17
 - New module: Custom Items (Cosmetics), ported from Skyblocker. Give your own items a custom name, dye colour, animated dye, armor trim, enchant glint, head texture or item/armor model. Only you see it. Hold the item and type /customitem
