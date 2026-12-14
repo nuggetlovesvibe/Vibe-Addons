@@ -220,6 +220,18 @@ public final class Dungeon {
             }
          }
          Chat.mod("§7Starred tags within 40 blocks: §f" + stars + (sample == null ? "" : " §7e.g. §f" + sample));
+         com.vibeaddons.features.dungeons.map.DungeonScan.Unique room = com.vibeaddons.features.dungeons.map.DungeonScan.currentRoom;
+         if (room != null) {
+            int n = 0;
+            for (java.util.List<net.minecraft.core.BlockPos> l : room.secrets.values()) {
+               n += l.size();
+            }
+            Chat.mod("§7Room: §f" + room.name + " §7shape: §f" + (room.data == null ? "?" : room.data.shape()) + " §7rotation: §f"
+               + room.rotation + " §7corner: §f" + (room.clay == null ? "none" : room.clay.getX() + " " + room.clay.getZ())
+               + " §7secret waypoints: §f" + n);
+         } else {
+            Chat.mod("§7Room: §fnone");
+         }
       }
    }
 }
