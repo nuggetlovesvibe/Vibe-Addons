@@ -88,6 +88,7 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(ChatCommands.INSTANCE);
       FeatureManager.register(CommandKeybinds.INSTANCE);
       FeatureManager.register(EtherwarpOverlay.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.gyro.GyroOverlay.INSTANCE);
       FeatureManager.register(CorpseEsp.INSTANCE);
       FeatureManager.register(SlotBinding.INSTANCE);
       FeatureManager.register(ItemRarityFeature.INSTANCE);
