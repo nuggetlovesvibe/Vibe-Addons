@@ -86,7 +86,8 @@
 		"customitems.DyedItemColorMixin",
 		"customitems.DataComponentHolderMixin",
 		"customitems.ItemModelResolverMixin",
-		"customitems.EquipmentLayerRendererMixin"
+		"customitems.EquipmentLayerRendererMixin",
+		"customitems.HudItemNameMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

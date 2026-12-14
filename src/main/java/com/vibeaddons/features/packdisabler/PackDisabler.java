@@ -377,6 +377,12 @@ public final class PackDisabler extends Feature {
       }
    }
 
+   /** SkyBlock item ID to its classic vanilla model, from the item table. Starts loading the table if needed. */
+   public static Map<String, Identifier> skyblockModels() {
+      loadItems();
+      return java.util.Collections.unmodifiableMap(MODELS);
+   }
+
    /** Base64 head texture of a SkyBlock item ID from the item table, or null. Starts loading the table if needed. */
    public static String headTexture(String skyblockId) {
       loadItems();
