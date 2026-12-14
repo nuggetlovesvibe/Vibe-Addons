@@ -377,6 +377,12 @@ public final class PackDisabler extends Feature {
       }
    }
 
+   /** Base64 head texture of a SkyBlock item ID from the item table, or null. Starts loading the table if needed. */
+   public static String headTexture(String skyblockId) {
+      loadItems();
+      return TEXTURES.get(skyblockId);
+   }
+
    /** The head texture for an item that used to be a skull (or the given profile). */
    public static ResolvableProfile profile(ItemStack stack, ResolvableProfile current) {
       if (!active() || stack.isEmpty() || stack.is(Items.PLAYER_HEAD)) {
