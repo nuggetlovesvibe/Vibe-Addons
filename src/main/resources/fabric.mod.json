@@ -3,13 +3,14 @@
 	"id": "vibeaddons",
 	"version": "${version}",
 	"name": "Vibe Addons",
-	"description": "All-in-one Hypixel Skyblock mod. Type /vibe for the menu. Includes Galaxy Hand and Tunnel Maps (port of SkyHanni's Tunnel Maps by Thunderblade73 and the SkyHanni contributors, LGPL-2.1), Render Optimiser and Item Animations (ports from quoi! by jcnlk, GPL-3.0), and Player Display, Chat Commands, Command Keybinds and Etherwarp Overlay (ports from Odin by odtheking, BSD-3-Clause), plus Corpse ESP for Glacite Mineshafts, Player ESP, Kippy Hat, and Slot Binding, Item Rarity, Protect Item and Dark Mode (ports from NoammAddons by Noamm9, CC0-1.0).",
+	"description": "All-in-one Hypixel Skyblock mod. Type /vibe for the menu. Includes Galaxy Hand and Tunnel Maps (port of SkyHanni's Tunnel Maps by Thunderblade73 and the SkyHanni contributors, LGPL-2.1), Render Optimiser and Item Animations (ports from quoi! by jcnlk, GPL-3.0), and Player Display, Chat Commands, Command Keybinds and Etherwarp Overlay (ports from Odin by odtheking, BSD-3-Clause), plus Corpse ESP for Glacite Mineshafts, Player ESP, Kippy Hat, Slot Binding, Item Rarity, Protect Item and Dark Mode (ports from NoammAddons by Noamm9, CC0-1.0), and Custom Items (port from Skyblocker by the Skyblocker contributors, LGPL-3.0).",
 	"authors": [
 		"nug"
 	],
 	"license": [
 		"CC0-1.0",
 		"LGPL-2.1",
+		"LGPL-3.0",
 		"GPL-3.0",
 		"BSD-3-Clause"
 	],

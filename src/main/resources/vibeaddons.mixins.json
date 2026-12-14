@@ -82,7 +82,11 @@
 		"nametags.EntityNameStateMixin",
 		"nametags.NameTagDisplayMixin",
 		"nametags.ArmorStandNameMixin",
-		"scrolltooltips.TooltipPositionMixin"
+		"scrolltooltips.TooltipPositionMixin",
+		"customitems.DyedItemColorMixin",
+		"customitems.DataComponentHolderMixin",
+		"customitems.ItemModelResolverMixin",
+		"customitems.EquipmentLayerRendererMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

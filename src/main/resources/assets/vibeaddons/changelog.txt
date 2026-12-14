@@ -1,9 +1,12 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
-## 1.33.17
+## 1.33.18
 - Secret Waypoints: fixed waypoints pointing the wrong way in rooms like Withermancer. Every corner is now checked at the roof first before the looser checks, so blue terracotta decor no longer gives the room the wrong rotation
 - /vibe dungeondebug also shows the current room's rotation, corner and how many secret waypoints it has
+
+## 1.33.17
+- New module: Custom Items (Cosmetics), ported from Skyblocker. Give your own items a custom name, dye colour, animated dye, armor trim, enchant glint, head texture or item/armor model. Only you see it. Hold the item and type /customitem
 
 ## 1.33.16
 - Removed the Body Shape cosmetic
