@@ -1,6 +1,10 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.33.15
+- New menu fonts: Roboto, Geist, Montserrat, Manrope, Plus Jakarta Sans, Outfit, IBM Plex Sans, DM Sans and Space Grotesk (Menu Settings > Font)
+- Long dropdowns open upwards when they would run off the screen
+
 ## 1.33.14
 - New module: Skyblock Kick (Misc). Countdown until you can rejoin SkyBlock after being kicked to a lobby, plus a Warp Cooldown timer, with bubble alerts
 - Party Finder Helper is now a port of NoammAddons': missing class letters and level requirement on each party, members coloured by class level and a Missing list in tooltips, your class read from the Catacombs Gate. Still highlights parties that need your class, and dims ones you can't join
