@@ -1,9 +1,9 @@
 {
-  "version": "1.33.18",
-  "jar": "Vibe-Addons-1.33.18-mc26.2.jar",
+  "version": "1.33.19",
+  "jar": "Vibe-Addons-1.33.19-mc26.2.jar",
   "minecraft": "26.2",
   "builds": {
-    "26.2": "Vibe-Addons-1.33.18-mc26.2.jar",
-    "26.3": "Vibe-Addons-1.33.18-mc26.3.jar"
+    "26.2": "Vibe-Addons-1.33.19-mc26.2.jar",
+    "26.3": "Vibe-Addons-1.33.19-mc26.3.jar"
   }
 }

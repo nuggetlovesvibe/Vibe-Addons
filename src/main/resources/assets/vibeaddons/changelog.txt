@@ -1,8 +1,11 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
-## 1.33.19
+## 1.33.20
 - New Room Notifications (Dungeons): "Room Cleared!" when your room's map checkmark appears and "Secrets Done!" when you find its last secret, with optional sound
+
+## 1.33.19
+- New Gyro Overlay (Dungeons): shows the Gyrokinetic Wand's 10-block pull ring where you aim, red with a timer while on cooldown
 
 ## 1.33.18
 - I4 Solver (F7 Devices): highlights the emerald to shoot, finished blocks and a predicted next block, and shows a title when the device is done. Port of NoammAddons
