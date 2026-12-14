@@ -48,6 +48,11 @@ public class PlayerScaleScreen extends VibeScreen {
    }
 
    @Override
+   protected boolean autoSave() {
+      return false;
+   }
+
+   @Override
    protected void save() {
       PlayerScaleConfig.get().save();
       PlayerScale.INSTANCE.share();

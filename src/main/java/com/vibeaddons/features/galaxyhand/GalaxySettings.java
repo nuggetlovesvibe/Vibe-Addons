@@ -70,7 +70,7 @@ public final class GalaxySettings {
    }
 
    private static Path file() {
-      return FabricLoader.getInstance().getConfigDir().resolve("vibeaddons").resolve("galaxyhand.json");
+      return com.vibeaddons.core.ConfigFolder.dir().resolve("galaxyhand.json");
    }
 
    /** Settings file of the standalone Galaxy Hand mod, imported on first launch. */

@@ -77,6 +77,11 @@ public class CapeScreen extends CapeBaseScreen {
    }
 
    @Override
+   protected boolean autoSave() {
+      return false;
+   }
+
+   @Override
    protected void save() {
       if (this.changed) {
          this.changed = false;

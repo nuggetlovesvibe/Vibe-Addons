@@ -9,7 +9,7 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.network.chat.Component;
 
-/** /vibe opens the menu, /vibe list lists features, /vibe toggle &lt;id&gt; flips one, /vibe disableall turns every module off, /vibe update checks for / installs updates. Stand-in until the main menu exists. */
+/** /vibe opens the menu, /vibe list lists features, /vibe toggle &lt;id&gt; flips one, /vibe disableall turns every module off, /vibe update checks for / installs updates, /vibe config shows the shareable config folder. Stand-in until the main menu exists. */
 public final class VibeCommand {
    private VibeCommand() {
    }
@@ -45,6 +45,18 @@ public final class VibeCommand {
                      com.vibeaddons.features.cape.CapeFeature.INSTANCE.setCape(StringArgumentType.getString(ctx, "link"));
                      return 1;
                   })))
+            .then(ClientCommands.literal("config")
+               .executes(ctx -> configFolder(ctx.getSource()))
+               .then(ClientCommands.literal("save")
+                  .then(ClientCommands.argument("name", StringArgumentType.word())
+                     .executes(ctx -> configSave(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
+               .then(ClientCommands.literal("load")
+                  .then(ClientCommands.argument("name", StringArgumentType.word())
+                     .suggests((ctx, b) -> {
+                        ConfigFolder.profileNames().forEach(b::suggest);
+                        return b.buildFuture();
+                     })
+                     .executes(ctx -> configLoad(ctx.getSource(), StringArgumentType.getString(ctx, "name"))))))
             .then(ClientCommands.literal("list").executes(ctx -> list(ctx.getSource())))
             .then(ClientCommands.literal("ferodebug").executes(ctx -> {
                com.vibeaddons.features.endermanferocity.EndermanFerocity.toggleDebug();
@@ -71,6 +83,50 @@ public final class VibeCommand {
                      return b.buildFuture();
                   })
                   .executes(ctx -> toggle(ctx.getSource(), StringArgumentType.getString(ctx, "feature")))))));
+   }
+
+   private static int configFolder(FabricClientCommandSource src) {
+      java.nio.file.Path dir = ConfigFolder.dir();
+      src.sendFeedback(Component.literal("§dConfig folder: §f" + dir.toAbsolutePath()));
+      src.sendFeedback(Component.literal("§7Saved on every setting change. Copy it into another .minecraft (game closed) to share your setup."));
+      src.sendFeedback(Component.literal("§7Presets: §f/vibe config save <name>§7, §f/vibe config load <name>"));
+      var names = ConfigFolder.profileNames();
+      if (!names.isEmpty()) {
+         src.sendFeedback(Component.literal("§7Saved presets: §f" + String.join(", ", names)));
+      }
+      return 1;
+   }
+
+   private static int configSave(FabricClientCommandSource src, String raw) {
+      String name = ConfigFolder.cleanName(raw);
+      if (name == null) {
+         src.sendError(Component.literal("Bad preset name"));
+         return 0;
+      }
+      try {
+         int n = ConfigFolder.saveProfile(name);
+         src.sendFeedback(Component.literal("§dSaved preset §f" + name + " §7(" + n + " files)"));
+         return 1;
+      } catch (Exception e) {
+         src.sendError(Component.literal("Couldn't save preset: " + e.getMessage()));
+         return 0;
+      }
+   }
+
+   private static int configLoad(FabricClientCommandSource src, String raw) {
+      String name = ConfigFolder.cleanName(raw);
+      try {
+         int n = name == null ? -1 : ConfigFolder.loadProfile(name);
+         if (n < 0) {
+            src.sendError(Component.literal("No preset named " + raw));
+            return 0;
+         }
+         src.sendFeedback(Component.literal("§dPreset §f" + name + " §dwill load on next launch §7(" + n + " files). Restart Minecraft to apply."));
+         return 1;
+      } catch (Exception e) {
+         src.sendError(Component.literal("Couldn't load preset: " + e.getMessage()));
+         return 0;
+      }
    }
 
    private static int keyHelp(FabricClientCommandSource src) {

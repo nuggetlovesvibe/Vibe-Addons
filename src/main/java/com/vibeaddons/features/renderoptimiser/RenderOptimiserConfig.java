@@ -2,7 +2,6 @@ package com.vibeaddons.features.renderoptimiser;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.vibeaddons.core.FeatureConfig;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -28,7 +27,7 @@ public final class RenderOptimiserConfig {
    public boolean hideHealerOrbs = false;
 
    private static Path file() {
-      return FeatureConfig.dir().resolve("renderoptimiser.json");
+      return com.vibeaddons.core.ConfigFolder.dir().resolve("renderoptimiser.json");
    }
 
    public static RenderOptimiserConfig get() {
@@ -50,7 +49,7 @@ public final class RenderOptimiserConfig {
    public void save() {
       this.containerDim = Math.max(0, Math.min(100, this.containerDim));
       try {
-         Files.createDirectories(FeatureConfig.dir());
+         Files.createDirectories(file().getParent());
          Files.writeString(file(), GSON.toJson(this));
       } catch (Exception ignored) {
       }
