@@ -1,9 +1,13 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
-## 1.33.20
+## 1.33.21
 - Settings now live in .minecraft/vibeaddons-config and save the moment you change them. Copy that folder to share your setup or move it to another instance
 - /vibe config shows the folder. /vibe config save <name> and /vibe config load <name> keep presets (loading applies on restart)
+
+## 1.33.20
+- Secret Waypoints: fixed waypoints pointing the wrong way in rooms like Withermancer. Every corner is now checked at the roof first before the looser checks, so blue terracotta decor no longer gives the room the wrong rotation
+- /vibe dungeondebug also shows the current room's rotation, corner and how many secret waypoints it has
 
 ## 1.33.19
 - New Gyro Overlay (Dungeons): shows the Gyrokinetic Wand's 10-block pull ring where you aim, red with a timer while on cooldown
