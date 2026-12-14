@@ -7,12 +7,12 @@ import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.features.quoi.LightsDevice;
 import net.minecraft.client.gui.screens.Screen;
 
-/** One module for the Floor 7 devices: Simon Says, Arrow Align and Lights Device, each with its own toggle and page. */
+/** One module for the Floor 7 devices: Simon Says, Arrow Align, Lights Device and I4, each with its own toggle and page. */
 public final class F7Devices extends Feature {
    public static final F7Devices INSTANCE = new F7Devices();
 
    private F7Devices() {
-      super("f7devices", "F7 Devices", "F7 device solvers: Simon Says, Arrow Align and Lights Device", Category.DUNGEONS, false);
+      super("f7devices", "F7 Devices", "F7 device solvers: Simon Says, Arrow Align, Lights Device and I4", Category.DUNGEONS, false);
    }
 
    @Override
@@ -37,7 +37,7 @@ public final class F7Devices extends Feature {
    /** Whether a device is on: the module and its own toggle. */
    public static boolean on(int device) {
       Config c = c();
-      return INSTANCE.isEnabled() && (device == 0 ? c.simonSays : device == 1 ? c.arrowAlign : c.lights);
+      return INSTANCE.isEnabled() && (device == 0 ? c.simonSays : device == 1 ? c.arrowAlign : device == 2 ? c.lights : c.i4);
    }
 
    public static void set(int device, boolean v) {
@@ -46,8 +46,10 @@ public final class F7Devices extends Feature {
          c.simonSays = v;
       } else if (device == 1) {
          c.arrowAlign = v;
-      } else {
+      } else if (device == 2) {
          c.lights = v;
+      } else {
+         c.i4 = v;
       }
       if (v && !INSTANCE.isEnabled()) {
          INSTANCE.setEnabled(true);
@@ -61,6 +63,7 @@ public final class F7Devices extends Feature {
       SimonSays.INSTANCE.init();
       ArrowAlign.INSTANCE.init();
       LightsDevice.INSTANCE.init();
+      I4Solver.INSTANCE.init();
    }
 
    public static final class Config {
@@ -68,6 +71,7 @@ public final class F7Devices extends Feature {
       public boolean simonSays = true;
       public boolean arrowAlign = true;
       public boolean lights = true;
+      public boolean i4 = true;
 
       public static Config get() {
          if (instance == null) {
@@ -97,6 +101,8 @@ public final class F7Devices extends Feature {
          this.rows.add(new Link("Arrow Align settings", () -> "", () -> ArrowAlign.INSTANCE.createSettingsScreen(this)));
          this.rows.add(new Toggle("Lights Device", () -> c.lights, v -> c.lights = v));
          this.rows.add(new Link("Lights Device settings", () -> "", () -> LightsDevice.INSTANCE.createSettingsScreen(this)));
+         this.rows.add(new Toggle("I4 Solver", () -> c.i4, v -> c.i4 = v));
+         this.rows.add(new Link("I4 Solver settings", () -> "", () -> I4Solver.INSTANCE.createSettingsScreen(this)));
       }
 
       @Override
