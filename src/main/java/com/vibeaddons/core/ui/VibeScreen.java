@@ -114,8 +114,29 @@ public abstract class VibeScreen extends VibeBaseScreen {
       return "V" + VibeAddons.version();
    }
 
-   /** Called when the screen closes. Save settings here. */
+   /** Called when the screen closes, and shortly after each edit (see autoSave). Save settings here. */
    protected void save() {
+   }
+
+   /** Return false if save() does more than write files (e.g. uploads), so it only runs on close. */
+   protected boolean autoSave() {
+      return true;
+   }
+
+   /** Time of the last edit not yet written to the config folder, or 0. */
+   private long editedAt;
+
+   private void edited() {
+      if (this.autoSave()) {
+         this.editedAt = net.minecraft.util.Util.getMillis();
+      }
+   }
+
+   private void flushEdits() {
+      if (this.editedAt != 0L && this.dragging == null && this.typing == null && net.minecraft.util.Util.getMillis() - this.editedAt > 400L) {
+         this.editedAt = 0L;
+         this.save();
+      }
    }
 
    /** Restores defaults. Return false (the default) to hide the Reset button. */
@@ -277,6 +298,7 @@ public abstract class VibeScreen extends VibeBaseScreen {
    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
       this.mouseX = mx;
       this.mouseY = my;
+      this.flushEdits();
       super.extractRenderState(g, mx, my, partialTick);
       if (this.openDropdown != null) {
          this.openAnim = Math.min(1.0F, this.openAnim + this.dt / 0.18F);
@@ -359,6 +381,7 @@ public abstract class VibeScreen extends VibeBaseScreen {
 
    @Override
    public boolean charTyped(net.minecraft.client.input.CharacterEvent e) {
+      this.edited();
       if (this.openDropdown instanceof ColorPicker cp && cp.hexFocused) {
          cp.typeHex(e.codepoint());
          return true;
@@ -382,6 +405,7 @@ public abstract class VibeScreen extends VibeBaseScreen {
          return true;
       }
       if (this.typing != null) {
+         this.edited();
          int k = e.key();
          if (k == com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE) {
             this.typing.backspace();
@@ -391,6 +415,7 @@ public abstract class VibeScreen extends VibeBaseScreen {
          return true;
       }
       if (this.listening != null) {
+         this.edited();
          Keybind k = this.listening;
          this.listening = null;
          k.bind(e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE ? com.mojang.blaze3d.platform.InputConstants.UNKNOWN : com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(e.key()));
@@ -453,6 +478,7 @@ public abstract class VibeScreen extends VibeBaseScreen {
 
    @Override
    public boolean mouseReleased(MouseButtonEvent e) {
+      this.edited();
       this.dragging = null;
       if (this.openDropdown instanceof ColorPicker cp) {
          cp.dragPart = 0;

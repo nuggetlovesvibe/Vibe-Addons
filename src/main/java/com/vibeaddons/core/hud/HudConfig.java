@@ -2,7 +2,6 @@ package com.vibeaddons.core.hud;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.vibeaddons.core.FeatureConfig;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -17,7 +16,7 @@ public final class HudConfig {
    public float messageScale = 1.0F;
 
    private static Path file() {
-      return FeatureConfig.dir().resolve("hud.json");
+      return com.vibeaddons.core.ConfigFolder.dir().resolve("hud.json");
    }
 
    public static HudConfig get() {
@@ -39,7 +38,7 @@ public final class HudConfig {
    public void save() {
       this.messageScale = Math.max(0.5F, Math.min(3.0F, this.messageScale));
       try {
-         Files.createDirectories(FeatureConfig.dir());
+         Files.createDirectories(file().getParent());
          Files.writeString(file(), GSON.toJson(this));
       } catch (Exception ignored) {
       }
