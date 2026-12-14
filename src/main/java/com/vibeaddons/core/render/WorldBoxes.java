@@ -144,6 +144,46 @@ public final class WorldBoxes {
       });
    }
 
+   /** A vertical ring (cylinder outline) of the given radius and height around a world position, in one draw. */
+   public static void cylinder(LevelRenderContext ctx, Vec3 center, float radius, float height, int segments, int argb, float width, boolean throughWalls) {
+      Vec3 cam = ctx.levelState().cameraRenderState.pos;
+      float r = (argb >> 16 & 0xFF) / 255.0F;
+      float g = (argb >> 8 & 0xFF) / 255.0F;
+      float b = (argb & 0xFF) / 255.0F;
+      float a = (argb >>> 24) / 255.0F;
+      float cx = (float)(center.x - cam.x);
+      float cz = (float)(center.z - cam.z);
+      float bottom = (float)(center.y - cam.y);
+      float top = bottom + height;
+      int n = Math.max(8, segments);
+      ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(), throughWalls ? LINES_XRAY : LINES, (p, buf) -> {
+         float x1 = cx + radius;
+         float z1 = cz;
+         for (int i = 1; i <= n; i++) {
+            double ang = i * 2.0 * Math.PI / n;
+            float x2 = cx + (float)(radius * Math.cos(ang));
+            float z2 = cz + (float)(radius * Math.sin(ang));
+            float nx = x2 - x1;
+            float nz = z2 - z1;
+            float len = (float)Math.sqrt(nx * nx + nz * nz);
+            if (len > 0.0F) {
+               nx /= len;
+               nz /= len;
+            }
+            buf.addVertex(p, x1, bottom, z1).setColor(r, g, b, a).setNormal(p, nx, 0.0F, nz).setLineWidth(width);
+            buf.addVertex(p, x2, bottom, z2).setColor(r, g, b, a).setNormal(p, nx, 0.0F, nz).setLineWidth(width);
+            if (height > 0.0F) {
+               buf.addVertex(p, x1, top, z1).setColor(r, g, b, a).setNormal(p, nx, 0.0F, nz).setLineWidth(width);
+               buf.addVertex(p, x2, top, z2).setColor(r, g, b, a).setNormal(p, nx, 0.0F, nz).setLineWidth(width);
+               buf.addVertex(p, x1, bottom, z1).setColor(r, g, b, a).setNormal(p, 0.0F, 1.0F, 0.0F).setLineWidth(width);
+               buf.addVertex(p, x1, top, z1).setColor(r, g, b, a).setNormal(p, 0.0F, 1.0F, 0.0F).setLineWidth(width);
+            }
+            x1 = x2;
+            z1 = z2;
+         }
+      });
+   }
+
    private static void strip(Pose p, VertexConsumer b, float x0, float y0, float z0, float x1, float y1, float z1, float r, float g, float bl, float a) {
       float[][] v = {
          {x0, y0, z0}, {x0, y0, z0}, {x0, y0, z0}, {x0, y0, z1}, {x0, y1, z0}, {x0, y1, z1}, {x0, y1, z1}, {x0, y0, z1},
