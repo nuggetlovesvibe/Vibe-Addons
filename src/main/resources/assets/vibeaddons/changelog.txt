@@ -1,8 +1,12 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
-## 1.33.20
+## 1.33.21
 - New Room Notifications (Dungeons): "Room Cleared!" when your room's map checkmark appears and "Secrets Done!" when you find its last secret, with optional sound
+
+## 1.33.20
+- Secret Waypoints: fixed waypoints pointing the wrong way in rooms like Withermancer. Every corner is now checked at the roof first before the looser checks, so blue terracotta decor no longer gives the room the wrong rotation
+- /vibe dungeondebug also shows the current room's rotation, corner and how many secret waypoints it has
 
 ## 1.33.19
 - New Gyro Overlay (Dungeons): shows the Gyrokinetic Wand's 10-block pull ring where you aim, red with a timer while on cooldown
