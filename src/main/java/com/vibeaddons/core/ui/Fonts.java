@@ -11,11 +11,11 @@ import net.minecraft.network.chat.FontDescription;
  * assets/vibeaddons/font; each falls back to the Minecraft font for symbols it lacks.
  */
 public final class Fonts {
-   public static final String[] NAMES = {"Match style", "Minecraft", "Inter", "Roboto", "Geist", "Montserrat", "Manrope", "Plus Jakarta Sans", "Outfit", "IBM Plex Sans", "DM Sans", "Space Grotesk"};
+   public static final String[] NAMES = {"Match style", "Minecraft", "Inter", "Roboto", "Geist", "Montserrat", "Manrope", "Plus Jakarta Sans", "Outfit", "IBM Plex Sans", "DM Sans", "Space Grotesk", "Russo One"};
    public static final int MATCH = 0;
    public static final int MINECRAFT = 1;
    public static final int INTER = 2;
-   private static final String[] IDS = {null, null, "inter", "roboto", "geist", "montserrat", "manrope", "plusjakartasans", "outfit", "ibmplexsans", "dmsans", "spacegrotesk"};
+   private static final String[] IDS = {null, null, "inter", "roboto", "geist", "montserrat", "manrope", "plusjakartasans", "outfit", "ibmplexsans", "dmsans", "spacegrotesk", "russoone"};
    private static final FontDescription[] DESC = new FontDescription[IDS.length];
    /** Styled text and widths are cached per font + string, so menus don't rebuild them every frame. */
    @SuppressWarnings("unchecked")
