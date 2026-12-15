@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.33.25
+- New font: Russo One (pick it in the font setting)
+
 ## 1.33.24
 - New Block Coords module (Misc): movable HUD showing the X, Y, Z and name of the block you're looking at, with adjustable range
 
