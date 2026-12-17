@@ -2,7 +2,6 @@ package com.vibeaddons.features.corpseesp;
 
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
-import com.vibeaddons.core.ui.Colors;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.Map;
 import java.util.WeakHashMap;

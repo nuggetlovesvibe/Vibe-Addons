@@ -7,15 +7,25 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
 
 /**
- * Menu fonts. Bundled TTFs (SIL Open Font License, see assets/vibeaddons/font/OFL-*.txt) live in
+ * Menu and HUD fonts. Bundled TTFs (SIL Open Font License, see licenses/fonts/OFL-*.txt) live in
  * assets/vibeaddons/font; each falls back to the Minecraft font for symbols it lacks.
  */
 public final class Fonts {
-   public static final String[] NAMES = {"Match style", "Minecraft", "Inter", "Roboto", "Geist", "Montserrat", "Manrope", "Plus Jakarta Sans", "Outfit", "IBM Plex Sans", "DM Sans", "Space Grotesk", "Russo One"};
+   public static final String[] NAMES = {"Match style", "Minecraft", "Inter", "Roboto", "Geist", "Montserrat", "Manrope", "Plus Jakarta Sans", "Outfit",
+      "IBM Plex Sans", "DM Sans", "Space Grotesk", "Russo One", "Jersey 15", "Departure Mono", "Chakra Petch", "Tektur", "Old Standard TT",
+      "Courgette", "Jersey 10", "Oxanium", "Rajdhani", "Audiowide"};
+   /** HUD font choices: the same list, where the first entry follows the menu font. */
+   public static final String[] HUD_NAMES = hudNames();
    public static final int MATCH = 0;
    public static final int MINECRAFT = 1;
    public static final int INTER = 2;
-   private static final String[] IDS = {null, null, "inter", "roboto", "geist", "montserrat", "manrope", "plusjakartasans", "outfit", "ibmplexsans", "dmsans", "spacegrotesk", "russoone"};
+   /** The clean, non-pixel font the smooth menu styles use. */
+   public static final int SLEEK = INTER;
+   private static final String[] IDS = {null, null, "inter", "roboto", "geist", "montserrat", "manrope", "plusjakartasans", "outfit", "ibmplexsans",
+      "dmsans", "spacegrotesk", "russoone", "jersey", "departure", "chakra", "tektur", "oldstandard", "courgette", "jersey10", "oxanium", "rajdhani",
+      "audiowide"};
+   /** True while the in-game HUD is drawn (see GuiFontMixin), so HUD text can use its own font. */
+   private static boolean hud;
    private static final FontDescription[] DESC = new FontDescription[IDS.length];
    /** Styled text and widths are cached per font + string, so menus don't rebuild them every frame. */
    @SuppressWarnings("unchecked")
@@ -34,9 +44,27 @@ public final class Fonts {
    private Fonts() {
    }
 
-   /** The font in use: the Font setting, or the style's own font when set to Match style. */
+   private static String[] hudNames() {
+      String[] n = NAMES.clone();
+      n[0] = "Same as menu";
+      return n;
+   }
+
+   /** Called around the HUD drawing, so HUD text uses the HUD font. */
+   public static void hudPass(boolean on) {
+      hud = on;
+   }
+
+   /**
+    * The font in use: the HUD font while the HUD is drawn (unless it's "Same as menu"), otherwise the menu font, or the
+    * style's own font when that is set to Match style.
+    */
    public static int active() {
-      int f = Theme.get().font;
+      Theme.Config c = Theme.get();
+      if (hud && c.hudFont > MATCH && c.hudFont < NAMES.length) {
+         return c.hudFont;
+      }
+      int f = c.font;
       if (f <= MATCH || f >= NAMES.length) {
          f = Theme.styleDef().font();
       }

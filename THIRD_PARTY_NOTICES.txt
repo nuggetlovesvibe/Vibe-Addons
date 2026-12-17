@@ -1,0 +1,61 @@
+Vibe Addons - third-party notices
+
+Parts of this mod are based on other open-source projects. Their licences and copyright notices are kept
+here, in the LICENSE-*.txt files next to the code, and in the built jar under META-INF/licenses/.
+
+GPL-3.0 (full text: features/quoi/LICENSE-GPL-3.0.txt and the other LICENSE-GPL-3.0.txt files)
+  quoi! by jcnlk (https://github.com/jcnlk/quoi), Item Animations also by Kyleen.
+  Used in: Render Optimiser, Item Animations, Auto Book Combine, Chat Replacements, Dojo, Auto Fish,
+  Auto Close Chest, Mining Ability Alert, Splits, Tick Timers, Score Calculator, Dungeon Map, F7 Devices,
+  and the packet hook (mixin/core/PacketProcessorMixin).
+  Waypointer by Babbur (https://github.com/ethanrjs/waypointer), GPL-3.0-only.
+  Used in: Waypoints (features/waypointer, its mixins and assets/waypointer).
+
+LGPL-2.1 (full text: features/tunnelmaps/LICENSE-LGPL-2.1.txt)
+  Used in: Tunnel Maps, and the Revenant, Tarantula, Sven, Voidgloom and Vampire Slayer modules (based on SkyHanni slayer features).
+  Used in: Tunnel Maps.
+
+BSD-3-Clause (full text: features/*/LICENSE-BSD-3-Clause.txt, dungeons/qmap/LICENSE-Odin-BSD-3.txt)
+  Odin, Copyright (c) 2025, odtheking and the Odin contributors (https://github.com/odtheking/Odin);
+  Etherwarp voxel traversal by Bloom.
+  Used in: Player Display, Chat Commands, Command Keybinds, Etherwarp Overlay, Dungeon Map scanner.
+
+BSD-3-Clause (full text: licenses/LICENSE-wabisabi.txt)
+  wabisabi: the "Wabi" HUD style.
+
+CC0-1.0 (public domain, no notice required; listed for reference)
+  NoammAddons and PackDisabler by Noamm9 (https://github.com/Noamm9), MiningQOL (Commissions HUD and icons),
+  Vibe Addons. Data from the SkyHanni-REPO, NotEnoughUpdates repo and SkyCofl.
+
+Fonts: SIL Open Font License, texts in src/main/resources/licenses/fonts/.
+  Some fonts without a Reserved Font Name are cut down to the characters the mod uses (and variable
+  fonts fixed to one weight); fonts with a Reserved Font Name ship unmodified.
+
+Rift waypoint positions (Enigma Souls, Blood Effigies, Mirrorverse lava maze and upside-down parkour) come from
+  SkyHanni-REPO (https://github.com/hannibal002/SkyHanni-REPO), MIT License, see licenses/LICENSE-SkyHanni-REPO-MIT.txt.
+
+------------------------------------------------------------------------
+skyhelper-networth (https://github.com/Altpapier/SkyHelper-Networth)
+Used in: profile viewer networth (features/profileviewer/SkyNetworth.java, ported to Java)
+
+MIT License
+
+Copyright (c) 2022 Altpapier
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

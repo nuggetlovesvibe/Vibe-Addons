@@ -13,7 +13,6 @@ import com.vibeaddons.core.util.ChatBus;
 import com.vibeaddons.core.util.F7;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -61,7 +60,6 @@ public final class SimonSays extends Feature {
    private boolean skipOver;
    private int sequence;
    private int stage;
-   private long lastClickTick = -1;
    private boolean listening;
    private int thingsDone;
    private int breakTicks;
@@ -193,7 +191,6 @@ public final class SimonSays extends Feature {
       if (this.solution.isEmpty() || !mc.level.getBlockState(pos).is(Blocks.STONE_BUTTON)) {
          return InteractionResult.PASS;
       }
-      this.lastClickTick = F7.serverTicks();
       BlockPos expected = this.solution.getFirst().west();
       if (!pos.equals(expected)) {
          Config c = c();
@@ -310,7 +307,6 @@ public final class SimonSays extends Feature {
       this.skipOver = false;
       this.sequence = 0;
       this.stage = 0;
-      this.lastClickTick = -1;
    }
 
    private void reset() {

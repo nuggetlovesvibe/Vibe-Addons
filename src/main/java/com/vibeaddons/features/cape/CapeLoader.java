@@ -56,8 +56,7 @@ public final class CapeLoader {
          + "|<meta[^>]+content=[\"']([^\"']+)[\"'][^>]*(?:property|name)=[\"'](?:og:image|twitter:image)[\"']",
       Pattern.CASE_INSENSITIVE);
    private static final Pattern GIPHY_PAGE = Pattern.compile("^https://(?:www\\.)?giphy\\.com/(?:gifs|stickers)/(?:[^/?#]*-)?([A-Za-z0-9]+)/?(?:[?#].*)?$");
-   private static final HttpClient HTTP = HttpClient.newBuilder()
-      .connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL).build();
+   private static final HttpClient HTTP = com.vibeaddons.core.util.Http.CLIENT;
    private static final ExecutorService POOL = Executors.newFixedThreadPool(2, r -> {
       Thread t = new Thread(r, "Vibe Addons capes");
       t.setDaemon(true);
@@ -258,27 +257,33 @@ public final class CapeLoader {
 
    // ---------- decode ----------
 
-   private record Decoded(int w, int h, List<int[]> frames, List<Integer> delays) {
+   /** Decoded picture: ARGB frames (one for a still image) and per-frame delays in ms. */
+   public record Decoded(int w, int h, List<int[]> frames, List<Integer> delays) {
    }
 
    private static Decoded decode(byte[] data) throws Exception {
+      return decode(data, MAX_SIDE, MAX_FRAMES);
+   }
+
+   /** Decodes a .gif (all frames), .png or .jpg, shrunk so its longest side is at most maxSide. */
+   public static Decoded decode(byte[] data, int maxSide, int maxFrames) throws Exception {
       if (data.length > 12 && data[0] == 'R' && data[1] == 'I' && data[8] == 'W' && data[9] == 'E') {
          throw new Exception("WebP isn't supported - use a .gif, .png or .jpg link");
       }
       if (data.length > 6 && data[0] == 'G' && data[1] == 'I' && data[2] == 'F') {
-         return decodeGif(data);
+         return decodeGif(data, maxSide, maxFrames);
       }
       BufferedImage img = ImageIO.read(new ByteArrayInputStream(data));
       if (img == null) {
          throw new Exception("not an image (need .gif, .png or .jpg)");
       }
-      BufferedImage s = scale(img);
+      BufferedImage s = scale(img, maxSide);
       List<int[]> frames = new ArrayList<>();
       frames.add(s.getRGB(0, 0, s.getWidth(), s.getHeight(), null, 0, s.getWidth()));
       return new Decoded(s.getWidth(), s.getHeight(), frames, List.of(1000));
    }
 
-   private static Decoded decodeGif(byte[] data) throws Exception {
+   private static Decoded decodeGif(byte[] data, int maxSide, int maxFrames) throws Exception {
       Iterator<ImageReader> it = ImageIO.getImageReadersByFormatName("gif");
       if (!it.hasNext()) {
          throw new Exception("no GIF decoder");
@@ -301,7 +306,7 @@ public final class CapeLoader {
          List<Integer> delays = new ArrayList<>();
          int outW = 0;
          int outH = 0;
-         for (int i = 0; i < MAX_FRAMES; i++) {
+         for (int i = 0; i < maxFrames; i++) {
             BufferedImage frame;
             IIOMetadata meta;
             try {
@@ -329,7 +334,7 @@ public final class CapeLoader {
             Graphics2D g = canvas.createGraphics();
             g.drawImage(frame, fx, fy, null);
             g.dispose();
-            BufferedImage s = scale(canvas);
+            BufferedImage s = scale(canvas, maxSide);
             outW = s.getWidth();
             outH = s.getHeight();
             frames.add(s.getRGB(0, 0, outW, outH, null, 0, outW));
@@ -360,11 +365,11 @@ public final class CapeLoader {
       return b;
    }
 
-   /** Shrinks so the longest side is at most MAX_SIDE; always returns a fresh ARGB image. */
-   private static BufferedImage scale(BufferedImage src) {
+   /** Shrinks so the longest side is at most maxSide; always returns a fresh ARGB image. */
+   private static BufferedImage scale(BufferedImage src, int maxSide) {
       int w = src.getWidth();
       int h = src.getHeight();
-      double f = Math.min(1.0, (double)MAX_SIDE / Math.max(w, h));
+      double f = Math.min(1.0, (double)maxSide / Math.max(w, h));
       int nw = Math.max(1, (int)Math.round(w * f));
       int nh = Math.max(1, (int)Math.round(h * f));
       BufferedImage out = new BufferedImage(nw, nh, BufferedImage.TYPE_INT_ARGB);

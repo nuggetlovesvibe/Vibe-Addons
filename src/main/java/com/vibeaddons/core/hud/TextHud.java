@@ -17,13 +17,11 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
  * true for the Edit GUI preview and returns an empty list to hide.
  */
 public final class TextHud {
-   private final Supplier<HudPos> pos;
    private final Function<Boolean, List<String>> lines;
    private final BooleanSupplier boxed;
    private final IntSupplier opacity;
 
    private TextHud(Supplier<HudPos> pos, Function<Boolean, List<String>> lines, BooleanSupplier boxed, IntSupplier opacity) {
-      this.pos = pos;
       this.lines = lines;
       this.boxed = boxed;
       this.opacity = opacity;
@@ -51,7 +49,11 @@ public final class TextHud {
    }
 
    int[] size(boolean preview) {
-      List<String> l = this.safe(preview);
+      return this.size(this.safe(preview));
+   }
+
+   /** Size of already-built lines, so drawing builds them once per frame instead of twice. */
+   private int[] size(List<String> l) {
       Font f = Minecraft.getInstance().font;
       int w = 0;
       for (String s : l) {
@@ -78,7 +80,7 @@ public final class TextHud {
       }
       Font f = Minecraft.getInstance().font;
       boolean b = this.boxed.getAsBoolean();
-      int[] sz = this.size(preview);
+      int[] sz = this.size(l);
       int px = 0;
       int py = 0;
       if (b) {
@@ -88,7 +90,7 @@ public final class TextHud {
       }
       int y = py;
       for (String s : l) {
-         g.text(f, s, px, y, 0xFFFFFFFF, !HudStyle.wabi());
+         g.text(f, s, px, y, 0xFFFFFFFF, HudStyle.shadow(true));
          y += 10;
       }
    }

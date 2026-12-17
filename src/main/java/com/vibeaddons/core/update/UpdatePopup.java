@@ -10,8 +10,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 
 public final class UpdatePopup {
-   private static final float SHOW_SECONDS = 12.0F;
-   private static final float SLIDE = 0.35F;
    private static long shownAt = -1L;
    private static Updater.State lastState = Updater.State.IDLE;
    private static int bx;

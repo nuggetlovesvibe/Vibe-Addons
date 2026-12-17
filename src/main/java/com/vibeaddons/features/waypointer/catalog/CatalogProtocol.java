@@ -1,0 +1,342 @@
+package com.vibeaddons.features.waypointer.catalog;
+
+import com.vibeaddons.features.waypointer.codec.CatalogCodec;
+import com.vibeaddons.features.waypointer.codec.V11Codec;
+import com.vibeaddons.features.waypointer.codec.WaypointCodec;
+import com.vibeaddons.features.waypointer.codec.WaypointImporter;
+import com.vibeaddons.features.waypointer.core.SafeText;
+import com.vibeaddons.features.waypointer.core.WaypointGroup;
+import com.vibeaddons.features.waypointer.codec.DungeonRoomShareCodec;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+
+public final class CatalogProtocol {
+    /**
+     * The catalog form of the v9 share codec. Publishing still prefers it: {@link CatalogCodec}
+     * only falls back to v11 for routes v9 cannot carry exactly.
+     */
+    private static final int V9_CODEC_VERSION = 9;
+    private static final int MAX_REGULAR_GROUPS = 64;
+    static final int MAX_DUNGEON_GROUPS = 256;
+    private static final int MAX_WAYPOINTS = 25_000;
+    /** A route code's size limit, in UTF-8 bytes: what the catalog stores and sends. */
+    static final int MAX_PAYLOAD_BYTES = 256 * 1024;
+
+    private CatalogProtocol() {
+    }
+
+    /**
+     * The codec version most publishes carry: v9, which {@link CatalogCodec#encode} prefers.
+     * Routes that v9 cannot carry exactly go out as {@link CatalogCodec#V11_CODEC_VERSION}.
+     */
+    public static int currentCodecVersion() {
+        return V9_CODEC_VERSION;
+    }
+
+    public static boolean supportsCodecVersion(int version) {
+        return version == V9_CODEC_VERSION
+                || version == CatalogCodec.V11_CODEC_VERSION
+                || version == DungeonRoomShareCodec.CATALOG_CODEC_VERSION;
+    }
+
+    public static void requireInstallable(CatalogRouteSummary summary) {
+        Objects.requireNonNull(summary, "summary");
+        if (!supportsCodecVersion(summary.codecVersion())) {
+            throw new CatalogRouteTooNewException(summary);
+        }
+    }
+
+    public static CatalogRouteDetails validateDetails(
+            CatalogRouteSummary requested, CatalogRouteDetails details) {
+        Objects.requireNonNull(requested, "requested");
+        Objects.requireNonNull(details, "details");
+        CatalogRouteSummary actual = Objects.requireNonNull(details.summary(), "details.summary");
+        if (!SelectedRouteMetadata.from(requested).equals(
+                SelectedRouteMetadata.from(actual))) {
+            throw new IllegalArgumentException(
+                    "Catalog route metadata changed while it was selected");
+        }
+        return details;
+    }
+
+    static PayloadManifest inspectPayload(String payload) {
+        requirePayloadSize(payload);
+        if (payload.startsWith(DungeonRoomShareCodec.MAGIC)) {
+            List<WaypointGroup> groups = DungeonRoomShareCodec.decodeCatalog(payload).routes();
+            return new PayloadManifest(groups, "", publishManifest(groups, payload));
+        }
+        if (CatalogCodec.isV11(payload)) {
+            V11Codec.Decoded decoded = CatalogCodec.decodeV11(payload);
+            List<WaypointGroup> groups = List.copyOf(decoded.groups());
+            if (!hasDungeonRoutes(groups)) WaypointImporter.validateCatalogEmbeddedZones(groups);
+            return new PayloadManifest(groups, decoded.label(), publishManifest(groups, payload));
+        }
+        WaypointCodec.Decoded decoded = WaypointCodec.decodeCanonicalV9(payload);
+        WaypointImporter.validateCatalogEmbeddedZones(decoded.groups());
+        List<WaypointGroup> groups = List.copyOf(decoded.groups());
+        return new PayloadManifest(groups, decoded.label(), publishManifest(groups, payload));
+    }
+
+    public static PreparedCatalogPayload prepareCatalogPayload(
+            List<WaypointGroup> groups) {
+        Objects.requireNonNull(groups, "groups");
+        List<WaypointGroup> snapshots = new ArrayList<>(groups.size());
+        for (WaypointGroup group : groups) {
+            snapshots.add(Objects.requireNonNull(group, "group").exportSnapshot());
+        }
+        List<WaypointGroup> immutableSnapshots = List.copyOf(snapshots);
+        requireGroupCounts(immutableSnapshots);
+        String payload;
+        if (hasDungeonRoutes(immutableSnapshots)) {
+            payload = DungeonRoomShareCodec.encodeCatalog(immutableSnapshots);
+        } else {
+            WaypointImporter.validateCatalogEmbeddedZones(immutableSnapshots);
+            payload = CatalogCodec.encode(immutableSnapshots);
+        }
+        requirePayloadSize(payload);
+        return new PreparedCatalogPayload(
+                payload, publishManifest(immutableSnapshots, payload));
+    }
+
+    static PublishExpectation validatePreparedPublishRequest(
+            CatalogPublishRequest request,
+            PublisherIdentity identity,
+            PreparedCatalogPayload prepared) {
+        Objects.requireNonNull(request, "request");
+        Objects.requireNonNull(identity, "identity");
+        Objects.requireNonNull(prepared, "prepared");
+        if (!prepared.payload.equals(request.payload())) {
+            throw new IllegalArgumentException(
+                    "Prepared catalog payload does not match the publish request");
+        }
+        return publishExpectation(request, identity, prepared.manifest);
+    }
+
+    private static PublishExpectation publishExpectation(
+            CatalogPublishRequest request,
+            PublisherIdentity identity,
+            PublishManifest manifest) {
+        if (request.zoneId() != null && !request.zoneId().isBlank()
+                && !manifest.zoneId().equals(request.zoneId())) {
+            throw new IllegalArgumentException(
+                    "Publish request zone does not match its route payload");
+        }
+        String expectedName = identity.expectedAuthorName();
+        return new PublishExpectation(
+                manifest, expectedName, request.title(), request.description().strip(),
+                request.visibility(), manifest.zoneId());
+    }
+
+    /**
+     * Checks the catalog's answer to a publish against what was sent. The catalog answered 201,
+     * so the route is live whatever this finds: only an answer without a route fails. Anything
+     * else that differs is listed in the receipt, which is recorded so the route can still be
+     * managed, and the player is warned.
+     */
+    static CatalogPublishReceipt validatePublishResponse(
+            CatalogPublishResult result,
+            CatalogPublishRequest request,
+            PublisherIdentity identity,
+            PublishExpectation expected) {
+        if (result == null || result.route() == null) {
+            throw invalidPublishResponse("The catalog returned no published route.");
+        }
+        CatalogRouteSummary route = result.route();
+        List<String> mismatches = new ArrayList<>();
+        // Routes are filed under the linked Minecraft account, not the signing device.
+        boolean expectedAuthor = expected.publisherName() == null
+                ? PublisherNamePolicy.valid(route.authorName())
+                : expected.publisherName().equals(route.authorName());
+        if (!identity.accountPublisherId().equals(route.publisherId()) || !expectedAuthor) {
+            mismatches.add("publisher");
+        }
+        // The response was cleaned while it was parsed, so the request gets the same cleaning.
+        if (!SafeText.line(expected.title()).equals(route.title())) mismatches.add("title");
+        if (!SafeText.paragraph(expected.description()).equals(route.description())) {
+            mismatches.add("description");
+        }
+        if (expected.visibility() != route.visibility()) mismatches.add("visibility");
+        PublishManifest manifest = expected.manifest();
+        if (!expected.zoneId().equals(route.zoneId())
+                || manifest.groupCount() != route.groupCount()
+                || manifest.waypointCount() != route.waypointCount()
+                || manifest.codecVersion() != route.codecVersion()) {
+            mismatches.add("payload metadata");
+        }
+        if (route.version() <= 0) mismatches.add("version");
+        if (!("/r/" + route.id()).equals(route.sharePath())) mismatches.add("share path");
+        if (!validInstant(route.createdAt())) mismatches.add("creation time");
+        if (!validInstant(route.updatedAt())) mismatches.add("update time");
+        return new CatalogPublishReceipt(
+                result, request, identity, manifest.payloadSha256(), mismatches);
+    }
+
+    static void validateSummaryAgainstPayload(
+            CatalogRouteSummary summary, PayloadManifest manifest) {
+        requireInstallable(summary);
+        if (summary.groupCount() != manifest.groupCount()
+                || summary.waypointCount() != manifest.waypointCount()
+                || summary.codecVersion() != manifest.codecVersion()
+                || !summary.zoneId().equals(manifest.zoneId())) {
+            throw new IllegalArgumentException(
+                    "Catalog route metadata does not match its route code");
+        }
+    }
+
+    static String payloadHash(String payload) {
+        Objects.requireNonNull(payload, "payload");
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(
+                    payload.getBytes(StandardCharsets.UTF_8));
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException("SHA-256 is unavailable", impossible);
+        }
+    }
+
+    private static PublishManifest publishManifest(
+            List<WaypointGroup> groups, String payload) {
+        requireGroupCounts(groups);
+        int waypointCount = groups.stream().mapToInt(WaypointGroup::size).sum();
+        boolean v11 = CatalogCodec.isV11(payload);
+        if (hasDungeonRoutes(groups)) {
+            return new PublishManifest(groups.size(), waypointCount, "dungeon",
+                    v11 ? CatalogCodec.V11_CODEC_VERSION : DungeonRoomShareCodec.CATALOG_CODEC_VERSION,
+                    payloadHash(payload));
+        }
+        Set<String> zones = new LinkedHashSet<>();
+        for (WaypointGroup group : groups) zones.add(group.zoneId());
+        String zoneId = zones.size() == 1 ? zones.iterator().next() : "multiple";
+        return new PublishManifest(
+                groups.size(), waypointCount, zoneId,
+                v11 ? CatalogCodec.V11_CODEC_VERSION : V9_CODEC_VERSION, payloadHash(payload));
+    }
+
+    private static boolean hasDungeonRoutes(List<WaypointGroup> groups) {
+        return groups.stream().anyMatch(group ->
+                group.routeKind() == WaypointGroup.RouteKind.DUNGEON);
+    }
+
+    private static void requireGroupCounts(List<WaypointGroup> groups) {
+        long waypoints = groups.stream().mapToLong(WaypointGroup::size).sum();
+        if (groups.isEmpty() || waypoints == 0) {
+            throw new IllegalArgumentException("Catalog route has no waypoints");
+        }
+        int maxGroups = hasDungeonRoutes(groups) ? MAX_DUNGEON_GROUPS : MAX_REGULAR_GROUPS;
+        if (groups.size() > maxGroups || waypoints > MAX_WAYPOINTS) {
+            throw new IllegalArgumentException("Catalog route exceeds install limits");
+        }
+    }
+
+    private static void requirePayloadSize(String payload) {
+        if (payload == null || payload.isEmpty()
+                || payload.getBytes(StandardCharsets.UTF_8).length > MAX_PAYLOAD_BYTES) {
+            throw new IllegalArgumentException("Catalog route code has an invalid size");
+        }
+    }
+
+    private static boolean validInstant(String value) {
+        if (value == null || value.isEmpty()) return true;
+        try {
+            Instant.parse(value);
+            return true;
+        } catch (DateTimeParseException failure) {
+            return false;
+        }
+    }
+
+    private static CatalogApiException invalidPublishResponse(String message) {
+        return new CatalogApiException(201, "publish_response_mismatch", message);
+    }
+
+    /** A decoded route code and what a publish of it declares. */
+    record PayloadManifest(List<WaypointGroup> groups, String label, PublishManifest manifest) {
+        int groupCount() {
+            return manifest.groupCount();
+        }
+
+        int waypointCount() {
+            return manifest.waypointCount();
+        }
+
+        String zoneId() {
+            return manifest.zoneId();
+        }
+
+        int codecVersion() {
+            return manifest.codecVersion();
+        }
+
+        String payloadSha256() {
+            return manifest.payloadSha256();
+        }
+    }
+
+    record PublishManifest(
+            int groupCount,
+            int waypointCount,
+            String zoneId,
+            int codecVersion,
+            String payloadSha256) {
+    }
+
+    record PublishExpectation(
+            PublishManifest manifest,
+            String publisherName,
+            String title,
+            String description,
+            CatalogPublishRequest.Visibility visibility,
+            String zoneId) {
+    }
+
+    public static final class PreparedCatalogPayload {
+        private final String payload;
+        private final PublishManifest manifest;
+
+        private PreparedCatalogPayload(String payload, PublishManifest manifest) {
+            this.payload = payload;
+            this.manifest = manifest;
+        }
+
+        public String payload() {
+            return payload;
+        }
+
+        public String payloadSha256() {
+            return manifest.payloadSha256();
+        }
+    }
+
+    private record SelectedRouteMetadata(
+            String id,
+            String title,
+            String description,
+            String authorName,
+            String publisherId,
+            CatalogPublishRequest.Visibility visibility,
+            String zoneId,
+            int waypointCount,
+            int groupCount,
+            int codecVersion,
+            int version,
+            String sharePath) {
+
+        private static SelectedRouteMetadata from(CatalogRouteSummary route) {
+            return new SelectedRouteMetadata(
+                    route.id(), route.title(), route.description(), route.authorName(),
+                    route.publisherId(), route.visibility(), route.zoneId(),
+                    route.waypointCount(), route.groupCount(), route.codecVersion(),
+                    route.version(), route.sharePath());
+        }
+    }
+}

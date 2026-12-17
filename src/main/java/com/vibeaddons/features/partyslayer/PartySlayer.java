@@ -45,6 +45,8 @@ import net.minecraft.world.phys.Vec3;
  * tracer (direct line or a walking path).
  */
 public final class PartySlayer extends Feature {
+   /** Compiled once instead of on every call (same regex as before). */
+   private static final java.util.regex.Pattern RX_NON_NAME = java.util.regex.Pattern.compile("[^A-Za-z0-9_]+");
    public static final PartySlayer INSTANCE = new PartySlayer();
    /** "INinoI's SLAYER BOSS", possibly with a rank: everything before "'s SLAYER BOSS". */
    private static final Pattern OWNER_TAG = Pattern.compile("^(.{1,40}?)['’]s\\s+SLAYER BOSS", Pattern.CASE_INSENSITIVE);
@@ -242,7 +244,7 @@ public final class PartySlayer extends Feature {
          // Any word that is a tracked name (survives ranks, symbols and odd formatting), else the last word (the name after any rank).
          String owner = null;
          boolean track = false;
-         for (String word : names.split("[^A-Za-z0-9_]+")) {
+         for (String word : RX_NON_NAME.split(names)) {
             if (word.isEmpty()) {
                continue;
             }
@@ -361,7 +363,6 @@ public final class PartySlayer extends Feature {
       if (mc.player == null || mc.level == null) {
          return;
       }
-      String self = mc.player.getName().getString();
       Chat.mod("§7Enabled: §f" + INSTANCE.isEnabled() + " §7Whose: §f" + WHOSE[c().whose] + " §7Party: §f"
          + (PartyTracker.MEMBERS.isEmpty() ? "empty" : String.join(", ", PartyTracker.MEMBERS)) + " §7Tracked bosses: §f" + INSTANCE.bosses.size());
       int n = 0;

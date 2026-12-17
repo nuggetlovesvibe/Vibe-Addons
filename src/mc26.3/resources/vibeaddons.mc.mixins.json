@@ -3,7 +3,9 @@
 	"package": "com.vibeaddons.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
-		"itemanimations.FirstPersonHandsAndItemsMixin"
+		"itemanimations.FirstPersonHandsAndItemsMixin",
+		"input.InputConstantsMixin",
+		"zoom.ZoomHandMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

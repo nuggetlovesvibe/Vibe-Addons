@@ -4,7 +4,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.vibeaddons.features.kippyhat.KippyHatFeature;
-import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -22,9 +21,8 @@ import org.slf4j.LoggerFactory;
 public final class CosmeticFlags {
    public static final int KIPPY_HAT = 1;
    private static final Logger LOG = LoggerFactory.getLogger("vibeaddons");
-   private static final String API = "https://api.vibeaddons.workers.dev/v1/flags";
    private static final long REFRESH_MS = 60000L;
-   private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+   private static final HttpClient HTTP = com.vibeaddons.core.util.Http.CLIENT;
 
    private static volatile Map<UUID, Integer> synced = Map.of();
    private static volatile boolean fetching;
@@ -72,7 +70,7 @@ public final class CosmeticFlags {
    }
 
    private static int own() {
-      return (KippyHatFeature.INSTANCE.isEnabled() ? KIPPY_HAT : 0);
+      return (KippyHatFeature.INSTANCE.isEnabled() ? KIPPY_HAT : 0) | com.vibeaddons.features.catcosmetics.CatSync.flags();
    }
 
    /** Whether another player (by entity id) has this cosmetic on. */
@@ -96,7 +94,7 @@ public final class CosmeticFlags {
          return;
       }
       fetching = true;
-      HttpRequest req = HttpRequest.newBuilder(URI.create(API)).timeout(Duration.ofSeconds(10)).GET().build();
+      HttpRequest req = HttpRequest.newBuilder(Api.uri("/v1/flags")).timeout(Duration.ofSeconds(10)).GET().build();
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          fetching = false;
          if (err != null || res.statusCode() != 200) {
@@ -133,14 +131,14 @@ public final class CosmeticFlags {
       Minecraft mc = Minecraft.getInstance();
       String key = License.key();
       int flags = own();
-      if (mc.player == null || key.isEmpty() || (lastSent != null && lastSent == flags)) {
+      if (mc.player == null || !License.canSync() || (lastSent != null && lastSent == flags)) {
          return;
       }
       JsonObject body = new JsonObject();
       body.addProperty("key", key);
       body.addProperty("uuid", mc.player.getUUID().toString());
       body.addProperty("flags", flags);
-      HttpRequest req = HttpRequest.newBuilder(URI.create(API)).timeout(Duration.ofSeconds(10))
+      HttpRequest req = HttpRequest.newBuilder(Api.uri("/v1/flags")).timeout(Duration.ofSeconds(10))
          .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          if (err == null && res.statusCode() == 200) {

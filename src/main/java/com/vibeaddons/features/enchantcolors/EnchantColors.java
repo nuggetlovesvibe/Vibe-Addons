@@ -124,7 +124,7 @@ public final class EnchantColors extends Feature {
    private static void load() {
       String json = null;
       try {
-         HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+         HttpClient http = com.vibeaddons.core.util.Http.CLIENT;
          HttpResponse<String> r = http.send(HttpRequest.newBuilder(URI.create(DATA_URL)).timeout(Duration.ofSeconds(15)).GET().build(),
             HttpResponse.BodyHandlers.ofString());
          if (r.statusCode() == 200) {

@@ -291,7 +291,6 @@ public final class BlazeSlayer extends Feature {
       this.lastFrac = -1.0;
    }
 
-   /** Hypixel's own "wrong attunement" chat line: pop up straight away if the HUD hasn't already. */
    /** Demons up and the boss immune: the attunement warnings are about a demon. */
    private boolean demonWarning() {
       return !c().demonAttunements && !this.demons.isEmpty() && (this.boss == null || this.boss.att == null);
@@ -979,13 +978,13 @@ public final class BlazeSlayer extends Feature {
       Config c = c();
       Font f = Minecraft.getInstance().font;
       int[] sz = this.size(lines);
-      if (c.background || HudStyle.wabi()) {
+      if (c.background || HudStyle.themed()) {
          HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
       }
       int y = HudStyle.padY();
       boolean first = true;
       for (String l : lines) {
-         if (HudStyle.wabi()) {
+         if (HudStyle.themed()) {
             HudStyle.text(g, f, l, HudStyle.padX(), y, 0xFFFFFFFF);
          } else {
             Fonts.text(g, f, l, HudStyle.padX(), y, 0xFFFFFFFF, c.textShadow);

@@ -9,7 +9,6 @@ import com.mojang.math.Axis;
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.License;
-import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -32,9 +31,8 @@ public final class PlayerScale extends Feature {
    public static final float MAX = 3.0F;
    public static final float MAX_SPIN = 720.0F;
    private static final Logger LOG = LoggerFactory.getLogger("vibeaddons");
-   private static final String API = "https://api.vibeaddons.workers.dev/v1/";
    private static final long REFRESH_MS = 60000L;
-   private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+   private static final HttpClient HTTP = com.vibeaddons.core.util.Http.CLIENT;
 
    /** One player's look: x, y, z multipliers and spin in degrees per second (0 = none). */
    public record Look(float x, float y, float z, float spin) {
@@ -165,7 +163,7 @@ public final class PlayerScale extends Feature {
          return;
       }
       this.fetching = true;
-      HttpRequest req = HttpRequest.newBuilder(URI.create(API + "scales")).timeout(Duration.ofSeconds(10)).GET().build();
+      HttpRequest req = HttpRequest.newBuilder(com.vibeaddons.core.Api.uri("/v1/scales")).timeout(Duration.ofSeconds(10)).GET().build();
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          this.fetching = false;
          if (err != null || res.statusCode() != 200) {
@@ -207,7 +205,7 @@ public final class PlayerScale extends Feature {
    private void upload() {
       Minecraft mc = Minecraft.getInstance();
       String key = License.key();
-      if (mc.player == null || key.isEmpty()) {
+      if (mc.player == null || !License.canSync()) {
          this.syncStatus = "Not synced (no license key)";
          return;
       }
@@ -223,7 +221,7 @@ public final class PlayerScale extends Feature {
       body.addProperty("y", l.y);
       body.addProperty("z", l.z);
       body.addProperty("spin", l.spin);
-      HttpRequest req = HttpRequest.newBuilder(URI.create(API + "scale")).timeout(Duration.ofSeconds(10))
+      HttpRequest req = HttpRequest.newBuilder(com.vibeaddons.core.Api.uri("/v1/scale")).timeout(Duration.ofSeconds(10))
          .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          if (err != null) {

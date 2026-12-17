@@ -4,7 +4,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.vibeaddons.core.License;
-import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -28,9 +27,8 @@ public final class GalaxySync {
    public static final int HAND = 1;
    public static final int BODY = 2;
    private static final Logger LOG = LoggerFactory.getLogger("vibeaddons");
-   private static final String API = "https://api.vibeaddons.workers.dev/v1/galaxy";
    private static final long REFRESH_MS = 60000L;
-   private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+   private static final HttpClient HTTP = com.vibeaddons.core.util.Http.CLIENT;
 
    /** Overlay-texture rows free for other players' settings (vanilla samples rows 3 and 10 only; row 0 is yours). */
    public static final int[] ROWS = {1, 2, 4, 5, 6, 7};
@@ -200,7 +198,7 @@ public final class GalaxySync {
          return;
       }
       fetching = true;
-      HttpRequest req = HttpRequest.newBuilder(URI.create(API)).timeout(Duration.ofSeconds(10)).GET().build();
+      HttpRequest req = HttpRequest.newBuilder(com.vibeaddons.core.Api.uri("/v1/galaxy")).timeout(Duration.ofSeconds(10)).GET().build();
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          fetching = false;
          if (err != null || res.statusCode() != 200) {
@@ -247,7 +245,7 @@ public final class GalaxySync {
    private static void upload() {
       Minecraft mc = Minecraft.getInstance();
       String key = License.key();
-      if (mc.player == null || key.isEmpty()) {
+      if (mc.player == null || !License.canSync()) {
          syncStatus = "Not synced (no license key)";
          return;
       }
@@ -263,7 +261,7 @@ public final class GalaxySync {
       body.addProperty("uuid", mc.player.getUUID().toString());
       body.addProperty("mode", mode);
       body.add("settings", settings);
-      HttpRequest req = HttpRequest.newBuilder(URI.create(API)).timeout(Duration.ofSeconds(10))
+      HttpRequest req = HttpRequest.newBuilder(com.vibeaddons.core.Api.uri("/v1/galaxy")).timeout(Duration.ofSeconds(10))
          .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          if (err != null) {

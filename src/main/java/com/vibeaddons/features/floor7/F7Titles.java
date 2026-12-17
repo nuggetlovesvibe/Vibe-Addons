@@ -26,6 +26,8 @@ import net.minecraft.sounds.SoundEvents;
  * crystals, wither stuns and deaths, Storm's lightning, and terminal / device / lever progress in Goldor.
  */
 public final class F7Titles extends Feature {
+   /** Compiled once instead of on every call (same regex as before). */
+   private static final java.util.regex.Pattern RX_DIGIT = java.util.regex.Pattern.compile("\\d");
    public static final F7Titles INSTANCE = new F7Titles();
    private static final Pattern CRYSTAL = Pattern.compile("^(\\d)/(\\d) Energy Crystals are now active!$");
    private static final Pattern ENRAGED = Pattern.compile("^⚠ (\\w+) is enraged! ⚠$");
@@ -109,7 +111,7 @@ public final class F7Titles extends Feature {
                }
                return true;
             }
-            return t.matches("\\d");
+            return RX_DIGIT.matcher(t).matches();
          }
          return false;
       });

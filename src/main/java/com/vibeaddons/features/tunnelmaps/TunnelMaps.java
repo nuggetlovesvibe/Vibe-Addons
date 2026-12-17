@@ -1,13 +1,7 @@
 package com.vibeaddons.features.tunnelmaps;
 
 import java.io.InputStream;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -20,7 +14,6 @@ import java.util.Map.Entry;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 
 public final class TunnelMaps {
@@ -87,11 +80,11 @@ public final class TunnelMaps {
          } else if (key.contains("Fairy")) {
             fairy.put(key, value.get(0));
          } else if (NEW_GEM.matcher(key).matches()) {
-            newGem.put(key, (List<Graph.Node>)value);
+            newGem.put(key, value);
          } else if (OLD_GEM.matcher(key).matches()) {
-            oldGem.put(key, (List<Graph.Node>)value);
+            oldGem.put(key, value);
          } else if (!Graph.clean(key).equals(key)) {
-            other.put(key, (List<Graph.Node>)value);
+            other.put(key, value);
          }
       });
       fairySouls = fairy;

@@ -30,6 +30,8 @@ import net.minecraft.world.item.ItemStack;
  * Reads the tab list Pet widget, pet chat messages (summon, despawn, Autopet, level up) and the Pets menu.
  */
 public final class PetDisplay extends Feature {
+   /** Compiled once instead of on every call (same regex as before). */
+   private static final java.util.regex.Pattern RX_TRAILING_SYMBOLS = java.util.regex.Pattern.compile("[^A-Za-z0-9')\\]]+$");
    public static final PetDisplay INSTANCE = new PetDisplay();
 
    private static final Pattern LVL = Pattern.compile("^\\s*\\[Lvl (\\d+)]\\s+(?:\\[[^]]*]\\s+)?(.+?)\\s*$");
@@ -169,7 +171,7 @@ public final class PetDisplay extends Feature {
 
    /** Pet name without trailing skin/held-item symbols such as " ✦". */
    private static String cleanName(String name) {
-      return name.replaceAll("[^A-Za-z0-9')\\]]+$", "").trim();
+      return RX_TRAILING_SYMBOLS.matcher(name).replaceAll("").trim();
    }
 
    private static void onChat(Component message) {

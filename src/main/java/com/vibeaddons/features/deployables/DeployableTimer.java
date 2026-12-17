@@ -18,7 +18,6 @@ import com.vibeaddons.core.hud.HudPos;
 import com.vibeaddons.core.hud.HudStyle;
 import com.vibeaddons.core.hud.PosElement;
 import com.vibeaddons.core.ui.Colors;
-import com.vibeaddons.core.ui.Draw;
 import com.vibeaddons.core.ui.Fonts;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.Skyblock;
@@ -307,7 +306,7 @@ public final class DeployableTimer extends Feature {
    private static void loadSkulls() {
       String json = null;
       try {
-         HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+         HttpClient http = com.vibeaddons.core.util.Http.CLIENT;
          HttpResponse<String> r = http.send(HttpRequest.newBuilder(URI.create(SKULLS_URL)).timeout(Duration.ofSeconds(15)).GET().build(),
             HttpResponse.BodyHandlers.ofString());
          if (r.statusCode() == 200) {
@@ -381,7 +380,7 @@ public final class DeployableTimer extends Feature {
       List<String[]> ls = this.lines(preview);
       // Same box either way: the preview size is measured from the preview lines, which ls already is.
       int[] sz = size(ls);
-      if (c.background || HudStyle.wabi()) {
+      if (c.background || HudStyle.themed()) {
          HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
       }
       int y = HudStyle.textY(HudStyle.lineBoxH());
@@ -397,7 +396,7 @@ public final class DeployableTimer extends Feature {
    }
 
    private static void text(GuiGraphicsExtractor g, Font f, String s, int x, int y, int color, boolean shadow) {
-      if (HudStyle.wabi()) {
+      if (HudStyle.themed()) {
          HudStyle.text(g, f, s, x, y, color);
       } else {
          Fonts.text(g, f, s, x, y, color, shadow);

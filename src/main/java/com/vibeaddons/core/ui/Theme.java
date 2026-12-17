@@ -19,21 +19,22 @@ public final class Theme {
 
    /**
     * How a style draws module cards. Colours are ARGB; "on" mixes the body toward the accent (at onAlpha) by onMix.
-    * radius -1 = use the Corner roundness setting. outline 0 = none.
+    * radius = the style's starting corner roundness (-1 = keep the current one); the Corner roundness slider always wins.
+    * outline 0 = none.
     */
    public record StyleDef(String name, int font, int radius, boolean smooth, int body, int bodyHover, float onAlpha, float onMix,
                           int outline, int outlineHover, float outlineOn, boolean glow, boolean bar) {
    }
 
    public static final StyleDef[] STYLE_DEFS = {
-      new StyleDef("Modern", Fonts.INTER, -1, true, 0x12FFFFFF, 0x22FFFFFF, 0.20F, 1.0F, 0x1AFFFFFF, 0x40FFFFFF, 0.70F, false, false),
-      new StyleDef("Bubble", Fonts.INTER, -1, true, 0xA0101014, 0xB01A1A22, 0.35F, 0.25F, 0x30FFFFFF, 0x60FFFFFF, 0.85F, true, true),
+      new StyleDef("Modern", Fonts.SLEEK, -1, true, 0x12FFFFFF, 0x22FFFFFF, 0.20F, 1.0F, 0x1AFFFFFF, 0x40FFFFFF, 0.70F, false, false),
+      new StyleDef("Bubble", Fonts.SLEEK, -1, true, 0xA0101014, 0xB01A1A22, 0.35F, 0.25F, 0x30FFFFFF, 0x60FFFFFF, 0.85F, true, true),
       new StyleDef("Pixel", Fonts.MINECRAFT, 2, false, 0xD10C0C10, 0xD1201828, 0.55F, 0.70F, 0x40FFFFFF, 0x60FFFFFF, 1.0F, false, false),
-      new StyleDef("Neon", Fonts.INTER, 3, true, 0xE0050508, 0xE00B0B14, 0.25F, 0.50F, 0x50FFFFFF, 0x80FFFFFF, 1.0F, true, false),
+      new StyleDef("Neon", Fonts.SLEEK, 3, true, 0xE0050508, 0xE00B0B14, 0.25F, 0.50F, 0x50FFFFFF, 0x80FFFFFF, 1.0F, true, false),
       new StyleDef("Terminal", Fonts.MINECRAFT, 0, false, 0xF0000000, 0xF00A0F0A, 0.20F, 0.50F, 0x30FFFFFF, 0x50FFFFFF, 0.9F, false, true),
-      new StyleDef("Soft", Fonts.INTER, 10, true, 0x26FFFFFF, 0x36FFFFFF, 0.35F, 0.80F, 0, 0x30FFFFFF, 0.5F, false, false),
-      new StyleDef("Minimal", Fonts.INTER, 4, true, 0x06FFFFFF, 0x14FFFFFF, 0.14F, 1.0F, 0, 0, 0.0F, false, true),
-      new StyleDef("Midnight", Fonts.INTER, -1, true, 0xC0080B1A, 0xC0111733, 0.30F, 0.45F, 0x283C5AFF, 0x50607AFF, 0.85F, true, false)
+      new StyleDef("Soft", Fonts.SLEEK, 10, true, 0x26FFFFFF, 0x36FFFFFF, 0.35F, 0.80F, 0, 0x30FFFFFF, 0.5F, false, false),
+      new StyleDef("Minimal", Fonts.SLEEK, 4, true, 0x06FFFFFF, 0x14FFFFFF, 0.14F, 1.0F, 0, 0, 0.0F, false, true),
+      new StyleDef("Midnight", Fonts.SLEEK, -1, true, 0xC0080B1A, 0xC0111733, 0.30F, 0.45F, 0x283C5AFF, 0x50607AFF, 0.85F, true, false)
    };
    public static final String[] STYLES = java.util.Arrays.stream(STYLE_DEFS).map(StyleDef::name).toArray(String[]::new);
 
@@ -42,8 +43,18 @@ public final class Theme {
       public int accent = 17;
       public int style = MODERN;
       public int layout = GRID;
-      /** Fonts index; 0 = match the style. */
+      /** Main menu size, set by dragging its edges (0 = default). */
+      public int menuW = 0;
+      public int menuH = 0;
+      /** Settings panel size, set by dragging its edges (0 = default). */
+      public int settingsW = 0;
+      public int settingsH = 0;
+      /** Settings version for the corner roundness fix: 0 = saved while styles ignored the slider. */
+      public int radiusVersion = 0;
+      /** Menu font (Fonts index; 0 = match the style). */
       public int font = Fonts.MATCH;
+      /** HUD font (Fonts index; 0 = same as the menu font). */
+      public int hudFont = 0;
       /** Use the menu font for all game text (chat, HUD, everything). */
       public boolean fontEverywhere = false;
       /** HudStyle index for overlay HUD boxes. */
@@ -74,6 +85,15 @@ public final class Theme {
    public static Config get() {
       if (config == null) {
          config = JsonConfig.load("menu", Config.class, Config::new);
+         if (config.radiusVersion < 1) {
+            // Styles used to override the slider; start from what the style looked like so nothing jumps.
+            int r = STYLE_DEFS[style()].radius();
+            if (r >= 0) {
+               config.radius = r;
+            }
+            config.radiusVersion = 1;
+            save();
+         }
       }
       return config;
    }
@@ -111,9 +131,21 @@ public final class Theme {
       return Math.max(0, Math.min(LAYOUTS.length - 1, get().layout));
    }
 
+   /** Corner roundness from the slider in Menu Settings (0 = square corners). */
    public static int radius() {
-      int r = styleDef().radius();
-      return r >= 0 ? r : Math.max(0, Math.min(12, get().radius));
+      return Math.max(0, Math.min(MAX_RADIUS, get().radius));
+   }
+
+   public static final int MAX_RADIUS = 14;
+
+   /** Picks a style and moves the roundness slider to that style's own corners. */
+   public static void setStyle(int style) {
+      Config c = get();
+      c.style = style;
+      int r = STYLE_DEFS[style()].radius();
+      if (r >= 0) {
+         c.radius = r;
+      }
    }
 
    /** Smoothing factor for hover/fade animations this frame (instant when animations are off). */

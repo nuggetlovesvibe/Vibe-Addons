@@ -7,7 +7,6 @@ import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.net.http.HttpClient.Redirect;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -26,6 +25,7 @@ import com.vibeaddons.VibeAddons;
 
 public final class Updater {
    /** Release folder in the repo: holds version.json and the current jar. */
+   private static final String RELEASES = "https://github.com/nuggetlovesvibe/Vibe-Addons/releases/download/";
    private static final String BASE = "https://raw.githubusercontent.com/nuggetlovesvibe/Vibe-Addons/main/vibe%20addons/";
    private static volatile Updater.State state = Updater.State.IDLE;
    private static volatile String latestVersion = "";
@@ -33,6 +33,9 @@ public final class Updater {
    private static volatile String message = "";
    private static volatile boolean shutdownHookAdded;
    private static volatile boolean relaunch;
+   private static volatile String readyVersion = "";
+   private static volatile boolean restartWhenReady;
+   private static volatile boolean restartChecking;
    private static volatile Path swapOld;
    private static volatile Path swapPending;
    private static volatile Path swapFinal;
@@ -57,7 +60,7 @@ public final class Updater {
    }
 
    private static HttpClient client() {
-      return HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10L)).followRedirects(Redirect.NORMAL).build();
+      return com.vibeaddons.core.util.Http.CLIENT;
    }
 
    /**
@@ -213,19 +216,49 @@ public final class Updater {
                   String fileName = Path.of(latestJar).getFileName().toString();
                   Path finalJar = dir.resolve(fileName);
                   Path tmp = dir.resolve(fileName + ".download");
-                  String url = BASE + URLEncoder.encode(fileName, StandardCharsets.UTF_8).replace("+", "%20");
-                  HttpRequest req = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(2L)).GET().build();
-                  HttpResponse<Path> res = client().send(req, BodyHandlers.ofFile(tmp));
-                  if (res.statusCode() != 200) {
-                     throw new IllegalStateException("Download failed (" + res.statusCode() + ")");
+                  // The GitHub release asset never moves; the raw copy in the repo is replaced by every
+                  // newer release, so a stale cache or a release in progress makes it 404. Try both, a few times.
+                  String[] urls = {
+                     RELEASES + "v" + latestVersion + "/Vibe-Addons-" + minecraftVersion() + ".jar",
+                     BASE + URLEncoder.encode(fileName, StandardCharsets.UTF_8).replace("+", "%20") + "?t=" + System.currentTimeMillis()
+                  };
+                  String error = "no response";
+                  boolean ok = false;
+                  for (int attempt = 0; attempt < 3 && !ok; attempt++) {
+                     if (attempt > 0) {
+                        Thread.sleep(2000L * attempt);
+                     }
+                     for (String url : urls) {
+                        try {
+                           HttpRequest req = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(2L))
+                              .header("Cache-Control", "no-cache").GET().build();
+                           HttpResponse<Path> res = client().send(req, BodyHandlers.ofFile(tmp));
+                           if (res.statusCode() != 200) {
+                              error = "HTTP " + res.statusCode();
+                              continue;
+                           }
+                           verify(tmp);
+                           ok = true;
+                           break;
+                        } catch (Exception e) {
+                           error = e.getMessage();
+                        }
+                     }
                   }
-
-                  verify(tmp);
+                  if (!ok) {
+                     Files.deleteIfExists(tmp);
+                     throw new IllegalStateException("Download failed (" + error + ")");
+                  }
                   Path pending = dir.resolve(fileName + ".pending");
                   Files.move(tmp, pending, StandardCopyOption.REPLACE_EXISTING);
                   scheduleSwap(oldJar, pending, finalJar);
+                  readyVersion = latestVersion;
                   state = Updater.State.READY;
                   message = "Click to restart and finish updating to V" + latestVersion;
+                  if (restartWhenReady) {
+                     restartWhenReady = false;
+                     Minecraft.getInstance().execute(Updater::restartNow);
+                  }
                } catch (Throwable var9) {
                   state = Updater.State.FAILED;
                   message = "Update failed: " + var9.getMessage();
@@ -262,11 +295,50 @@ public final class Updater {
       }
    }
 
+   /**
+    * Before restarting, checks once more for a newer release than the one downloaded. If one landed meanwhile,
+    * downloads that instead and restarts when it is ready, so an outdated version is never installed.
+    */
    public static void restartNow() {
-      if (state == Updater.State.READY) {
-         relaunch = true;
-         Minecraft.getInstance().stop();
+      if (state != Updater.State.READY || restartChecking) {
+         return;
       }
+      restartChecking = true;
+      message = "Checking for a newer version...";
+      Thread th = new Thread(() -> {
+         boolean newer = false;
+         try {
+            String ready = readyVersion;
+            fetchLatest();
+            newer = !ready.isEmpty() && compare(latestVersion, ready) > 0;
+         } catch (Throwable ignored) {
+            // Offline or GitHub down: install what is already downloaded.
+         }
+         boolean redownload = newer;
+         Minecraft.getInstance().execute(() -> {
+            restartChecking = false;
+            if (redownload) {
+               try {
+                  if (swapPending != null) {
+                     Files.deleteIfExists(swapPending);
+                  }
+               } catch (Exception ignored) {
+               }
+               swapPending = null;
+               swapOld = null;
+               swapFinal = null;
+               restartWhenReady = true;
+               state = Updater.State.AVAILABLE;
+               message = "Newer version V" + latestVersion + " found, downloading...";
+               downloadAndInstallAsync();
+            } else {
+               relaunch = true;
+               Minecraft.getInstance().stop();
+            }
+         });
+      }, "Vibe Addons update recheck");
+      th.setDaemon(true);
+      th.start();
    }
 
    private static String[] relaunchCommand() {
@@ -289,6 +361,9 @@ public final class Updater {
    }
 
    private static void runSwapHelper() {
+      if (swapOld == null || swapPending == null || swapFinal == null) {
+         return;
+      }
       try {
          boolean windows = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
          String[] again = relaunch ? relaunchCommand() : null;

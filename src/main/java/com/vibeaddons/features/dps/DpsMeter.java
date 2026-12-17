@@ -46,7 +46,7 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 
 /**
  * DPS Meter: adds up your damage numbers (SkyBlock shows each hit as a floating armor stand) and shows damage per second
- * over a rolling window, your last hit, plus peak and total for the current fight.
+ * over a rolling window, your highest single hit, plus peak and total for the current fight.
  *
  * <p>With "Only my damage" on, a damage number counts only if it pops up close to, and right after, something you did:
  * a mob you hit, where one of your arrows landed, a Ferocity proc on a mob you hit, or around you right after you used an
@@ -120,7 +120,7 @@ public final class DpsMeter extends Feature {
          if (!this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen) {
             return;
          }
-         if (c().hideOutOfCombat && this.fightStart < 0L) {
+         if (c().hideOutOfCombat && (this.fightStart < 0L || System.currentTimeMillis() - this.lastHit > 5000L)) {
             return;
          }
          Config c = c();
@@ -275,7 +275,7 @@ public final class DpsMeter extends Feature {
          if (c.onlyMine && !this.mine(stand.position(), now)) {
             continue;
          }
-         this.lastSingle = dmg;
+         if (dmg > this.lastSingle) this.lastSingle = dmg;
          this.hits.addLast(new Hit(now, dmg));
          this.total += dmg;
          if (this.fightStart < 0L) {
@@ -356,7 +356,7 @@ public final class DpsMeter extends Feature {
       String top = "DPS: " + num(dps);
       StringBuilder sub = new StringBuilder();
       if (c.showHit) {
-         sub.append("Hit ").append(num(single));
+         sub.append("Top Hit ").append(num(single));
       }
       if (c.showPeak) {
          sub.append(sub.isEmpty() ? "" : "  ");
@@ -395,7 +395,7 @@ public final class DpsMeter extends Feature {
       }
       Font f = Minecraft.getInstance().font;
       int[] sz = size(t);
-      if (c.background || HudStyle.wabi()) {
+      if (c.background || HudStyle.themed()) {
          HudStyle.box(g, sz[0], sz[1], c.background ? c.bubble.opacity : 0, c.bubble.outline);
       }
       int y = HudStyle.textY(HudStyle.lineBoxH());
@@ -406,7 +406,7 @@ public final class DpsMeter extends Feature {
    }
 
    private static void line(GuiGraphicsExtractor g, Font f, String s, int x, int y, int color, boolean shadow) {
-      if (HudStyle.wabi()) {
+      if (HudStyle.themed()) {
          HudStyle.text(g, f, s, x, y, color);
       } else {
          Fonts.text(g, f, s, x, y, color, shadow);
@@ -478,7 +478,7 @@ public final class DpsMeter extends Feature {
          this.rows.add(new Header("Look"));
          this.rows.add(new Dropdown("Style", STYLES, () -> c.style, v -> c.style = v));
          this.rows.add(new Toggle("Hide out of combat", () -> c.hideOutOfCombat, v -> c.hideOutOfCombat = v));
-         this.rows.add(new Toggle("Show single hit", () -> c.showHit, v -> c.showHit = v));
+         this.rows.add(new Toggle("Show highest hit", () -> c.showHit, v -> c.showHit = v));
          this.rows.add(new Toggle("Show peak", () -> c.showPeak, v -> c.showPeak = v));
          this.rows.add(new Toggle("Show total", () -> c.showTotal, v -> c.showTotal = v));
          this.rows.add(new Toggle("Show fight time", () -> c.showTime, v -> c.showTime = v));

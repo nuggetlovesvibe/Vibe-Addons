@@ -118,9 +118,19 @@ public final class Bubble {
       int a = Math.round(alpha * 255.0F);
       // One fully rounded pill, the same at both ends.
       float op = Math.max(0, Math.min(100, Math.round(HudStyle.opacity(s.opacity) * alpha))) / 100.0F;
-      Draw.roundFill(g, 0, 0, w, h, h / 2, Math.round(op * 200.0F) << 24 | 0x101014);
-      if (s.outline) {
-         Draw.roundOutline(g, 0, 0, w, h, h / 2, withAlpha(0xFFFFFF, Math.round(a * 0.35F)));
+      int st = HudStyle.style();
+      if (st == HudStyle.NA) {
+         g.fill(0, 0, w, h, Math.round(Math.min(1.0F, 0.35F + op * 0.6F) * a) << 24 | 0x0B0B0F);
+         g.fill(0, 0, w, 1, withAlpha(Theme.accent() | 0xFF000000, a));
+      } else if (st == HudStyle.SKYHANNI) {
+         if (op > 0.0F) {
+            g.fill(0, 0, w, h, Math.round(op * 0.55F * 255.0F) << 24);
+         }
+      } else {
+         Draw.roundFill(g, 0, 0, w, h, h / 2, Math.round(op * 200.0F) << 24 | 0x101014);
+         if (s.outline) {
+            Draw.roundOutline(g, 0, 0, w, h, h / 2, withAlpha(0xFFFFFF, Math.round(a * 0.35F)));
+         }
       }
       int accent = Theme.accent();
       int x = Math.max(HudStyle.padX() + 2, h / 2 - 2);
@@ -173,7 +183,7 @@ public final class Bubble {
    }
 
    private static void text(GuiGraphicsExtractor g, Font f, String s, int x, int y, int color, boolean shadow) {
-      if (HudStyle.wabi()) {
+      if (HudStyle.themed()) {
          HudStyle.text(g, f, s, x, y, color);
       } else {
          Fonts.text(g, f, s, x, y, color, shadow);

@@ -61,6 +61,16 @@ import net.minecraft.world.scores.Scoreboard;
  * animated rounded bars, dark backdrop, grid or column) is drawn with Vibe's own GUI helpers.
  */
 public final class CommissionHud extends Feature {
+   /** Compiled once instead of on every call (same regex as before). */
+   private static final java.util.regex.Pattern RX_EDGE_UNDERSCORES = java.util.regex.Pattern.compile("^_+|_+$");
+   /** Compiled once instead of on every call (same regex as before). */
+   private static final java.util.regex.Pattern RX_UNDERSCORES = java.util.regex.Pattern.compile("_+");
+   /** Compiled once instead of on every call (same regex as before). */
+   private static final java.util.regex.Pattern RX_LEADING_SYMBOLS = java.util.regex.Pattern.compile("^[^A-Za-z0-9]+");
+   /** Compiled once instead of on every call (same regex as before). */
+   private static final java.util.regex.Pattern RX_TRAILING_SYMBOLS = java.util.regex.Pattern.compile("[^A-Za-z0-9)\\s]+$");
+   /** Compiled once instead of on every call (same regex as before). */
+   private static final java.util.regex.Pattern RX_SPACES = java.util.regex.Pattern.compile("\\s+");
    public static final CommissionHud INSTANCE = new CommissionHud();
 
    public static final String[] STYLES = {"Panel", "Text", "Text + Bars", "Compact"};
@@ -277,7 +287,7 @@ public final class CommissionHud extends Feature {
    private static void drawPanel(GuiGraphicsExtractor g, List<CommissionEntry> entries) {
       CommissionHudConfig c = c();
       int[] sz = size(entries);
-      if (com.vibeaddons.core.hud.HudStyle.wabi()) {
+      if (com.vibeaddons.core.hud.HudStyle.themed()) {
          com.vibeaddons.core.hud.HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
       } else {
       if (c.background) {
@@ -456,8 +466,8 @@ public final class CommissionHud extends Feature {
 
    private static String textureKey(String commissionName) {
       String normalized = NON_TEXTURE_KEY_CHARS.matcher(commissionName.toLowerCase(Locale.ROOT)).replaceAll("_");
-      normalized = normalized.replaceAll("^_+|_+$", "");
-      normalized = normalized.replace("commission", "").replaceAll("_+", "_").replaceAll("^_+|_+$", "");
+      normalized = RX_EDGE_UNDERSCORES.matcher(normalized).replaceAll("");
+      normalized = RX_EDGE_UNDERSCORES.matcher(RX_UNDERSCORES.matcher(normalized.replace("commission", "")).replaceAll("_")).replaceAll("");
       normalized = TEXTURE_KEY_OVERRIDES.getOrDefault(normalized, normalized);
       return normalized.isEmpty() ? null : normalized;
    }
@@ -812,7 +822,7 @@ public final class CommissionHud extends Feature {
       String before = clean.substring(0, idx).trim();
       String after = clean.substring(idx + "commission complete".length()).trim();
       String name = !before.isEmpty() ? before : after;
-      name = name.replaceAll("^[^A-Za-z0-9]+", "").replaceAll("[^A-Za-z0-9)\\s]+$", "").trim();
+      name = RX_TRAILING_SYMBOLS.matcher(RX_LEADING_SYMBOLS.matcher(name).replaceAll("")).replaceAll("").trim();
       if (name.isEmpty()) {
          return;
       }
@@ -956,7 +966,7 @@ public final class CommissionHud extends Feature {
    }
 
    private static String normalizeAreaLine(String line) {
-      String stripped = line.replaceAll("^[^A-Za-z0-9]+", "").trim();
+      String stripped = RX_LEADING_SYMBOLS.matcher(line).replaceAll("").trim();
       if (stripped.isEmpty()) {
          return null;
       }
@@ -964,7 +974,7 @@ public final class CommissionHud extends Feature {
       if (lower.contains("commission") || lower.contains("done") || stripped.contains("%")) {
          return null;
       }
-      return stripped.replaceAll("\\s+", " ").trim();
+      return RX_SPACES.matcher(stripped).replaceAll(" ").trim();
    }
 
    private static boolean equalsAnyIgnoreCase(String value, String... options) {

@@ -25,12 +25,20 @@ public final class MusicDisplayConfig {
    public boolean showLyrics = false;
    public int lyricsAround = 1;
    public float lyricsOffset = 0.0F;
+   /** Find lyrics for sped-up / slowed versions too and stretch their timing to the song's length. */
+   public boolean autoSync = true;
    public boolean lyricsCentered = true;
    public int lyricsBackground = 40;
    /** Colour index of the line being sung (Light Purple). */
    public int lyricsColor = 13;
    /** Fill the current line with colour as it's sung, karaoke style (timed lyrics only). */
    public boolean karaoke = false;
+   /** Show the lyrics translated into {@link #translateTo}. */
+   public boolean translate = false;
+   /** Translation goes under each original line in parentheses; off = the translation replaces the line. */
+   public boolean translateUnder = true;
+   /** Index into LyricsTranslation.NAMES (English). */
+   public int translateTo = 0;
    public HudPos lyricsPos = new HudPos(0.35F, 0.05F);
 
    public static MusicDisplayConfig get() {
