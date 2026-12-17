@@ -1,6 +1,10 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.11
+- Equipment Display: now updates when you swap equipment (right-click equip, Equipment Sets menu)
+- Equipment Display: fixed the last slot showing a menu button instead of your gloves/bracelet
+
 ## 1.34.10
 - Added Auto Experiment (Misc): plays Chronomatron and Ultrasequencer for you with a random click delay, optional auto close, serum count and Get max. Ported from Ionic. Off by default.
 
