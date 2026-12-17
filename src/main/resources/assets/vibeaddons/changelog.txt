@@ -1,6 +1,10 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.13
+- Experiment Solvers: Chronomatron and Ultrasequencer now actually highlight the next slot to click (green, then yellow for the one after). They were never drawn before.
+- Experiment Solvers: better detection of Chronomatron flashes and Ultrasequencer numbers.
+
 ## 1.34.12
 - Superpairs: cards are now filled instead of outlined. Green = pair completed, purple = both cards found but not completed, yellow = only one card found. Power-ups are now aqua.
 
