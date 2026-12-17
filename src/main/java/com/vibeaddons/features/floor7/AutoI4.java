@@ -119,8 +119,19 @@ public final class AutoI4 extends Feature {
             }
          }
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> this.clientTick());
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> this.stepAim());
+      // A bug in either handler skips one tick/frame instead of crashing the game.
+      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         try {
+            this.clientTick();
+         } catch (Throwable ignored) {
+         }
+      });
+      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+         try {
+            this.stepAim();
+         } catch (Throwable ignored) {
+         }
+      });
    }
 
    // ---------------------------------------------------------------- events

@@ -104,8 +104,13 @@ public final class GummyBear extends Feature {
          g.pose().pushMatrix();
          g.pose().translate(c.pos.x(w), c.pos.y(h));
          g.pose().scale(c.pos.scale, c.pos.scale);
-         this.draw(g, false);
-         g.pose().popMatrix();
+         try {
+            this.draw(g, false);
+         } catch (Throwable ignored) {
+            // A bug here skips the HUD this frame instead of crashing the game.
+         } finally {
+            g.pose().popMatrix();
+         }
       });
       com.vibeaddons.core.util.ChatBus.listen((message, overlay) -> {
          if (overlay || !this.isEnabled()) {
@@ -123,37 +128,41 @@ public final class GummyBear extends Feature {
          }
       });
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-         long now = System.currentTimeMillis();
-         long dt = this.lastTickAt == 0L ? 0L : Math.min(5000L, now - this.lastTickAt);
-         this.lastTickAt = now;
-         if (!this.isEnabled() || mc.player == null) {
-            return;
-         }
-         Config c = c();
-         boolean sb = Skyblock.inSkyblock();
-         if (sb && c.remaining > 0L) {
-            long before = c.remaining;
-            c.remaining = Math.max(0L, c.remaining - dt);
-            long soon = c.warnMinutes * 60_000L;
-            if (c.warnMinutes > 0 && !this.warnedSoon && before > soon && c.remaining <= soon) {
-               this.warnedSoon = true;
-               this.remind("§6§lGUMMY BEAR EXPIRING", "§f" + fmt(c.remaining) + " left - renew soon");
+         try {
+            long now = System.currentTimeMillis();
+            long dt = this.lastTickAt == 0L ? 0L : Math.min(5000L, now - this.lastTickAt);
+            this.lastTickAt = now;
+            if (!this.isEnabled() || mc.player == null) {
+               return;
             }
-            if (before > 0L && c.remaining == 0L && c.expireAlert) {
-               this.remind("§c§lGUMMY BEAR EXPIRED", "§fEat another Reheated Gummy Polar Bear");
+            Config c = c();
+            boolean sb = Skyblock.inSkyblock();
+            if (sb && c.remaining > 0L) {
+               long before = c.remaining;
+               c.remaining = Math.max(0L, c.remaining - dt);
+               long soon = c.warnMinutes * 60_000L;
+               if (c.warnMinutes > 0 && !this.warnedSoon && before > soon && c.remaining <= soon) {
+                  this.warnedSoon = true;
+                  this.remind("§6§lGUMMY BEAR EXPIRING", "§f" + fmt(c.remaining) + " left - renew soon");
+               }
+               if (before > 0L && c.remaining == 0L && c.expireAlert) {
+                  this.remind("§c§lGUMMY BEAR EXPIRED", "§fEat another Reheated Gummy Polar Bear");
+               }
             }
-         }
-         if (++this.tick % 20 != 0) {
-            return;
-         }
-         if (this.tick % 600 == 0) {
-            c.save();
-         }
-         if (mc.gui.screen() instanceof AbstractContainerScreen<?> s) {
-            this.syncFromMenu(s);
-         }
-         if (sb) {
-            this.checkQuest();
+            if (++this.tick % 20 != 0) {
+               return;
+            }
+            if (this.tick % 600 == 0) {
+               c.save();
+            }
+            if (mc.gui.screen() instanceof AbstractContainerScreen<?> s) {
+               this.syncFromMenu(s);
+            }
+            if (sb) {
+               this.checkQuest();
+            }
+         } catch (Throwable ignored) {
+            // A bug here skips this tick/frame instead of crashing the game.
          }
       });
    }

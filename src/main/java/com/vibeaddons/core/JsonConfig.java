@@ -34,7 +34,7 @@ public final class JsonConfig {
    public static void save(String name, Object value) {
       try {
          Files.createDirectories(ConfigFolder.dir());
-         Files.writeString(file(name), GSON.toJson(value));
+         com.vibeaddons.core.util.SafeFiles.writeString(file(name), GSON.toJson(value));
       } catch (Exception ignored) {
       }
    }

@@ -791,7 +791,7 @@ public final class StorageOverlay extends Feature {
       }
       try {
          Files.createDirectories(FeatureConfig.dir());
-         Files.writeString(file(), GSON.toJson(root));
+         com.vibeaddons.core.util.SafeFiles.writeString(file(), GSON.toJson(root));
       } catch (Exception ignored) {
       }
    }

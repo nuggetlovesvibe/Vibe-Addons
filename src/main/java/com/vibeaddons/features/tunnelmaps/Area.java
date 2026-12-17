@@ -58,9 +58,32 @@ public final class Area {
       return RX_SPACES.matcher(b.toString()).replaceAll(" ").trim();
    }
 
+   /** Client ticks so far; the sidebar cache below is rebuilt once per tick. */
+   private static int tick;
+   private static int linesTick = -1;
+   private static Object linesLevel;
+   private static List<String> lines = List.of();
+
+   static {
+      net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.START_CLIENT_TICK.register(mc -> tick++);
+   }
+
+   /**
+    * The sidebar's lines, top to bottom. About 15 modules read this, some several times a frame, so it is built once
+    * per client tick (at most one tick old) and each caller gets its own copy, as before.
+    */
    public static List<String> sidebarLines() {
-      List<String> out = new ArrayList<>();
       Minecraft mc = Minecraft.getInstance();
+      if (tick != linesTick || mc.level != linesLevel) {
+         lines = readSidebarLines(mc);
+         linesTick = tick;
+         linesLevel = mc.level;
+      }
+      return new ArrayList<>(lines);
+   }
+
+   private static List<String> readSidebarLines(Minecraft mc) {
+      List<String> out = new ArrayList<>();
       if (mc.level == null) {
          return out;
       }

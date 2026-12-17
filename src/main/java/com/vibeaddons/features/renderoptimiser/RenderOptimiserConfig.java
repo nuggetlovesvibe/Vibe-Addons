@@ -50,7 +50,7 @@ public final class RenderOptimiserConfig {
       this.containerDim = Math.max(0, Math.min(100, this.containerDim));
       try {
          Files.createDirectories(file().getParent());
-         Files.writeString(file(), GSON.toJson(this));
+         com.vibeaddons.core.util.SafeFiles.writeString(file(), GSON.toJson(this));
       } catch (Exception ignored) {
       }
    }

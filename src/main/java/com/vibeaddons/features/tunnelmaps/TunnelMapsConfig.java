@@ -68,7 +68,7 @@ public final class TunnelMapsConfig {
 
       try {
          Files.createDirectories(file().getParent());
-         Files.writeString(file(), GSON.toJson(this));
+         com.vibeaddons.core.util.SafeFiles.writeString(file(), GSON.toJson(this));
       } catch (Exception var2) {
       }
    }

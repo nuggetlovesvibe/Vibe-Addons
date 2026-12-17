@@ -1,6 +1,13 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.5
+- Settings can no longer get corrupted (and reset) if the game crashes or the PC shuts down while saving
+- Less work per frame: the sidebar is read once per tick instead of many times by each module
+- Ping is only measured while Perf HUD, Break Ticks or Chat Commands is on (no extra packets otherwise)
+- Auto I4, I4 Solver, Terminal Waypoints, Gummy Bear Timer and Command Shortcuts can't crash the game on an error anymore
+- Mixin checks are stricter, so a feature that silently stopped working after an update gets caught before release
+
 ## 1.34.4
 - Auto Sell is back in the menu (it went missing in 1.34.0)
 - Terminal Solvers: the terminal completion sound now plays when Chat Replacements hides terminal messages
