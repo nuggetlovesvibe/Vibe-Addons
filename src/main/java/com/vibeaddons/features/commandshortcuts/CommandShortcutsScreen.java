@@ -5,7 +5,7 @@ import com.vibeaddons.core.ui.VibeScreen;
 import java.util.Map;
 import net.minecraft.client.gui.screens.Screen;
 
-/** Your shortcuts (click one to edit it) and the SkyBlock presets. */
+/** Your keys (click one to edit it) and the SkyBlock short commands. */
 public class CommandShortcutsScreen extends VibeScreen {
    /** The shortcut being edited, if any. */
    private CommandShortcuts.Shortcut editing;
@@ -19,17 +19,17 @@ public class CommandShortcutsScreen extends VibeScreen {
    protected void buildRows() {
       CommandShortcuts.Config c = CommandShortcuts.c();
       this.rows.add(new Toggle("Enabled", CommandShortcuts.INSTANCE::isEnabled, CommandShortcuts.INSTANCE::setEnabled));
-      this.rows.add(new Header("Your shortcuts"));
+      this.rows.add(new Header("Your keys"));
       for (CommandShortcuts.Shortcut s : c.custom) {
-         this.rows.add(new Link(label(s), () -> this.editing == s ? "▾" : "▸", () -> {
+         this.rows.add(new Link(label(s), () -> keyName(s.key) + (this.editing == s ? "  ▾" : "  ▸"), () -> {
             this.editing = this.editing == s ? null : s;
             this.rebuild();
             return null;
          }));
          if (this.editing == s) {
-            this.rows.add(new TextInput("   Type", "d", 24, () -> s.alias, v -> s.alias = v.replace("/", "").replace(" ", "")));
-            this.rows.add(new TextInput("   Runs", "warp dungeon_hub", 120, () -> s.command, v -> s.command = v));
-            this.rows.add(new KeyCapture("   Key (optional)", () -> s.key, v -> s.key = v));
+            this.rows.add(new TextInput("   Name", "Cookie Menu", 32, () -> s.name, v -> s.name = v));
+            this.rows.add(new TextInput("   Command", "/warp garden", 120, () -> s.command, v -> s.command = v));
+            this.rows.add(new KeyCapture("   Key", () -> s.key, v -> s.key = v));
             this.rows.add(new Link("   Delete", () -> "✕", () -> {
                c.custom.remove(s);
                this.editing = null;
@@ -38,16 +38,16 @@ public class CommandShortcutsScreen extends VibeScreen {
             }));
          }
       }
-      this.rows.add(new Link("Add shortcut", () -> "+", () -> {
+      this.rows.add(new Link("Add key", () -> "+", () -> {
          CommandShortcuts.Shortcut s = new CommandShortcuts.Shortcut();
          c.custom.add(s);
          this.editing = s;
          this.rebuild();
          return null;
       }));
-      this.rows.add(new Header("SkyBlock presets"));
-      this.rows.add(new Toggle("Presets (/d, /f7, /pw ...)", () -> c.presets, v -> c.presets = v));
-      this.rows.add(new Link("Pick presets", () -> this.showPresets ? "▾" : "▸", () -> {
+      this.rows.add(new Header("Short commands"));
+      this.rows.add(new Toggle("Short commands (/d, /f7, /pw ...)", () -> c.presets, v -> c.presets = v));
+      this.rows.add(new Link("Pick which ones", () -> this.showPresets ? "▾" : "▸", () -> {
          this.showPresets = !this.showPresets;
          this.rebuild();
          return null;
@@ -68,15 +68,21 @@ public class CommandShortcutsScreen extends VibeScreen {
    }
 
    private static String label(CommandShortcuts.Shortcut s) {
-      String a = s.alias == null || s.alias.isBlank() ? "?" : s.alias;
-      String cmd = s.command == null || s.command.isBlank() ? "..." : s.command.startsWith("/") ? s.command : "/" + s.command;
-      String l = "/" + a + " → " + cmd;
+      String cmd = s.command == null || s.command.isBlank() ? "no command" : s.command.startsWith("/") ? s.command : "/" + s.command;
+      String l = s.name != null && !s.name.isBlank() ? s.name : cmd;
       return l.length() > 34 ? l.substring(0, 32) + ".." : l;
+   }
+
+   private static String keyName(int key) {
+      if (key <= 0) {
+         return "no key";
+      }
+      return com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(key).getDisplayName().getString();
    }
 
    @Override
    protected String headerHint() {
-      return "Type the shortcut in chat, e.g. /d";
+      return "Press a key to run its command";
    }
 
    @Override

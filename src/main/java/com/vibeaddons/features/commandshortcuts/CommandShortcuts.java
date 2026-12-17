@@ -17,9 +17,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 
 /**
- * Command Shortcuts: short commands that expand into long ones (/d = /warp dungeon_hub), anything typed after the
- * shortcut is passed along (/pt Steve = /party transfer Steve). Any shortcut can also have a key (G = /storage).
- * Comes with SkyBlock presets you can turn on and off one by one.
+ * Command Shortcuts: SkyBlock presets that expand short commands (/d = /warp dungeon_hub, /pt Steve = /party transfer
+ * Steve), and your own keys that run a command (G = /storage).
  */
 public final class CommandShortcuts extends Feature {
    public static final CommandShortcuts INSTANCE = new CommandShortcuts();
@@ -74,7 +73,7 @@ public final class CommandShortcuts extends Feature {
    private final Map<Integer, Boolean> wasDown = new HashMap<>();
 
    private CommandShortcuts() {
-      super("commandshortcuts", "Command Shortcuts", "Short commands (/d = /warp dungeon_hub) and keys for commands (G = /storage), with SkyBlock presets", Category.MISC, false);
+      super("commandshortcuts", "Command Shortcuts", "Keys that run commands (G = /storage), plus short SkyBlock commands (/d = /warp dungeon_hub)", Category.MISC, false);
    }
 
    @Override
@@ -114,13 +113,6 @@ public final class CommandShortcuts extends Feature {
          return cmd;
       }
       target = strip(target);
-      // A shortcut named after a real command (warp → warp hub) only applies when typed on its own, so
-      // "/warp garden" still goes to the garden.
-      int tsp = target.indexOf(' ');
-      String tHead = tsp < 0 ? target : target.substring(0, tsp);
-      if (!rest.isBlank() && tHead.equalsIgnoreCase(head)) {
-         return cmd;
-      }
       return target + rest;
    }
 
@@ -144,12 +136,6 @@ public final class CommandShortcuts extends Feature {
          for (Map.Entry<String, String> e : PRESETS.entrySet()) {
             if (c.presets && !c.disabledPresets.contains(e.getKey())) {
                t.put(e.getKey(), e.getValue());
-            }
-         }
-         for (Shortcut s : c.custom) {
-            String a = s.alias == null ? "" : strip(s.alias).toLowerCase(Locale.ROOT);
-            if (s.enabled && !a.isEmpty() && s.command != null && !strip(s.command).isEmpty()) {
-               t.put(a, s.command);
             }
          }
          table = t;
@@ -180,7 +166,10 @@ public final class CommandShortcuts extends Feature {
       }
    }
 
+   /** Your own shortcut: a key that runs a command (presets still work inside it, so /gt runs /warp basecamp). */
    public static final class Shortcut {
+      public String name = "";
+      /** Old typed-alias field, no longer used (it could hijack real commands like /warp). */
       public String alias = "";
       public String command = "";
       /** GLFW key code, -1 = no key. */

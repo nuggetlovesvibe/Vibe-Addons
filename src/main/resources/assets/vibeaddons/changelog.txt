@@ -2,8 +2,8 @@
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
 ## 1.34.2
-- Command Shortcuts: simpler menu (one line per shortcut, click to edit; presets have one on/off switch and an optional list), names and folders removed
-- Command Shortcuts: a shortcut named after a real command (like /warp) no longer hijacks that command when you type more after it (/warp garden went to hub)
+- Command Shortcuts: much simpler menu. Your own entries are now just Name, Command and Key (press the key to run it); the confusing "Type" box is gone. Short commands like /d and /gt are a single on/off switch with an optional list
+- Command Shortcuts: fixed /warp <place> (and other real commands) going to the wrong place or saying "no permission" because of a typed shortcut
 - Command Shortcuts: faster lookup, and a key bound to "none" no longer fires
 
 ## 1.34.1
