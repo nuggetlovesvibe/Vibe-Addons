@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.13
+- New Pet Rule Notification (Misc): bubble or title with the pet name, in its rarity colour, when an Autopet rule swaps your pet.
+
 ## 1.34.12
 - Superpairs: cards are now filled instead of outlined. Green = pair completed, purple = both cards found but not completed, yellow = only one card found. Power-ups are now aqua.
 
