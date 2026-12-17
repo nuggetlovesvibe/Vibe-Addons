@@ -22,7 +22,17 @@ public final class ProfileViewer extends Feature {
    public static final ProfileViewer INSTANCE = new ProfileViewer();
 
    private ProfileViewer() {
-      super("profileviewer", "Profile Viewer", "/pv <name>: skills, dungeons, slayers, gear, inventory, pets and collections of any player", Category.MISC, true);
+      super("profileviewer", "Profile Viewer (locked)", "Locked: not available yet", Category.MISC, false);
+   }
+
+   /** Locked off: it needs the Vibe server's Hypixel lookup, which isn't set up. */
+   @Override
+   public boolean isEnabled() {
+      return false;
+   }
+
+   @Override
+   public void setEnabled(boolean enabled) {
    }
 
    @Override
@@ -64,7 +74,7 @@ public final class ProfileViewer extends Feature {
 
    public int open(String name) {
       if (!this.isEnabled()) {
-         msg("Profile Viewer is off. Turn it on in /vibe.");
+         msg("Profile Viewer is locked for now.");
          return 0;
       }
       msg("Loading §f" + name + "§7's profile...");

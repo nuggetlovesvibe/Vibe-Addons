@@ -5,6 +5,7 @@
 - Command Shortcuts: much simpler menu. Your own entries are now just Name, Command and Key (press the key to run it); the confusing "Type" box is gone. Short commands like /d and /gt are a single on/off switch with an optional list
 - Command Shortcuts: fixed /warp <place> (and other real commands) going to the wrong place or saying "no permission" because of a typed shortcut
 - Command Shortcuts: faster lookup, and a key bound to "none" no longer fires
+- Profile Viewer is locked off for now (it can't be turned on)
 
 ## 1.34.1
 - Custom Scoreboard: gradient backgrounds now have rounded corners that follow the outline (they were square when Smooth edges is off)
