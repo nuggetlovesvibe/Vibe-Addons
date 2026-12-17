@@ -1,8 +1,11 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
-## 1.34.9
+## 1.34.10
 - Added Auto Experiment (Misc): plays Chronomatron and Ultrasequencer for you with a random click delay, optional auto close, serum count and Get max. Ported from Ionic. Off by default.
+
+## 1.34.9
+- Storage Overlay: the item list search bar no longer covers the bottom of your inventory.
 
 ## 1.34.8
 - Dojo Discipline: the right sword is now swapped in as soon as you look at a zombie, so spam-clicking hits with the correct sword
