@@ -31,7 +31,6 @@ import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
@@ -241,7 +240,9 @@ public final class TerminalSolvers extends Feature {
       // Don't re-open a terminal while one is opening (double clicks on the armor stand).
       UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> blockInteract(entity));
       AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> blockInteract(entity));
-      ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
+      // Detection through ChatBus: Chat Replacements' "Hide useless" hides "X activated a terminal!", which starved
+      // the GAME event and silenced the completion sound.
+      com.vibeaddons.core.util.ChatBus.listen((msg, overlay) -> {
          if (overlay || !this.isEnabled() || !c().sounds) {
             return;
          }

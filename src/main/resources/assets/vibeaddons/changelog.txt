@@ -1,6 +1,14 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.4
+- Auto Sell is back in the menu (it went missing in 1.34.0)
+- Terminal Solvers: the terminal completion sound now plays when Chat Replacements hides terminal messages
+- Auto Sell's key now has a proper name in Controls
+- Capes and Image Preview in Chat: fixed textures that were never freed (memory leak with GIF capes, Wavey Capes and many chat images)
+- Custom Scoreboard: compact purse numbers no longer rebuild a pattern every frame
+- Added automated checks that run on every build (resources, mixins, key names, module registration, updater)
+
 ## 1.34.3
 - Storage Overlay: Normal view, pages and slots are clickable again with Item List on
 - Storage Overlay: faster (less drawing and copying every frame)

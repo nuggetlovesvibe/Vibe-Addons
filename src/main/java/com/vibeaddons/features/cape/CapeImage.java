@@ -9,6 +9,8 @@ public final class CapeImage {
    public volatile State state = State.LOADING;
    public volatile String error = "";
    public volatile long lastUsed = System.currentTimeMillis();
+   /** Set by CapeLoader.release; a download that finishes afterwards is dropped instead of uploaded. */
+   volatile boolean released;
    Identifier[] ids = new Identifier[0];
    int[] ends = new int[0];
    int total = 1;

@@ -36,6 +36,7 @@ import net.minecraft.world.scores.Scoreboard;
  */
 public final class CustomScoreboard extends Feature {
    /** Compiled once instead of on every call (same regex as before). */
+   private static final java.util.regex.Pattern RX_NUMBER = java.util.regex.Pattern.compile("\\d[\\d,]*(\\.\\d+)?");
    private static final java.util.regex.Pattern RX_AMP_CODE = java.util.regex.Pattern.compile("&([0-9a-fk-orA-FK-OR])");
    public static final CustomScoreboard INSTANCE = new CustomScoreboard();
    static final String[] ALIGN = {"Left", "Centre", "Right"};
@@ -139,7 +140,7 @@ public final class CustomScoreboard extends Feature {
                // Hypixel splits the line into team prefix/suffix, so colour codes can sit inside the number: read the
                // digits from the stripped text and rebuild the line around them.
                String raw = out.get(i);
-               java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\d[\\d,]*(\\.\\d+)?").matcher(p);
+               java.util.regex.Matcher m = RX_NUMBER.matcher(p);
                int first = -1;
                for (int k = 0; k < raw.length(); k++) {
                   if (Character.isDigit(raw.charAt(k)) && (k == 0 || raw.charAt(k - 1) != '\u00a7')) {
