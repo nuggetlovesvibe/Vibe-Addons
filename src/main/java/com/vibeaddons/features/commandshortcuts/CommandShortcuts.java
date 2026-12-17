@@ -32,7 +32,7 @@ public final class CommandShortcuts extends Feature {
       PRESETS.put("dm", "warp mines");
       PRESETS.put("dc", "warp deep");
       PRESETS.put("ch", "warp crystals");
-      PRESETS.put("gt", "warp basecamp");
+      PRESETS.put("gt", "warp camp");
       PRESETS.put("ci", "warp crimson");
       PRESETS.put("end", "warp end");
       PRESETS.put("park", "warp park");
