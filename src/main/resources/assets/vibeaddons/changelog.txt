@@ -1,6 +1,10 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.8
+- Equipment Display: now updates when you swap equipment (right-click equip, Equipment Sets menu)
+- Equipment Display: fixed the last slot showing a menu button instead of your gloves/bracelet
+
 ## 1.34.7
 - Added Custom FOV (Visual): a slider from 10 to 170 FOV, past vanilla's 30-110 limit. Off by default.
 

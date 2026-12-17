@@ -8,6 +8,14 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import com.vibeaddons.core.util.ItemData;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -22,7 +30,12 @@ public final class EquipmentDisplay extends Feature {
    public static final EquipmentDisplay INSTANCE = new EquipmentDisplay();
    private static final int[] SLOTS = {10, 19, 28, 37};
    private final ItemStack[] items = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY};
+   private static final Pattern TYPE = Pattern.compile("\\b(NECKLACE|CLOAK|BELT|GLOVES|BRACELET|GAUNTLET)\\b");
    private boolean loaded;
+   private int heldSlot = -1;
+   private ItemStack held = ItemStack.EMPTY;
+   private long tick;
+   private long useTick = -100;
 
    public static final class Cfg {
       public List<String> items = new ArrayList<>();
@@ -47,6 +60,7 @@ public final class EquipmentDisplay extends Feature {
          var ops = mc.level.registryAccess().createSerializationContext(JsonOps.INSTANCE);
          for (int i = 0; i < 4 && i < c.items.size(); i++) {
             items[i] = ItemStack.OPTIONAL_CODEC.parse(ops, JsonParser.parseString(c.items.get(i))).result().orElse(ItemStack.EMPTY);
+            if (isPlaceholder(items[i])) items[i] = ItemStack.EMPTY; // drops the menu button older versions saved
          }
       } catch (Throwable ignored) {
       }
@@ -96,24 +110,87 @@ public final class EquipmentDisplay extends Feature {
             });
             return;
          }
-         // Learn the equipment from Hypixel's "Your Equipment and Stats" menu.
+         // Learn the equipment from Hypixel's "Stats & Equipment" menu (column 1) or the "Equipment Sets" menu (the equipped set's column).
+         String title = cs.getTitle().getString();
+         boolean sets = title.contains("Equipment Sets");
+         if (!sets && !title.contains("Equipment")) return;
          ScreenEvents.afterExtract(screen).register((s, g, mx, my, d) -> {
-            if (!this.isEnabled() || !cs.getTitle().getString().contains("Equipment")) return;
+            if (!this.isEnabled()) return;
             var slots = cs.getMenu().slots;
-            if (slots.size() <= 37) return;
+            if (slots.size() < 45) return;
+            int[] idx;
+            if (sets) {
+               int col = -1;
+               for (int i = 36; i < 45; i++) {
+                  if ("lime_dye".equals(BuiltInRegistries.ITEM.getKey(slots.get(i).getItem().getItem()).getPath())) col = i % 9;
+               }
+               if (col < 0) return;
+               idx = new int[]{col, 9 + col, 18 + col, 27 + col};
+            } else {
+               idx = SLOTS;
+            }
             load();
             boolean changed = false;
             for (int i = 0; i < 4; i++) {
-               ItemStack st = slots.get(SLOTS[i]).getItem();
-               // Empty equipment slots are glass panes on Hypixel.
-               if (!st.isEmpty() && st.getHoverName().getString().contains("Empty")) st = ItemStack.EMPTY;
-               if (!ItemStack.matches(st, items[i])) {
-                  items[i] = st.copy();
-                  changed = true;
-               }
+               ItemStack st = slots.get(idx[i]).getItem();
+               if (isPlaceholder(st)) st = ItemStack.EMPTY;
+               changed |= set(i, st);
             }
             if (changed) save();
          });
       });
+      // Right-click equipping from the hotbar: the held equipment piece is swapped with the old one (or nothing).
+      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         LocalPlayer p = mc.player;
+         if (p == null || !this.isEnabled()) {
+            heldSlot = -1;
+            return;
+         }
+         tick++;
+         if (mc.options.keyUse.isDown()) useTick = tick;
+         int slot = p.getInventory().getSelectedSlot();
+         ItemStack now = p.getMainHandItem();
+         if (slot == heldSlot && tick - useTick <= 20 && !ItemStack.matches(now, held)) {
+            int t = type(held);
+            if (t >= 0 && (now.isEmpty() || type(now) == t)) {
+               load();
+               if (set(t, held)) save();
+            }
+         }
+         heldSlot = slot;
+         held = now.copy();
+      });
+   }
+
+   private boolean set(int i, ItemStack st) {
+      if (ItemStack.matches(st, items[i])) return false;
+      items[i] = st.copy();
+      return true;
+   }
+
+   /** Hypixel fills empty equipment slots with panes/dyes named "Empty ..." or "Slot ...". */
+   private static boolean isPlaceholder(ItemStack st) {
+      if (st.isEmpty()) return true;
+      String name = ChatFormatting.stripFormatting(st.getHoverName().getString()).trim().toLowerCase(Locale.ROOT);
+      return name.startsWith("empty") || name.startsWith("slot ") || type(st) < 0;
+   }
+
+   /** Equipment slot (0 necklace, 1 cloak, 2 belt, 3 gloves/bracelet/gauntlet) from the rarity line, or -1. */
+   private static int type(ItemStack st) {
+      if (st.isEmpty()) return -1;
+      List<String> lore = ItemData.lore(st);
+      for (int i = lore.size() - 1; i >= Math.max(0, lore.size() - 3); i--) {
+         Matcher m = TYPE.matcher(ChatFormatting.stripFormatting(lore.get(i)));
+         if (m.find()) {
+            return switch (m.group(1)) {
+               case "NECKLACE" -> 0;
+               case "CLOAK" -> 1;
+               case "BELT" -> 2;
+               default -> 3;
+            };
+         }
+      }
+      return -1;
    }
 }
+
