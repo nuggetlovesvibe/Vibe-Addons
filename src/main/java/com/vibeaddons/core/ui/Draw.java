@@ -137,7 +137,18 @@ public final class Draw {
             b.fill(x, y + r, x + w, y + h - r, top);
             b.submit(g);
          } else {
-            g.fillGradient(x, y, x + w, y + h, top, bottom);
+            // Rounded corners for gradients too: each corner row gets its own colour from the gradient.
+            QuadBatch b = QuadBatch.begin(g);
+            for (int i = 0; i < r; i++) {
+               int in = inset(r, i);
+               b.fill(x + in, y + i, x + w - in, y + i + 1, Theme.mix(top, bottom, (float)i / Math.max(1, h - 1)));
+               b.fill(x + in, y + h - 1 - i, x + w - in, y + h - i, Theme.mix(top, bottom, (float)(h - 1 - i) / Math.max(1, h - 1)));
+            }
+            b.submit(g);
+            if (h - 2 * r > 0) {
+               g.fillGradient(x, y + r, x + w, y + h - r, Theme.mix(top, bottom, (float)r / Math.max(1, h - 1)),
+                  Theme.mix(top, bottom, (float)(h - r) / Math.max(1, h - 1)));
+            }
          }
          return;
       }
