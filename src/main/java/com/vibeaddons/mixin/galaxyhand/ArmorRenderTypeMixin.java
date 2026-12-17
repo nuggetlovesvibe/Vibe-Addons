@@ -29,10 +29,13 @@ public class ArmorRenderTypeMixin {
       }
    }
 
+   // 26.3 has no armorTranslucent render type, so this injector exists on 26.2 only.
+   //#if MC < 26.3
    @Inject(method = "armorTranslucent", at = @At("HEAD"), cancellable = true, require = 0)
    private static void vibe$galaxyArmorTranslucent(Identifier tex, CallbackInfoReturnable<RenderType> cir) {
       if (vibe$galaxyBodies()) {
          cir.setReturnValue(RenderTypes.entityTranslucent(tex));
       }
    }
+   //#endif
 }

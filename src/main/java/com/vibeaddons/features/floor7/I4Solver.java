@@ -111,28 +111,32 @@ public final class I4Solver extends Feature {
       Config.get();
       F7.BLOCKS.add(this::onBlock);
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-         if (mc.level != this.level) {
-            this.level = mc.level;
-            this.reset();
-            this.alerted = false;
-         }
-         if (!tracking() || mc.level == null || F7.phase() != 3) {
-            return;
-         }
-         if (!onDev()) {
-            if (this.target != null || !this.done.isEmpty()) {
+         try {
+            if (mc.level != this.level) {
+               this.level = mc.level;
                this.reset();
+               this.alerted = false;
             }
-            return;
-         }
-         // The device's stand turns "Active" when it's done.
-         if (!this.alerted) {
-            for (ArmorStand s : mc.level.getEntitiesOfClass(ArmorStand.class, STAND_AREA, ArmorStand::hasCustomName)) {
-               if ("Active".equals(F7Util.text(s.getCustomName()))) {
-                  this.onComplete();
-                  break;
+            if (!tracking() || mc.level == null || F7.phase() != 3) {
+               return;
+            }
+            if (!onDev()) {
+               if (this.target != null || !this.done.isEmpty()) {
+                  this.reset();
+               }
+               return;
+            }
+            // The device's stand turns "Active" when it's done.
+            if (!this.alerted) {
+               for (ArmorStand s : mc.level.getEntitiesOfClass(ArmorStand.class, STAND_AREA, ArmorStand::hasCustomName)) {
+                  if ("Active".equals(F7Util.text(s.getCustomName()))) {
+                     this.onComplete();
+                     break;
+                  }
                }
             }
+         } catch (Throwable ignored) {
+            // A bug here skips this tick/frame instead of crashing the game.
          }
       });
       ChatBus.listen((msg, overlay) -> {
@@ -148,18 +152,22 @@ public final class I4Solver extends Feature {
          }
       });
       LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
-         if (!this.isEnabled() || F7.phase() != 3 || !onDev() || (this.target == null && this.done.isEmpty())) {
-            return;
-         }
-         Config c = c();
-         if (this.target != null) {
-            this.highlight(ctx, this.renderPos(this.target, this.targetAim), F7Util.argb(c.targetColor, c.targetAlpha), c);
-         }
-         for (BlockPos p : this.done) {
-            this.highlight(ctx, p, F7Util.argb(c.doneColor, c.doneAlpha), c);
-         }
-         if (c.prediction && this.prediction != null && !this.prediction.equals(this.target)) {
-            this.highlight(ctx, this.renderPos(this.prediction, this.predictionAim), F7Util.argb(c.predictionColor, c.predictionAlpha), c);
+         try {
+            if (!this.isEnabled() || F7.phase() != 3 || !onDev() || (this.target == null && this.done.isEmpty())) {
+               return;
+            }
+            Config c = c();
+            if (this.target != null) {
+               this.highlight(ctx, this.renderPos(this.target, this.targetAim), F7Util.argb(c.targetColor, c.targetAlpha), c);
+            }
+            for (BlockPos p : this.done) {
+               this.highlight(ctx, p, F7Util.argb(c.doneColor, c.doneAlpha), c);
+            }
+            if (c.prediction && this.prediction != null && !this.prediction.equals(this.target)) {
+               this.highlight(ctx, this.renderPos(this.prediction, this.predictionAim), F7Util.argb(c.predictionColor, c.predictionAlpha), c);
+            }
+         } catch (Throwable ignored) {
+            // A bug here skips this tick/frame instead of crashing the game.
          }
       });
    }

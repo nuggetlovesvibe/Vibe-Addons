@@ -73,7 +73,7 @@ public final class HudConfig {
       this.messageScale = Math.max(0.5F, Math.min(3.0F, this.messageScale));
       try {
          Files.createDirectories(file().getParent());
-         Files.writeString(file(), GSON.toJson(this));
+         com.vibeaddons.core.util.SafeFiles.writeString(file(), GSON.toJson(this));
       } catch (Exception ignored) {
       }
    }

@@ -71,54 +71,62 @@ public final class TerminalWaypoints extends Feature {
    public void init() {
       Config.get();
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-         this.stands.clear();
-         if (!this.isEnabled() || mc.level == null || mc.player == null || F7.phase() != 3) {
-            return;
-         }
-         for (ArmorStand a : mc.level.getEntitiesOfClass(ArmorStand.class, mc.player.getBoundingBox().inflate(80.0), a -> a.hasCustomName())) {
-            if (!Skyblock.strip(a.getCustomName().getString()).equals("Inactive Terminal")) {
-               continue;
+         try {
+            this.stands.clear();
+            if (!this.isEnabled() || mc.level == null || mc.player == null || F7.phase() != 3) {
+               return;
             }
-            for (int s = 0; s < TERMINALS.length; s++) {
-               for (Vec3 t : TERMINALS[s]) {
-                  if (a.distanceToSqr(t) <= 2.25) {
-                     this.stands.put(a.getId(), s + 1);
+            for (ArmorStand a : mc.level.getEntitiesOfClass(ArmorStand.class, mc.player.getBoundingBox().inflate(80.0), a -> a.hasCustomName())) {
+               if (!Skyblock.strip(a.getCustomName().getString()).equals("Inactive Terminal")) {
+                  continue;
+               }
+               for (int s = 0; s < TERMINALS.length; s++) {
+                  for (Vec3 t : TERMINALS[s]) {
+                     if (a.distanceToSqr(t) <= 2.25) {
+                        this.stands.put(a.getId(), s + 1);
+                     }
                   }
                }
             }
+         } catch (Throwable ignored) {
+            // A bug here skips this tick/frame instead of crashing the game.
          }
       });
       UseEntityCallback.EVENT.register((p, lvl, hand, e, hit) -> this.hit(e));
       AttackEntityCallback.EVENT.register((p, lvl, hand, e, hit) -> this.hit(e));
       LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
-         var mc = net.minecraft.client.Minecraft.getInstance();
-         if (!this.isEnabled() || this.stands.isEmpty() || mc.level == null) {
-            return;
-         }
-         Config c = Config.get();
-         int section = F7.section();
-         long now = System.currentTimeMillis();
-         for (Map.Entry<Integer, Integer> en : this.stands.entrySet()) {
-            if (c.onlySection && section != 0 && en.getValue() != section) {
-               continue;
+         try {
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            if (!this.isEnabled() || this.stands.isEmpty() || mc.level == null) {
+               return;
             }
-            Entity e = mc.level.getEntity(en.getKey());
-            if (e == null) {
-               continue;
+            Config c = Config.get();
+            int section = F7.section();
+            long now = System.currentTimeMillis();
+            for (Map.Entry<Integer, Integer> en : this.stands.entrySet()) {
+               if (c.onlySection && section != 0 && en.getValue() != section) {
+                  continue;
+               }
+               Entity e = mc.level.getEntity(en.getKey());
+               if (e == null) {
+                  continue;
+               }
+               float flash = c.flash ? Math.max(0.0F, 1.0F - (now - this.hitAt.getOrDefault(e.getId(), 0L) - 250L) / 200.0F) : 0.0F;
+               flash = Math.min(1.0F, flash);
+               int rgb = lerp(Palette.rgb(c.color, 0.0F), Palette.rgb(c.flashColor, 0.0F), flash);
+               AABB box = e.getBoundingBox();
+               if (c.mode != 0) {
+                  WorldBoxes.filled(ctx, box, Math.round(c.alpha * 2.55F) << 24 | rgb, c.throughWalls);
+               }
+               if (c.mode != 1) {
+                  WorldBoxes.outline(ctx, box, 0xFF000000 | rgb, c.lineWidth, c.throughWalls);
+               }
+               if (c.label) {
+                  WorldBoxes.text(ctx, new Vec3(e.getX(), box.maxY + 0.4, e.getZ()), "Terminal", rgb, 1.2F, c.throughWalls);
+               }
             }
-            float flash = c.flash ? Math.max(0.0F, 1.0F - (now - this.hitAt.getOrDefault(e.getId(), 0L) - 250L) / 200.0F) : 0.0F;
-            flash = Math.min(1.0F, flash);
-            int rgb = lerp(Palette.rgb(c.color, 0.0F), Palette.rgb(c.flashColor, 0.0F), flash);
-            AABB box = e.getBoundingBox();
-            if (c.mode != 0) {
-               WorldBoxes.filled(ctx, box, Math.round(c.alpha * 2.55F) << 24 | rgb, c.throughWalls);
-            }
-            if (c.mode != 1) {
-               WorldBoxes.outline(ctx, box, 0xFF000000 | rgb, c.lineWidth, c.throughWalls);
-            }
-            if (c.label) {
-               WorldBoxes.text(ctx, new Vec3(e.getX(), box.maxY + 0.4, e.getZ()), "Terminal", rgb, 1.2F, c.throughWalls);
-            }
+         } catch (Throwable ignored) {
+            // A bug here skips this tick/frame instead of crashing the game.
          }
       });
    }

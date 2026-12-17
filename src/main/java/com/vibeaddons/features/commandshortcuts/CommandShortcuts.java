@@ -98,8 +98,20 @@ public final class CommandShortcuts extends Feature {
    @Override
    public void init() {
       Config.get();
-      ClientSendMessageEvents.MODIFY_COMMAND.register(cmd -> this.isEnabled() ? expand(cmd) : cmd);
-      ClientTickEvents.END_CLIENT_TICK.register(this::tickKeys);
+      // On a bug, the command is sent as typed and the key check skips a tick, instead of crashing the game.
+      ClientSendMessageEvents.MODIFY_COMMAND.register(cmd -> {
+         try {
+            return this.isEnabled() ? expand(cmd) : cmd;
+         } catch (Throwable t) {
+            return cmd;
+         }
+      });
+      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         try {
+            this.tickKeys(mc);
+         } catch (Throwable ignored) {
+         }
+      });
    }
 
    /** "pt Steve" → "party transfer Steve" when "pt" is a shortcut; otherwise unchanged. */

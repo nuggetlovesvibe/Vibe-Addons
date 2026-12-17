@@ -246,7 +246,7 @@ public final class License {
          o.add("accounts", accounts);
          o.addProperty("pending", pending);
          o.addProperty("last", lastUuid);
-         Files.writeString(file(), o.toString());
+         com.vibeaddons.core.util.SafeFiles.writeString(file(), o.toString());
       } catch (Exception ignored) {
       }
    }

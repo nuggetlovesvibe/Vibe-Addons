@@ -42,6 +42,14 @@ loom {
 	accessWidenerPath = file("src/mc${mc}/resources/vibeaddons.classtweaker")
 }
 
+// CI's mixin audit sets VIBE_COUNT_INJECTIONS=1: Mixin then fails on any injector that matches nothing, including
+// ones marked require = 0, instead of skipping it silently.
+if (System.getenv('VIBE_COUNT_INJECTIONS') == '1') {
+	tasks.matching { it.name == 'runClient' }.configureEach {
+		jvmArgs '-Dmixin.debug.countInjections=true'
+	}
+}
+
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"

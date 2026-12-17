@@ -34,7 +34,8 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri > /dev/null
           mkdir -p run
-          LIBGL_ALWAYS_SOFTWARE=1 VIBE_MIXIN_AUDIT=1 timeout 300 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -Pmc=${{ matrix.mc }} > client.log 2>&1 || true
+          # countInjections also fails on injectors marked require = 0 that match nothing (they would otherwise do nothing silently).
+          LIBGL_ALWAYS_SOFTWARE=1 VIBE_MIXIN_AUDIT=1 VIBE_COUNT_INJECTIONS=1 timeout 300 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -Pmc=${{ matrix.mc }} > client.log 2>&1 || true
           grep -E "Mixin apply|InvalidInjection|VIBE_AUDIT" client.log | cut -c1-400 || true
           grep -q "VIBE_AUDIT_OK" client.log
       # Starts the game to the title screen so every vanilla shader (with the Galaxy Hand patch) compiles,

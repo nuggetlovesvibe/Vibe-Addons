@@ -29,6 +29,10 @@ public final class ServerStats {
             measuredPing = -1;
             return;
          }
+         // Only measure while a module shows ping, so no extra packets are sent otherwise.
+         if (!pingWanted()) {
+            return;
+         }
          long now = Util.getMillis();
          if (now - lastPingSent >= 2000L) {
             lastPingSent = now;
@@ -48,6 +52,13 @@ public final class ServerStats {
          }
          return false;
       });
+   }
+
+   /** Perf HUD, Break Ticks and Chat Commands (!ping) read ping(). */
+   private static boolean pingWanted() {
+      return com.vibeaddons.features.perfhud.PerfHud.INSTANCE.isEnabled()
+         || com.vibeaddons.features.breakticks.BreakTicks.INSTANCE.isEnabled()
+         || com.vibeaddons.features.chatcommands.ChatCommands.INSTANCE.isEnabled();
    }
 
    private static String f(float v) {

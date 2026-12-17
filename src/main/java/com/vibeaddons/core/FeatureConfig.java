@@ -71,7 +71,7 @@ public final class FeatureConfig {
    public void save() {
       try {
          Files.createDirectories(file().getParent());
-         Files.writeString(file(), GSON.toJson(this.enabled));
+         com.vibeaddons.core.util.SafeFiles.writeString(file(), GSON.toJson(this.enabled));
       } catch (Exception ignored) {
       }
    }
