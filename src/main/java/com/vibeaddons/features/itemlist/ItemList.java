@@ -42,4 +42,9 @@ public final class ItemList extends Feature {
    public Screen createSettingsScreen(Screen parent) {
       return new ItemListScreen(parent);
    }
+
+   /** Height at the bottom of container screens taken by the search bar (full-screen overlays keep clear of it). */
+   public static int bottomReserve() {
+      return ItemListOverlay.active() ? 20 : 0;
+   }
 }

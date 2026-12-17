@@ -558,7 +558,7 @@ public final class StorageOverlay extends Feature {
       int px = (sw - panelW) / 2;
       int py = 8;
       // Leave room under the panel for the item list search bar so it doesn't cover the inventory.
-      int ph = sh - 16 - com.vibeaddons.features.itemlist.ItemListOverlay.bottomReserve();
+      int ph = sh - 16 - com.vibeaddons.features.itemlist.ItemList.bottomReserve();
       Draw.roundFill(g, px, py, panelW, ph, 8, 0xF00E0E12);
       Draw.roundOutline(g, px, py, panelW, ph, 8, 0x30FFFFFF);
       String title = "Storage";

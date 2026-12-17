@@ -92,11 +92,6 @@ final class ItemListOverlay {
       return ItemList.INSTANCE.isEnabled() && !c.hidden && (c.showOutsideSkyblock || Skyblock.inSkyblock());
    }
 
-   /** Height at the bottom of container screens taken by the search bar (full-screen overlays keep clear of it). */
-   public static int bottomReserve() {
-      return active() ? 20 : 0;
-   }
-
    // ----- layout -----
    private record Box(int x, int y, int w, int h) {
       boolean in(double mx, double my) {
