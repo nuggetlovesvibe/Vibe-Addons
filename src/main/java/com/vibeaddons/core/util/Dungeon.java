@@ -220,6 +220,20 @@ public final class Dungeon {
             }
          }
          Chat.mod("§7Starred tags within 40 blocks: §f" + stars + (sample == null ? "" : " §7e.g. §f" + sample));
+         int blazes = 0;
+         String blazeSample = null;
+         for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) {
+            if (e.hasCustomName() && e.distanceToSqr(mc.player) < 40 * 40) {
+               String n = Skyblock.strip(e.getCustomName().getString());
+               if (n.contains("Blaze") && n.endsWith("❤")) {
+                  blazes++;
+                  if (blazeSample == null) {
+                     blazeSample = n + " [" + e.getClass().getSimpleName() + "]";
+                  }
+               }
+            }
+         }
+         Chat.mod("§7Blaze tags within 40 blocks: §f" + blazes + (blazeSample == null ? "" : " §7e.g. §f" + blazeSample));
          com.vibeaddons.features.dungeons.map.DungeonScan.Unique room = com.vibeaddons.features.dungeons.map.DungeonScan.currentRoom;
          if (room != null) {
             int n = 0;

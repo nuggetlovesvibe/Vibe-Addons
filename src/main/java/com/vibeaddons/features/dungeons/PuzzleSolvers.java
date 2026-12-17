@@ -211,6 +211,16 @@ public final class PuzzleSolvers extends Feature {
          this.exitRoom();
          this.room = now;
       }
+      // Blaze needs no rotation (it only reads name tags), and its tall pit often hides the corner marker the rotation
+      // scan looks for, so it runs as soon as the room is identified.
+      String blazeRoom = this.room != null && this.room.name != null && this.room.name.contains("Blaze") ? this.room.name : null;
+      if (blazeRoom != null) {
+         this.blazeReversed = blazeRoom.equalsIgnoreCase("Lower Blaze");
+         this.tickBlaze(mc);
+      } else if (!this.blazes.isEmpty()) {
+         this.blazes.clear();
+         this.blazeLast = 10;
+      }
       if (this.room != null && !this.entered && this.room.rotation != null && this.room.main != null) {
          this.entered = true;
          this.roomName = this.room.name;
@@ -220,9 +230,6 @@ public final class PuzzleSolvers extends Feature {
       }
       if (!this.entered) {
          return;
-      }
-      if (this.roomName.contains("Blaze")) {
-         this.tickBlaze(mc);
       }
       if (this.in("Ice Path")) {
          this.tickIcePath(mc);
@@ -270,10 +277,6 @@ public final class PuzzleSolvers extends Feature {
          default -> {
          }
       }
-      if (this.roomName.contains("Blaze")) {
-         this.blazeReversed = this.roomName.equalsIgnoreCase("Lower Blaze");
-         this.blazeLast = 10;
-      }
    }
 
    private void exitRoom() {
@@ -281,6 +284,7 @@ public final class PuzzleSolvers extends Feature {
       this.room = null;
       this.roomName = "";
       this.blazes.clear();
+      this.blazeLast = 10;
       this.weirdoCorrect = null;
       this.weirdoWrong.clear();
       this.beams.clear();
@@ -348,44 +352,67 @@ public final class PuzzleSolvers extends Feature {
 
    // ---------------------------------------------------------------- Blaze
 
-   private static final Pattern BLAZE_HP = Pattern.compile("^\\[Lv\\d+].+Blaze [\\d,]+/([\\d,]+)❤$");
-   private final List<Blaze> blazes = new ArrayList<>();
+   // Hypixel tag: "[Lv15]  Blaze 1,234/5,678❤" (sometimes with an icon before "Blaze"). Each blaze has a different max HP.
+   private static final Pattern BLAZE_HP = Pattern.compile("^\\[Lv\\d+].*?Blaze ([\\d,.]+)/([\\d,.]+)❤$");
+   /** Box to draw per blaze, ordered: kill the first one next. */
+   private final List<AABB> blazes = new ArrayList<>();
    private boolean blazeReversed;
    private int blazeLast = 10;
 
    private void tickBlaze(Minecraft mc) {
       if (!c().blaze) {
+         this.blazes.clear();
          return;
       }
-      Map<Integer, Integer> hp = new HashMap<>();
-      List<Blaze> found = new ArrayList<>();
+      List<Object[]> found = new ArrayList<>();
       for (Entity e : mc.level.entitiesForRendering()) {
-         if (!(e instanceof ArmorStand s) || s.getCustomName() == null) {
+         if (!(e instanceof ArmorStand s) || s.isRemoved() || s.getCustomName() == null) {
             continue;
          }
-         Matcher m = BLAZE_HP.matcher(Skyblock.strip(s.getCustomName().getString()));
+         Matcher m = BLAZE_HP.matcher(Skyblock.strip(s.getCustomName().getString()).trim());
          if (!m.find()) {
             continue;
          }
-         int health = Integer.parseInt(m.group(1).replace(",", ""));
-         for (Blaze b : mc.level.getEntitiesOfClass(Blaze.class, s.getBoundingBox().expandTowards(0, -2, 0))) {
-            if (!hp.containsKey(b.getId())) {
-               hp.put(b.getId(), health);
-               found.add(b);
+         long cur = parseHp(m.group(1));
+         long max = parseHp(m.group(2));
+         if (cur <= 0 || max <= 0) {
+            continue;
+         }
+         // Hypixel spawns the tag right after its mob, so the blaze is usually id - 1; else the blaze under the tag.
+         Entity mob = mc.level.getEntity(s.getId() - 1);
+         if (!(mob instanceof Blaze)) {
+            mob = null;
+            for (Blaze b : mc.level.getEntitiesOfClass(Blaze.class, s.getBoundingBox().inflate(0.5, 0, 0.5).expandTowards(0, -3, 0))) {
+               mob = b;
                break;
             }
          }
+         if (mob != null && (!mob.isAlive() || mob.isRemoved())) {
+            continue;
+         }
+         AABB box = mob != null ? mob.getBoundingBox() : new AABB(s.getX() - 0.4, s.getY() - 1.0, s.getZ() - 0.4, s.getX() + 0.4, s.getY() + 0.8, s.getZ() + 0.4);
+         found.add(new Object[]{max, box});
       }
-      found.sort(Comparator.comparingInt(b -> hp.get(b.getId())));
+      found.sort(Comparator.comparingLong(o -> (Long)o[0]));
       if (this.blazeReversed) {
          java.util.Collections.reverse(found);
       }
       this.blazes.clear();
-      this.blazes.addAll(found);
+      for (Object[] o : found) {
+         this.blazes.add((AABB)o[1]);
+      }
       if (found.isEmpty() && this.blazeLast == 1 && c().blazeDoneMessage) {
          Chat.command("pc Blaze Done!");
       }
       this.blazeLast = found.size();
+   }
+
+   private static long parseHp(String s) {
+      try {
+         return (long)Double.parseDouble(s.replace(",", ""));
+      } catch (NumberFormatException e) {
+         return -1;
+      }
    }
 
    // ---------------------------------------------------------------- Three Weirdos
@@ -1290,19 +1317,18 @@ public final class PuzzleSolvers extends Feature {
          WorldBoxes.outline(ctx, b, 0xFF000000 | Palette.rgb(c.lividColor, 0), 2.5F, true);
          WorldBoxes.line(ctx, eye, b.getCenter(), 0xFF000000 | Palette.rgb(c.lividColor, 0), 2.0F, true);
       }
-      if (!this.entered) {
-         return;
-      }
       if (c.blaze && !this.blazes.isEmpty()) {
          int[] cols = {0xFF55FF55, 0xFFFFFF55, 0xFFFF5555};
          for (int i = 0; i < Math.min(c.blazeCount, this.blazes.size()); i++) {
-            Blaze b = this.blazes.get(i);
-            WorldBoxes.outline(ctx, b.getBoundingBox(), cols[Math.min(i, 2)], 2.5F, true);
+            AABB b = this.blazes.get(i);
+            WorldBoxes.outline(ctx, b, cols[Math.min(i, 2)], 2.5F, true);
             if (i > 0) {
-               Blaze prev = this.blazes.get(i - 1);
-               WorldBoxes.line(ctx, prev.getBoundingBox().getCenter(), b.getBoundingBox().getCenter(), 0xFFFFFFFF, 1.5F, true);
+               WorldBoxes.line(ctx, this.blazes.get(i - 1).getCenter(), b.getCenter(), 0xFFFFFFFF, 1.5F, true);
             }
          }
+      }
+      if (!this.entered) {
+         return;
       }
       if (c.weirdos) {
          if (this.weirdoCorrect != null) {
