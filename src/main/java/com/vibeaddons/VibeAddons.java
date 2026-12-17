@@ -83,7 +83,9 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.profileviewer.ProfileViewer.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.skilloverflow.SkillOverflow.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.itemlist.ItemList.INSTANCE);
-      FeatureManager.register(com.vibeaddons.features.waypointer.WaypointsFeature.INSTANCE);
+      //#if MC >= 26.3
+      //$$ FeatureManager.register(com.vibeaddons.features.waypointer.WaypointsFeature.INSTANCE);
+      //#endif
       FeatureManager.register(com.vibeaddons.features.croesus.ChestProfit.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.mobhighlight.MobHighlight.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dwarven.PuzzlerFetchur.INSTANCE);

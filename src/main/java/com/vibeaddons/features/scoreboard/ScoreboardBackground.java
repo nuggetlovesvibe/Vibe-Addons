@@ -15,9 +15,11 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.sdl.SDLDialog;
-import org.lwjgl.sdl.SDL_DialogFileCallback;
-import org.lwjgl.sdl.SDL_DialogFileFilter;
+//#if MC >= 26.3
+//$$ import org.lwjgl.sdl.SDLDialog;
+//$$ import org.lwjgl.sdl.SDL_DialogFileCallback;
+//$$ import org.lwjgl.sdl.SDL_DialogFileFilter;
+//#endif
 import org.lwjgl.system.MemoryUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,8 +46,10 @@ public final class ScoreboardBackground {
    private static volatile boolean loading;
    private static long start = System.currentTimeMillis();
 
-   private static SDL_DialogFileCallback dialogCallback;
-   private static SDL_DialogFileFilter.Buffer dialogFilters;
+   //#if MC >= 26.3
+   //$$ private static SDL_DialogFileCallback dialogCallback;
+   //$$ private static SDL_DialogFileFilter.Buffer dialogFilters;
+   //#endif
    private static ByteBuffer filterName;
    private static ByteBuffer filterPattern;
 
@@ -85,58 +89,90 @@ public final class ScoreboardBackground {
 
    /** Opens the system file picker; the chosen picture becomes the background. */
    static void choose() {
+      //#if MC >= 26.3
+      //$$ Minecraft mc = Minecraft.getInstance();
+      //$$ try {
+         //$$ freeDialog();
+         //$$ filterName = MemoryUtil.memUTF8("Pictures (png, jpg, gif)");
+         //$$ filterPattern = MemoryUtil.memUTF8("png;jpg;jpeg;gif");
+         //$$ dialogFilters = SDL_DialogFileFilter.calloc(1);
+         //$$ dialogFilters.get(0).set(filterName, filterPattern);
+         //$$ dialogCallback = SDL_DialogFileCallback.create((userdata, filelist, filter) -> {
+            //$$ String path = null;
+            //$$ boolean failed = filelist == 0L;
+            //$$ if (!failed) {
+               //$$ long first = MemoryUtil.memGetAddress(filelist);
+               //$$ if (first != 0L) {
+                  //$$ path = MemoryUtil.memUTF8(first);
+               //$$ }
+            //$$ }
+            //$$ String chosen = path;
+            //$$ // SDL may call this from its own thread: do the rest on the game thread.
+            //$$ mc.execute(() -> {
+               //$$ freeDialog();
+               //$$ if (failed) {
+                  //$$ Chat.mod("§cCouldn't open the file picker. Paste the picture's file path in Custom Scoreboard settings instead.");
+               //$$ } else if (chosen != null) {
+                  //$$ importFile(chosen);
+               //$$ }
+            //$$ });
+         //$$ });
+         //$$ SDLDialog.SDL_ShowOpenFileDialog(dialogCallback, 0L, mc.getWindow().handle(), dialogFilters, (CharSequence)null, false);
+      //$$ } catch (Throwable e) {
+         //$$ LOG.warn("Scoreboard picture: file picker failed", e);
+         //$$ freeDialog();
+         //$$ Chat.mod("§cCouldn't open the file picker. Paste the picture's file path in Custom Scoreboard settings instead.");
+      //$$ }
+   
+      //#else
       Minecraft mc = Minecraft.getInstance();
-      try {
-         freeDialog();
-         filterName = MemoryUtil.memUTF8("Pictures (png, jpg, gif)");
-         filterPattern = MemoryUtil.memUTF8("png;jpg;jpeg;gif");
-         dialogFilters = SDL_DialogFileFilter.calloc(1);
-         dialogFilters.get(0).set(filterName, filterPattern);
-         dialogCallback = SDL_DialogFileCallback.create((userdata, filelist, filter) -> {
-            String path = null;
-            boolean failed = filelist == 0L;
-            if (!failed) {
-               long first = MemoryUtil.memGetAddress(filelist);
-               if (first != 0L) {
-                  path = MemoryUtil.memUTF8(first);
-               }
+      // 26.2 has no SDL: use LWJGL's tinyfd file dialog on its own thread (it blocks until closed).
+      Thread th = new Thread(() -> {
+         String chosen = null;
+         boolean failed = false;
+         try (org.lwjgl.system.MemoryStack stack = org.lwjgl.system.MemoryStack.stackPush()) {
+            org.lwjgl.PointerBuffer pats = stack.mallocPointer(4);
+            pats.put(stack.UTF8("*.png")).put(stack.UTF8("*.jpg")).put(stack.UTF8("*.jpeg")).put(stack.UTF8("*.gif")).flip();
+            chosen = org.lwjgl.util.tinyfd.TinyFileDialogs.tinyfd_openFileDialog("Scoreboard picture", "", pats, "Pictures (png, jpg, gif)", false);
+         } catch (Throwable e) {
+            LOG.warn("Scoreboard picture: file picker failed", e);
+            failed = true;
+         }
+         String path = chosen;
+         boolean bad = failed;
+         mc.execute(() -> {
+            if (bad) {
+               Chat.mod("§cCouldn't open the file picker. Paste the picture's file path in Custom Scoreboard settings instead.");
+            } else if (path != null) {
+               importFile(path);
             }
-            String chosen = path;
-            // SDL may call this from its own thread: do the rest on the game thread.
-            mc.execute(() -> {
-               freeDialog();
-               if (failed) {
-                  Chat.mod("§cCouldn't open the file picker. Paste the picture's file path in Custom Scoreboard settings instead.");
-               } else if (chosen != null) {
-                  importFile(chosen);
-               }
-            });
          });
-         SDLDialog.SDL_ShowOpenFileDialog(dialogCallback, 0L, mc.getWindow().handle(), dialogFilters, (CharSequence)null, false);
-      } catch (Throwable e) {
-         LOG.warn("Scoreboard picture: file picker failed", e);
-         freeDialog();
-         Chat.mod("§cCouldn't open the file picker. Paste the picture's file path in Custom Scoreboard settings instead.");
-      }
+      }, "Vibe Addons file picker");
+      th.setDaemon(true);
+      th.start();
+      //#endif
    }
 
    private static void freeDialog() {
-      if (dialogCallback != null) {
-         dialogCallback.free();
-         dialogCallback = null;
-      }
-      if (dialogFilters != null) {
-         dialogFilters.free();
-         dialogFilters = null;
-      }
-      if (filterName != null) {
-         MemoryUtil.memFree(filterName);
-         filterName = null;
-      }
-      if (filterPattern != null) {
-         MemoryUtil.memFree(filterPattern);
-         filterPattern = null;
-      }
+      //#if MC >= 26.3
+      //$$ if (dialogCallback != null) {
+         //$$ dialogCallback.free();
+         //$$ dialogCallback = null;
+      //$$ }
+      //$$ if (dialogFilters != null) {
+         //$$ dialogFilters.free();
+         //$$ dialogFilters = null;
+      //$$ }
+      //$$ if (filterName != null) {
+         //$$ MemoryUtil.memFree(filterName);
+         //$$ filterName = null;
+      //$$ }
+      //$$ if (filterPattern != null) {
+         //$$ MemoryUtil.memFree(filterPattern);
+         //$$ filterPattern = null;
+      //$$ }
+   
+      //#endif
    }
 
    /** Copies a picture file into the config folder and loads it. Path may be typed or pasted (quotes allowed). */

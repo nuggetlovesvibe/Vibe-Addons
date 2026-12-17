@@ -1,6 +1,27 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.0
+- Big merge of everything from Fluffy-Addons 1.20.00: 75 new modules, nothing removed
+- Dungeons: Chest Profit (Croesus), Experiment Solvers, Wither Dragons, Relics Helper, Melody Alert, Blessing Display, Mimic Detection, Terracotta Timer, Fire Freeze Timer, Spring Boots Display, Teammate Highlight, Blood Camp Helper
+- Slayer: Slayer Timer, Slayer Profit Tracker, Boss Health HUD, Revenant / Tarantula / Sven / Voidgloom / Vampire Slayer helpers
+- Mining: Crystal Hollows Map and Waypoints, Metal Detector Solver, Puzzler & Fetchur, Powder Display, Powder Tracker, Mining Event Display, Fossil Excavator Solver, Ghost & Creeper Highlight
+- Rift (new category): Rift Time, Motes Tracker, Effigy Status and Waypoints, Enigma Soul Waypoints, Mirrorverse Helper and Parkour, Rift Highlight
+- Garden, Foraging, Fishing: Pest Tracker, Farming HUD, Jacob's Contest, Composter Display, Visitor Helper, Galatea Helper, Heart of the Forest Display, Bobber Timer, Hide Other Bobbers, Sea Creature Alerts, Trophy Fish Tracker
+- Events: Diana Burrow Guesser, Kuudra Waypoints, Carnival Helper, Chocolate Factory Helper, Reputation & Quest Helper, Minion Helper
+- Items: Item List with recipes and inventory search, Item Rename & Dyes, Inventory Buttons, Equipment Display, Full Inventory Warning, Wardrobe Keys, Sack Value, Sign Calculator, Skill Overflow
+- Profile Viewer (/pv) with networth, and a full Waypoints system (Minecraft 26.3 only)
+- Also: Mob Highlight, Low Health Alert, Left Click Etherwarp, Fancy Tab List, Chat Extender, Image Preview in Chat, Clock, Cat Ears and Cat Tail
+- Custom Names: set your own name and a prefix that replaces your rank in the module settings (per account), nametags stay centred
+- Custom Scoreboard: auto width, picture/GIF, solid colour or gradient background, centred lines, compact purse/bits
+- Lyrics: word-by-word karaoke timing, smoother line changes, translation (30 languages), Auto sync
+- Menu and Edit GUI: resizable menu, corner roundness slider, separate HUD font, category panels with All on/off, more HUD styles; Grid/List/Tabs layouts kept
+- 10 more fonts (Jersey 15, Departure Mono, Chakra Petch, Tektur, Old Standard TT, Courgette, Jersey 10, Oxanium, Rajdhani, Audiowide)
+- Item Animations: 1.8 sword block; Zoom hides your hand; Break Ticks only with mining tools; Chat Tweaks stacks repeated messages; Command Shortcuts get names and folders; DPS shows your top hit; Item Value shows motes
+- Updater downloads from the GitHub release with a fallback and retries, and re-checks before restarting
+- Fixed: 26.3 crash drawing outline boxes (Etherwarp, Pickobulus, ESP, Tunnel Maps), crash on world join with unbound Tunnel Maps / Galaxy Hand keys, Particle Hider firework crash, Galaxy Hand with Hypixel's resource pack
+- Faster: one shared web connection pool, regexes compiled once, HUD text built once per frame
+
 ## 1.33.25
 - New font: Russo One (pick it in the font setting)
 

@@ -287,7 +287,7 @@ public final class ExperimentSolver extends Feature {
 
    private static boolean overrideHeld() {
       int k = c().overrideKey;
-      return k > 0 && com.mojang.blaze3d.platform.InputConstants.isKeyDown(k);
+      return k > 0 && com.vibeaddons.core.util.Compat.keyDown(k);
    }
 
    private void roundDone() {

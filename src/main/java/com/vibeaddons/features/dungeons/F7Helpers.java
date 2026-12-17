@@ -96,10 +96,17 @@ public final class F7Helpers {
       public void init() {
          PacketHooks.register(p -> {
             if (!(p instanceof ClientboundLevelParticlesPacket pk) || !this.isEnabled()) return false;
-            if (pk.particle().getType() != ParticleTypes.FLAME) return false;
-            if (pk.y() < 13 || pk.y() > 23) return false;
+            //#if MC >= 26.3
+            //$$ var type = pk.particle().getType();
+            //$$ double px = pk.x(), py = pk.y(), pz = pk.z();
+            //#else
+            var type = pk.getParticle().getType();
+            double px = pk.getX(), py = pk.getY(), pz = pk.getZ();
+            //#endif
+            if (type != ParticleTypes.FLAME) return false;
+            if (py < 13 || py > 23) return false;
             for (Drag d : Drag.values()) {
-               if (Math.abs(pk.x() - d.x) < 6 && Math.abs(pk.z() - d.z) < 6) {
+               if (Math.abs(px - d.x) < 6 && Math.abs(pz - d.z) < 6) {
                   long now = System.currentTimeMillis();
                   synchronized (this.spawning) {
                      Long at = this.spawning.get(d);

@@ -80,8 +80,8 @@ final class ItemListOverlay {
       if (focused == f) return;
       focused = f;
       try {
-         if (f) Minecraft.getInstance().textInputManager().startTextInput(ItemListOverlay.class);
-         else Minecraft.getInstance().textInputManager().stopTextInput(ItemListOverlay.class);
+         if (f) com.vibeaddons.core.util.Compat.startTextInput(ItemListOverlay.class);
+         else com.vibeaddons.core.util.Compat.stopTextInput(ItemListOverlay.class);
       } catch (Throwable ignored) {
       }
    }
@@ -337,7 +337,7 @@ final class ItemListOverlay {
          lines.add(net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent.create(line.getVisualOrderText()));
       }
       g.nextStratum();
-      g.tooltip(font, lines, mx, my, net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE, null, true);
+      com.vibeaddons.core.util.Compat.tooltip(g, font, lines, mx, my, net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE, null);
    }
 
    private static int wordLeft(int i) {
@@ -517,9 +517,9 @@ final class ItemListOverlay {
          Box b = fav ? favBox(s) : mainBox(s);
          if (!b.in(mx, my)) continue;
 
-         boolean ctrl = com.mojang.blaze3d.platform.InputConstants.isKeyDown(341)
-            || com.mojang.blaze3d.platform.InputConstants.isKeyDown(345)
-            || com.mojang.blaze3d.platform.InputConstants.isKeyDown(343);
+         boolean ctrl = com.vibeaddons.core.util.Compat.keyDown(341)
+            || com.vibeaddons.core.util.Compat.keyDown(345)
+            || com.vibeaddons.core.util.Compat.keyDown(343);
          if (ctrl) {
             if (fav) c.favoritesItemSize = Math.max(8, Math.min(48, c.favoritesItemSize + (amount > 0 ? 2 : -2)));
             else c.itemSize = Math.max(8, Math.min(48, c.itemSize + (amount > 0 ? 2 : -2)));

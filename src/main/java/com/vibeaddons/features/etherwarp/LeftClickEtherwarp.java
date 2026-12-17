@@ -59,6 +59,6 @@ public final class LeftClickEtherwarp extends Feature {
    }
 
    private static boolean isPhysicallyDown(Minecraft mc) {
-      return com.mojang.blaze3d.platform.InputConstants.isKeyDown(KeyMappingHelper.getBoundKeyOf(mc.options.keyShift).getValue());
+      return com.vibeaddons.core.util.Compat.keyDown(KeyMappingHelper.getBoundKeyOf(mc.options.keyShift).getValue());
    }
 }

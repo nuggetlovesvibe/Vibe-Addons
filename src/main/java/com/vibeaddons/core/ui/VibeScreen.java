@@ -459,16 +459,16 @@ public abstract class VibeScreen extends VibeBaseScreen {
       }
       boolean want = this.typing != null || this.openDropdown instanceof ColorPicker cp && cp.hexFocused;
       if (want) {
-         this.minecraft.textInputManager().startTextInput(this);
+         com.vibeaddons.core.util.Compat.startTextInput(this);
       } else {
-         this.minecraft.textInputManager().stopTextInput(this);
+         com.vibeaddons.core.util.Compat.stopTextInput(this);
       }
    }
 
    @Override
    public void removed() {
       if (this.minecraft != null) {
-         this.minecraft.textInputManager().stopTextInput(this);
+         com.vibeaddons.core.util.Compat.stopTextInput(this);
       }
       super.removed();
    }

@@ -269,9 +269,9 @@ final class PvScreen extends VibeBaseScreen {
       if (typing != this.textOn) {
          this.textOn = typing;
          if (typing) {
-            Minecraft.getInstance().textInputManager().startTextInput(this);
+            com.vibeaddons.core.util.Compat.startTextInput(this);
          } else {
-            Minecraft.getInstance().textInputManager().stopTextInput(this);
+            com.vibeaddons.core.util.Compat.stopTextInput(this);
          }
       }
       int x = this.px(), y = this.py(), w = this.pw(), h = this.ph();
@@ -1445,7 +1445,7 @@ final class PvScreen extends VibeBaseScreen {
    public void removed() {
       if (this.textOn) {
          this.textOn = false;
-         Minecraft.getInstance().textInputManager().stopTextInput(this);
+         com.vibeaddons.core.util.Compat.stopTextInput(this);
       }
       super.removed();
    }

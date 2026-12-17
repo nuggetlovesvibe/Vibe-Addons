@@ -91,7 +91,7 @@ public final class EquipmentDisplay extends Feature {
                      lines.add(ClientTooltipComponent.create(line.getVisualOrderText()));
                   }
                   g.nextStratum();
-                  g.tooltip(mc.font, lines, mx, my, DefaultTooltipPositioner.INSTANCE, null, true);
+                  com.vibeaddons.core.util.Compat.tooltip(g, mc.font, lines, mx, my, DefaultTooltipPositioner.INSTANCE, null);
                }
             });
             return;
