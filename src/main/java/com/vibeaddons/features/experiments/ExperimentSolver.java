@@ -49,9 +49,10 @@ public final class ExperimentSolver extends Feature {
 
    private static final int FIRST = 0x9900FF00;
    private static final int SECOND = 0x66FFFF00;
-   private static final int MATCHED = 0x8000FF00;
-   private static final int MATCH = 0x80FFFF00;
-   private static final int POWERUP = 0x80FF00FF;
+   private static final int MATCHED = 0xA055FF55;
+   private static final int MATCH = 0xA0AA55FF;
+   private static final int SINGLE = 0xA0FFFF55;
+   private static final int POWERUP = 0xA055FFFF;
 
    private ExperimentSolver() {
       super("experimentsolver", "Experiment Solvers", "Solves Chronomatron, Ultrasequencer and Superpairs at the Experimentation Table", Category.MISC, false);
@@ -117,8 +118,8 @@ public final class ExperimentSolver extends Feature {
             this.rows.add(new Toggle("Show hidden items", () -> c.pairsShowItems, v -> c.pairsShowItems = v));
             this.rows.add(new Toggle("Show item names", () -> c.pairsNames, v -> c.pairsNames = v));
             this.rows.add(new Toggle("Show Collected / Found panel", () -> c.pairsPanel, v -> c.pairsPanel = v));
-            this.rows.add(new Toggle("Highlight matching pairs", () -> c.pairsHighlightMatches, v -> c.pairsHighlightMatches = v));
-            this.rows.add(new Toggle("Highlight power-ups", () -> c.pairsHighlightPowerups, v -> c.pairsHighlightPowerups = v));
+            this.rows.add(new Toggle("Colour pairs by state", () -> c.pairsHighlightMatches, v -> c.pairsHighlightMatches = v));
+            this.rows.add(new Toggle("Highlight power-ups (aqua)", () -> c.pairsHighlightPowerups, v -> c.pairsHighlightPowerups = v));
             this.rows.add(new Header("General"));
             this.rows.add(new Toggle("Block wrong clicks", () -> c.blockWrongClicks, v -> c.blockWrongClicks = v));
             this.rows.add(new KeyCapture("  Hold to allow any click", () -> c.overrideKey, v -> c.overrideKey = v));
@@ -204,15 +205,24 @@ public final class ExperimentSolver extends Feature {
             net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register((sc, g, mx, my, pt) -> this.drawPanel(acs, g));
          }
       });
+      ContainerHooks.SLOT_PRE.add((screen, g, slot) -> {
+         if (!this.active() || !top(slot) || this.game != Game.PAIRS) return;
+         if (isGlass(slot.getItem()) || isPane(slot.getItem())) return;
+         int fill = this.pairFill(slot.index);
+         if (fill != 0) g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, fill);
+      });
       ContainerHooks.SLOT_POST.add((screen, g, slot) -> {
          if (!this.active() || !top(slot)) return;
          Config c = c();
          if (this.game == Game.PAIRS) {
-            // sleek look: hidden cards show the remembered item with a thin coloured outline instead of a filled box
+            // hidden cards show the remembered item on a filled slot coloured by its pair state
             ItemStack seen = this.pairsSeen.get(slot.index);
             boolean hidden = isGlass(slot.getItem()) || isPane(slot.getItem());
-            if (seen != null && c.pairsShowItems && hidden) {
-               g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0xC0101018);
+            if (!hidden) return; // revealed cards are filled behind the item in SLOT_PRE
+            int fill = this.pairFill(slot.index);
+            if (seen != null && c.pairsShowItems) {
+               g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0xF0101018);
+               if (fill != 0) g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, fill);
                g.item(seen, slot.x, slot.y);
                if (c.pairsNames) {
                   String n = seen.getHoverName().getString().replaceAll("\u00a7.", "").trim();
@@ -223,9 +233,9 @@ public final class ExperimentSolver extends Feature {
                   g.text(Minecraft.getInstance().font, n, 0, 0, 0xFFFFFFFF, true);
                   g.pose().popMatrix();
                }
+            } else if (fill != 0) {
+               g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, fill);
             }
-            int pc = this.pairColor.getOrDefault(slot.index, 0);
-            if (pc != 0) outline(g, slot.x, slot.y, pc | 0xFF000000);
             return;
          }
          if (this.game == Game.ULTRA && !this.remember && c.ultraNumbers) {
@@ -236,11 +246,11 @@ public final class ExperimentSolver extends Feature {
       });
    }
 
-   private static void outline(net.minecraft.client.gui.GuiGraphicsExtractor g, int x, int y, int c) {
-      g.fill(x, y, x + 16, y + 1, c);
-      g.fill(x, y + 15, x + 16, y + 16, c);
-      g.fill(x, y + 1, x + 1, y + 15, c);
-      g.fill(x + 15, y + 1, x + 16, y + 15, c);
+   /** Superpairs fill: green = pair completed, purple = both found but not completed, yellow = only one found. */
+   private int pairFill(int idx) {
+      int pc = this.pairColor.getOrDefault(idx, 0);
+      if (pc != 0) return pc;
+      return c().pairsHighlightMatches && this.pairsSeen.containsKey(idx) ? SINGLE : 0;
    }
 
    /** Popout beside the Superpairs menu: collected pairs and single items found so far. */
