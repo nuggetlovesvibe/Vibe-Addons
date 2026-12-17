@@ -166,6 +166,11 @@ public final class ExperimentSolver extends Feature {
       return st.getItem() instanceof DyeItem || st.is(Items.INK_SAC) || st.is(Items.BONE_MEAL) || st.is(Items.LAPIS_LAZULI) || st.is(Items.COCOA_BEANS);
    }
 
+   /** Ultrasequencer note: a dye named with its number. */
+   private static boolean isNumbered(ItemStack st) {
+      return !st.isEmpty() && (st.getHoverName().getString().replaceAll("\u00a7.", "").trim().matches("\\d+"));
+   }
+
    private static boolean isPowerup(ItemStack st) {
       ItemLore lore = st.get(DataComponents.LORE);
       if (lore == null) return false;
@@ -206,7 +211,13 @@ public final class ExperimentSolver extends Feature {
          }
       });
       ContainerHooks.SLOT_PRE.add((screen, g, slot) -> {
-         if (!this.active() || !top(slot) || this.game != Game.PAIRS) return;
+         if (!this.active() || !top(slot)) return;
+         if (this.game != Game.PAIRS) {
+            // Chronomatron / Ultrasequencer: fill the next slot to click (and the one after)
+            int col = this.colorFor(slot.index);
+            if (col != 0) g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, col);
+            return;
+         }
          if (isGlass(slot.getItem()) || isPane(slot.getItem())) return;
          int fill = this.pairFill(slot.index);
          if (fill != 0) g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, fill);
@@ -354,7 +365,7 @@ public final class ExperimentSolver extends Feature {
       switch (this.game) {
          case CHRONO -> {
             if (!this.remember) return;
-            if (isTerracotta(st)) {
+            if (slot.index >= 10 && slot.index <= 43 && (isTerracotta(st) || st.get(DataComponents.ENCHANTMENT_GLINT_OVERRIDE) != null)) {
                if (this.chrono.isEmpty()) this.chrono.add(new ArrayList<>());
                this.chrono.get(this.chrono.size() - 1).add(slot.index);
             } else if (isGlass(st) && !this.chrono.isEmpty() && this.chrono.get(this.chrono.size() - 1).contains(slot.index)) {
@@ -364,10 +375,11 @@ public final class ExperimentSolver extends Feature {
          case ULTRA -> {
             if (st.is(Items.CLOCK)) {
                this.ultra.sort((x, y) -> Integer.compare(x[0], y[0]));
-            } else if (st.is(Items.GLOWSTONE)) {
+            } else if (this.remember && (st.is(Items.GLOWSTONE) || isNumbered(st))) {
+               // the numbers can arrive after the glowstone: rebuild on every change while they are shown
                this.ultra.clear();
                for (Slot s : screen.getMenu().slots) {
-                  if (top(s) && isDye(s.getItem())) this.ultra.add(new int[] {s.getItem().getCount(), s.index});
+                  if (top(s) && s.index < 45 && isNumbered(s.getItem())) this.ultra.add(new int[] {s.getItem().getCount(), s.index});
                }
             }
          }
