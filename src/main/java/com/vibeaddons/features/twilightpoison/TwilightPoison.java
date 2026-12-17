@@ -207,7 +207,7 @@ public final class TwilightPoison extends Feature {
       Font f = Minecraft.getInstance().font;
       String[] p = this.parts(preview);
       int[] sz = this.size(preview);
-      if (c.background || HudStyle.wabi()) {
+      if (c.background || HudStyle.themed()) {
          HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
       }
       int x = HudStyle.padX();
@@ -221,7 +221,7 @@ public final class TwilightPoison extends Feature {
    }
 
    private static void text(GuiGraphicsExtractor g, Font f, String s, int x, int y, int color, boolean shadow) {
-      if (HudStyle.wabi()) {
+      if (HudStyle.themed()) {
          HudStyle.text(g, f, s, x, y, color);
       } else {
          Fonts.text(g, f, s, x, y, color, shadow);

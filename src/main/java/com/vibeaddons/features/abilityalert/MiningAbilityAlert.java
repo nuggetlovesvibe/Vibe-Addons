@@ -410,7 +410,7 @@ public final class MiningAbilityAlert extends Feature {
       String[] p = this.parts(preview);
       int w = Fonts.width(f, p[0] + p[1]) + HudStyle.padX() * 2;
       int h = HudStyle.lineBoxH();
-      if (c.background || HudStyle.wabi()) {
+      if (c.background || HudStyle.themed()) {
          HudStyle.box(g, w, h, c.background ? c.opacity : 0, c.outline);
       }
       int x = HudStyle.padX();
@@ -495,7 +495,7 @@ public final class MiningAbilityAlert extends Feature {
    }
 
    private static void text(GuiGraphicsExtractor g, Font f, String s, int x, int y, int color, boolean shadow) {
-      if (HudStyle.wabi()) {
+      if (HudStyle.themed()) {
          HudStyle.text(g, f, s, x, y, color);
       } else {
          Fonts.text(g, f, s, x, y, color, shadow);

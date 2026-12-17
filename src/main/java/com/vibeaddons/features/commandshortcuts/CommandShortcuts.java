@@ -161,6 +161,10 @@ public final class CommandShortcuts extends Feature {
    }
 
    public static final class Shortcut {
+      /** Name shown in the menu; blank = shown as its /shortcut. */
+      public String name = "";
+      /** Id of the {@link Folder} it sits in, 0 = no folder. */
+      public int folder = 0;
       public String alias = "";
       public String command = "";
       /** GLFW key code, -1 = no key. */
@@ -168,9 +172,18 @@ public final class CommandShortcuts extends Feature {
       public boolean enabled = true;
    }
 
+   /** A folder for grouping your own shortcuts in the menu. Shortcuts point at it by id, so renaming keeps them in. */
+   public static final class Folder {
+      public int id;
+      public String name = "";
+      public boolean open = true;
+   }
+
    public static final class Config {
       private static Config instance;
       public List<Shortcut> custom = new ArrayList<>();
+      public List<Folder> folders = new ArrayList<>();
+      public int nextFolderId = 1;
       public List<String> disabledPresets = new ArrayList<>();
 
       public static Config get() {
@@ -178,8 +191,25 @@ public final class CommandShortcuts extends Feature {
             instance = JsonConfig.load("commandshortcuts", Config.class, Config::new);
             if (instance.custom == null) instance.custom = new ArrayList<>();
             if (instance.disabledPresets == null) instance.disabledPresets = new ArrayList<>();
+            if (instance.folders == null) instance.folders = new ArrayList<>();
+            for (Folder f : instance.folders) {
+               instance.nextFolderId = Math.max(instance.nextFolderId, f.id + 1);
+            }
+            for (Shortcut s : instance.custom) {
+               if (s.name == null) s.name = "";
+               if (s.folder != 0 && instance.folder(s.folder) == null) s.folder = 0;
+            }
          }
          return instance;
+      }
+
+      public Folder folder(int id) {
+         for (Folder f : this.folders) {
+            if (f.id == id) {
+               return f;
+            }
+         }
+         return null;
       }
 
       public void save() {

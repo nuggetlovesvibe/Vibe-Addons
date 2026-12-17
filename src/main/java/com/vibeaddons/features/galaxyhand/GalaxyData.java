@@ -10,7 +10,6 @@ public final class GalaxyData {
    private static double vaporPhase = 0.0;
    private static final double[] slotPhase = new double[GalaxySync.ROWS.length];
    private static final int MARKER = 43981;
-   private static final long START = System.nanoTime();
    private static boolean openMenu;
 
    private GalaxyData() {

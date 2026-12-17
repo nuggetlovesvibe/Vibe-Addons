@@ -155,7 +155,7 @@ public final class RoomDb {
    }
 
    private static void refresh(Path file) throws Exception {
-      HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL).build();
+      HttpClient http = com.vibeaddons.core.util.Http.CLIENT;
       Path versionFile = dir().resolve("version.txt");
       String remote = http.send(request(VERSION_URL), HttpResponse.BodyHandlers.ofString()).body().trim();
       String local = Files.exists(versionFile) ? Files.readString(versionFile).trim() : "";

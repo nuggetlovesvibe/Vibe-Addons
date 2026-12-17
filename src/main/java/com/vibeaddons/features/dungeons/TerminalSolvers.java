@@ -1,14 +1,9 @@
 package com.vibeaddons.features.dungeons;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.vibeaddons.VibeAddons;
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.JsonConfig;
-import com.vibeaddons.core.hud.HudEditorScreen;
-import com.vibeaddons.core.hud.HudLayout;
-import com.vibeaddons.core.hud.HudPos;
-import com.vibeaddons.core.hud.PosElement;
 import com.vibeaddons.core.ui.Palette;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.Chat;
@@ -32,8 +27,6 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.client.Minecraft;
@@ -62,14 +55,11 @@ import net.minecraft.world.item.Items;
  * Terminal Solvers: NoammAddons' Floor 7 terminal solver (https://github.com/Noamm9/NoammAddons, CC0), all of it.
  * A custom terminal menu that shows only what to click (with its own size, gaps, slot style and colours), clicks
  * on the hovered solution or with the drop key, first-click delay, click break recovery, click and completion
- * sounds, Auto Terminal with click orders and Melody skip, a fake inventory-walk HUD, and the Terminal Simulator
- * (/termsim).
+ * sounds, and the Terminal Simulator (/termsim).
  */
 public final class TerminalSolvers extends Feature {
    public static final TerminalSolvers INSTANCE = new TerminalSolvers();
    static final String[] SLOT_STYLES = {"Rect", "Bordered rect", "Button"};
-   static final String[] CLICK_ORDERS = {"None", "Random", "Human", "Skizo"};
-   static final String[] SKIP_MODES = {"Edges", "All"};
    private static final Pattern TERMINAL_DONE = Pattern.compile("^(\\w{1,16}) activated a terminal! \\((\\d)/(\\d)\\)$");
 
    // Listener state (NoammAddons' TerminalListener).
@@ -95,14 +85,8 @@ public final class TerminalSolvers extends Feature {
    private static Integer minRow;
    private static Integer hoveredSlot;
 
-   // Auto Terminal.
-   private static Integer autoLastSlot;
-   private static long autoLastTime;
-   private static int autoDelay;
-   private static Integer humanLast;
-
    private TerminalSolvers() {
-      super("terminalsolvers", "Terminal Solvers", "NoammAddons' F7 terminal solver: custom menu, sounds, auto terminal and a simulator", Category.DUNGEONS, false);
+      super("terminalsolvers", "Terminal Solvers", "F7 terminal solver: custom menu, sounds and a simulator", Category.DUNGEONS, false);
    }
 
    @Override
@@ -124,12 +108,6 @@ public final class TerminalSolvers extends Feature {
       return Config.get();
    }
 
-   static HudPos invWalkDefault() {
-      HudPos p = new HudPos(0.5F, 0.4F);
-      p.scale = 3.0F;
-      return p;
-   }
-
    public static int argb(int palette, int alphaPct) {
       int a = Math.round(Math.max(0, Math.min(100, alphaPct)) * 2.55F);
       return a << 24 | Palette.rgb(palette, (System.currentTimeMillis() % 4000L) / 4000.0F);
@@ -139,12 +117,6 @@ public final class TerminalSolvers extends Feature {
       Config c = c();
       return INSTANCE.isEnabled() && t != null && (t == Term.NUMBERS ? c.numbers : t == Term.COLORS ? c.colors : t == Term.MELODY ? c.melody
          : t == Term.RUBIX ? c.rubix : t == Term.RED_GREEN ? c.redGreen : c.startsWith);
-   }
-
-   private static boolean autoEnabled(Term t) {
-      Config c = c();
-      return INSTANCE.isEnabled() && c.auto && t != null && (t == Term.NUMBERS ? c.autoNumbers : t == Term.COLORS ? c.autoColors
-         : t == Term.MELODY ? c.autoMelody : t == Term.RUBIX ? c.autoRubix : t == Term.RED_GREEN ? c.autoRedGreen : c.autoStartsWith);
    }
 
    private static boolean p3sim() {
@@ -197,9 +169,6 @@ public final class TerminalSolvers extends Feature {
          if (!inTerm || h == null) {
             return false;
          }
-         if (autoEnabled(h) && c().fakeInvWalk) {
-            return true; // the HUD shows the progress instead
-         }
          if (!enabled(h) || !c().customMenu) {
             return false;
          }
@@ -211,9 +180,6 @@ public final class TerminalSolvers extends Feature {
          if (!inTerm || h == null) {
             return false;
          }
-         if (autoEnabled(h)) {
-            return true;
-         }
          if (!enabled(h) || !c().customMenu) {
             return false;
          }
@@ -222,14 +188,14 @@ public final class TerminalSolvers extends Feature {
       });
       ContainerHooks.KEYS.add((screen, e) -> {
          Term h = handler;
-         if (!inTerm || h == null || !(enabled(h) && c().customMenu || autoEnabled(h))) {
+         if (!inTerm || h == null || !(enabled(h) && c().customMenu)) {
             return false;
          }
          Minecraft mc = Minecraft.getInstance();
          if (e.key() == InputConstants.KEY_ESCAPE || mc.options.keyInventory.matches(e)) {
             return false;
          }
-         if (mc.options.keyDrop.matches(e) && !autoEnabled(h)) {
+         if (mc.options.keyDrop.matches(e)) {
             long now = System.currentTimeMillis();
             if (now - lastDrop >= 1000L / Math.max(1, c().maxCps)) {
                lastDrop = now;
@@ -257,23 +223,6 @@ public final class TerminalSolvers extends Feature {
             this.tick(mc);
          } catch (Throwable ignored) {
          }
-      });
-      HudLayout.register(new PosElement("Auto Terminal - Fake InvWalk", () -> c().invWalkPos, invWalkDefault(), () -> 120, () -> 20,
-         g -> drawInvWalk(g, Term.NUMBERS, true), () -> c().save(), () -> this.isEnabled() && c().auto && c().fakeInvWalk));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("terminal_invwalk"), (g, delta) -> {
-         Minecraft mc = Minecraft.getInstance();
-         Term h = TermSim.current() != null ? TermSim.current().terminal : handler;
-         if (!this.isEnabled() || !c().auto || !c().fakeInvWalk || h == null || !autoEnabled(h) || mc.gui.screen() instanceof HudEditorScreen
-            || (TermSim.current() == null && !inTerm)) {
-            return;
-         }
-         int w = mc.getWindow().getGuiScaledWidth();
-         int hh = mc.getWindow().getGuiScaledHeight();
-         g.pose().pushMatrix();
-         g.pose().translate(c().invWalkPos.x(w), c().invWalkPos.y(hh));
-         g.pose().scale(c().invWalkPos.scale, c().invWalkPos.scale);
-         drawInvWalk(g, h, false);
-         g.pose().popMatrix();
       });
       ClientCommandRegistrationCallback.EVENT.register((dispatcher, ctx) -> dispatcher.register(
          ClientCommands.literal("termsim")
@@ -372,8 +321,6 @@ public final class TerminalSolvers extends Feature {
          for (Click c : CLICKED) {
             h.predict(c);
          }
-      } else {
-         autoLastSlot = null;
       }
    }
 
@@ -407,10 +354,6 @@ public final class TerminalSolvers extends Feature {
       for (Term t : Term.ALL) {
          t.reset();
       }
-      autoLastSlot = null;
-      autoLastTime = 0;
-      autoDelay = 0;
-      humanLast = null;
       resetLayout();
    }
 
@@ -444,10 +387,7 @@ public final class TerminalSolvers extends Feature {
          h.solve(ITEMS, title, 0, ItemStack.EMPTY);
          CLICKED.clear();
          lastClick = System.currentTimeMillis();
-         autoLastSlot = null;
       }
-      autoTick();
-      melodyTick();
    }
 
    // ---------------------------------------------------------------- clicking
@@ -491,154 +431,6 @@ public final class TerminalSolvers extends Feature {
          }
       }
       playClick();
-   }
-
-   // ---------------------------------------------------------------- Auto Terminal
-
-   private static Term autoHandler() {
-      TermSim s = TermSim.current();
-      return s != null ? s.terminal : handler;
-   }
-
-   private static boolean autoFcDelay() {
-      return TermSim.current() != null ? TermSim.firstClickDelay() : firstClickDelay();
-   }
-
-   private static void autoClickRaw(Click c) {
-      if (TermSim.current() != null) {
-         TermSim.click(c);
-      } else {
-         send(c);
-      }
-   }
-
-   private static void autoTick() {
-      Term h = autoHandler();
-      if (h == null || h == Term.MELODY || !autoEnabled(h) || h.solution.isEmpty() || autoFcDelay()) {
-         return;
-      }
-      if (TermSim.current() == null && !inTerm) {
-         return;
-      }
-      long now = System.currentTimeMillis();
-      if (now - autoLastTime < autoDelay) {
-         return;
-      }
-      autoLastTime = now;
-      autoDelay = randomIn(c().autoDelayMin, c().autoDelayMax);
-      Click raw;
-      if (h == Term.NUMBERS) {
-         raw = h.solution.getFirst();
-      } else {
-         raw = switch (c().clickOrder) {
-            case 1 -> h.solution.get(ThreadLocalRandom.current().nextInt(h.solution.size()));
-            case 2 -> human(h, false);
-            case 3 -> human(h, true);
-            default -> h.solution.getFirst();
-         };
-      }
-      if (autoLastSlot != null && autoLastSlot == raw.slot() && h != Term.RUBIX) {
-         return;
-      }
-      Click fin = h == Term.RUBIX ? h.clickFor(raw.slot()) : raw;
-      if (fin == null) {
-         return;
-      }
-      autoLastSlot = fin.slot();
-      h.predict(fin);
-      autoClickRaw(fin);
-   }
-
-   /** NoammAddons' HumanClickOrder: nearest to the last click, preferring crowded spots (Skizo: the opposite). */
-   private static Click human(Term h, boolean worst) {
-      int last = humanLast != null ? humanLast : h.slotCount / 2;
-      List<Click> list = new ArrayList<>(h.solution);
-      java.util.Collections.shuffle(list);
-      java.util.Comparator<Click> cmp = (a, b) -> {
-         int d = Double.compare(dist2(a.slot(), last), dist2(b.slot(), last));
-         return d != 0 ? d : Integer.compare(neighbours(a.slot(), h.solution), neighbours(b.slot(), h.solution));
-      };
-      Click sel = worst ? java.util.Collections.max(list.reversed(), cmp) : java.util.Collections.min(list, cmp);
-      humanLast = sel.slot();
-      return sel;
-   }
-
-   private static int neighbours(int slot, List<Click> all) {
-      int n = 0;
-      for (Click o : all) {
-         if (o.slot() != slot && dist2(slot, o.slot()) <= 400.0) {
-            n++;
-         }
-      }
-      return n;
-   }
-
-   private static double dist2(int a, int b) {
-      double dx = (a % 9 - b % 9) * 18.0;
-      double dy = (a / 9 - b / 9) * 18.0;
-      return dx * dx + dy * dy;
-   }
-
-   /** Scheduled Melody skip clicks: {ticks left, slot, window}. */
-   private static final List<long[]> DELAYED = new ArrayList<>();
-
-   private static void melodyTick() {
-      for (int i = DELAYED.size() - 1; i >= 0; i--) {
-         long[] d = DELAYED.get(i);
-         if (--d[0] <= 0) {
-            DELAYED.remove(i);
-            boolean still = TermSim.current() != null ? TermSim.current().terminal == Term.MELODY
-               : inTerm && handler == Term.MELODY && windowId == d[2];
-            if (still) {
-               autoClickRaw(new Click((int)d[1]));
-            }
-         }
-      }
-      Config c = c();
-      Term h = autoHandler();
-      if (h != Term.MELODY || !autoEnabled(h) || c.melodyFcDelay && autoFcDelay()) {
-         return;
-      }
-      if (System.currentTimeMillis() - autoLastTime < 250) {
-         return;
-      }
-      Term.Melody m = Term.MELODY;
-      if (m.current == null || m.correct == null || m.buttonRow == null || !m.current.equals(m.correct)) {
-         return;
-      }
-      int row = m.buttonRow;
-      int slot = row * 9 + 16;
-      if (TermSim.current() == null && autoLastSlot != null && autoLastSlot == slot) {
-         return;
-      }
-      autoClickRaw(new Click(slot));
-      autoLastTime = System.currentTimeMillis();
-      autoLastSlot = slot;
-      if (row == 2 || !c.melodySkip) {
-         return;
-      }
-      if (!c.melodySkipFirstRow && row == 0 && m.current != 4) {
-         return;
-      }
-      if (!(c.melodySkipMode == 1 || c.melodySkipMode == 0 && (m.current == 0 || m.current == 4))) {
-         return;
-      }
-      DELAYED.add(new long[]{1, slot + 9, windowId});
-      if (row < 2) {
-         DELAYED.add(new long[]{2, slot + 18, windowId});
-      }
-   }
-
-   private static void drawInvWalk(GuiGraphicsExtractor g, Term h, boolean preview) {
-      Font font = Minecraft.getInstance().font;
-      int max = preview ? h.gridW * h.gridH : h.max();
-      int done = preview ? 4 : h.completed();
-      String t = "§3In Terminal (" + h.name + ")";
-      g.text(font, t, -font.width(t) / 2, 0, 0xFFFFFFFF, true);
-      if (max > 0) {
-         String p = "§b[" + Math.max(0, Math.min(done, max)) + "/" + max + "]" + h.suffix();
-         g.text(font, p, -font.width(p) / 2, 10, 0xFFFFFFFF, true);
-      }
    }
 
    // ---------------------------------------------------------------- sounds
@@ -902,23 +694,6 @@ public final class TerminalSolvers extends Feature {
       public int melodyIndicatorAlpha = 51;
       public int melodyWrong = Palette.custom(0xFF0000);
       public int melodyWrongAlpha = 51;
-      // Auto Terminal.
-      public boolean auto = false;
-      public int autoDelayMin = 150;
-      public int autoDelayMax = 150;
-      public int clickOrder = 2;
-      public boolean fakeInvWalk = false;
-      public HudPos invWalkPos = invWalkDefault();
-      public boolean autoMelody = true;
-      public boolean melodyFcDelay = true;
-      public boolean melodySkip = false;
-      public int melodySkipMode = 0;
-      public boolean melodySkipFirstRow = false;
-      public boolean autoNumbers = true;
-      public boolean autoColors = true;
-      public boolean autoRubix = true;
-      public boolean autoRedGreen = true;
-      public boolean autoStartsWith = true;
 
       public static Config get() {
          if (instance == null) {
@@ -1031,23 +806,6 @@ public final class TerminalSolvers extends Feature {
          this.alpha("Indicator opacity", () -> c.melodyIndicatorAlpha, v -> c.melodyIndicatorAlpha = v);
          this.rows.add(new ColorPicker("Melody: wrong", () -> c.melodyWrong, v -> c.melodyWrong = v));
          this.alpha("Wrong opacity", () -> c.melodyWrongAlpha, v -> c.melodyWrongAlpha = v);
-         this.rows.add(new Header("Auto Terminal"));
-         this.rows.add(new Toggle("Auto Terminal", () -> c.auto, v -> c.auto = v));
-         this.ms("Click delay (min)", 80, 500, 5, () -> c.autoDelayMin, v -> c.autoDelayMin = v);
-         this.ms("Click delay (max)", 80, 500, 5, () -> c.autoDelayMax, v -> c.autoDelayMax = v);
-         this.rows.add(new Dropdown("Click order", CLICK_ORDERS, () -> c.clickOrder, v -> c.clickOrder = v));
-         this.rows.add(new Toggle("Fake InvWalk (progress HUD instead of the menu)", () -> c.fakeInvWalk, v -> c.fakeInvWalk = v));
-         this.rows.add(new Link("Move Fake InvWalk", () -> "Edit GUI", () -> new HudEditorScreen(this)));
-         this.rows.add(new Toggle("Auto: Numbers", () -> c.autoNumbers, v -> c.autoNumbers = v));
-         this.rows.add(new Toggle("Auto: Colors", () -> c.autoColors, v -> c.autoColors = v));
-         this.rows.add(new Toggle("Auto: Rubix", () -> c.autoRubix, v -> c.autoRubix = v));
-         this.rows.add(new Toggle("Auto: Red-Green", () -> c.autoRedGreen, v -> c.autoRedGreen = v));
-         this.rows.add(new Toggle("Auto: Start-With", () -> c.autoStartsWith, v -> c.autoStartsWith = v));
-         this.rows.add(new Toggle("Auto: Melody", () -> c.autoMelody, v -> c.autoMelody = v));
-         this.rows.add(new Toggle("Melody: first click delay", () -> c.melodyFcDelay, v -> c.melodyFcDelay = v));
-         this.rows.add(new Toggle("Melody skip", () -> c.melodySkip, v -> c.melodySkip = v));
-         this.rows.add(new Dropdown("Skip mode", SKIP_MODES, () -> c.melodySkipMode, v -> c.melodySkipMode = v));
-         this.rows.add(new Toggle("Skip first row", () -> c.melodySkipFirstRow, v -> c.melodySkipFirstRow = v));
       }
 
       @Override

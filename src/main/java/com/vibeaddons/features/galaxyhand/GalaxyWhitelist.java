@@ -5,7 +5,6 @@ import com.vibeaddons.core.ui.HudMessage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 
@@ -16,7 +15,7 @@ public final class GalaxyWhitelist {
    public static String idOf(ItemStack stack) {
       if (stack != null && !stack.isEmpty()) {
          try {
-            CustomData data = (CustomData)stack.get(DataComponents.CUSTOM_DATA);
+            CustomData data = stack.get(DataComponents.CUSTOM_DATA);
             if (data != null) {
                String id = data.tag.getStringOr("id", "");
                if (!id.isEmpty()) {

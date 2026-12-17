@@ -251,7 +251,7 @@ public final class Draw {
          }
       }
       if (H - 2 * band > 0) {
-         int it = (int)Math.round(t);
+         int it = Math.round(t);
          q.fill(X, Y + band, X + it, Y + H - band, color);
          q.fill(X + W - it, Y + band, X + W, Y + H - band, color);
       }

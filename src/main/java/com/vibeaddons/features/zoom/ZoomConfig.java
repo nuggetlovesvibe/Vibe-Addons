@@ -13,6 +13,8 @@ public final class ZoomConfig {
    public boolean smooth = true;
    /** Slows the mouse while zoomed so aiming stays steady. */
    public boolean lowerSensitivity = true;
+   /** The first-person hand fades out of view as you zoom in instead of zooming with the view. */
+   public boolean hideHand = true;
 
    public static ZoomConfig get() {
       if (instance == null) {

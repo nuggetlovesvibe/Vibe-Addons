@@ -1,5 +1,9 @@
 package com.vibeaddons.features.keepcursor;
 
+import com.vibeaddons.core.opts.Opts;
+import com.vibeaddons.core.opts.OptsScreen;
+import net.minecraft.client.gui.screens.Screen;
+
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.util.ContainerHooks;
@@ -39,10 +43,15 @@ public final class KeepCursor extends Feature {
    /** Where to put the cursor as a menu opens, or null to leave vanilla's centred cursor. */
    public static double[] restore() {
       KeepCursor k = INSTANCE;
-      if (!k.isEnabled() || k.closedAt == 0 || System.currentTimeMillis() - k.closedAt > WINDOW_MS) {
+      if (!k.isEnabled() || k.closedAt == 0 || System.currentTimeMillis() - k.closedAt > (long)Opts.n("keepcursor", "window", WINDOW_MS)) {
          return null;
       }
       k.closedAt = 0;
       return new double[]{k.x, k.y};
+   }
+
+   @Override
+   public Screen createSettingsScreen(Screen parent) {
+      return new OptsScreen(parent, this, s -> s.slider("window", "Remember for", 250, 5000, 250, 1500, v -> Math.round(v) + " ms"));
    }
 }

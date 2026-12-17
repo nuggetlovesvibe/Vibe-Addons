@@ -1,0 +1,326 @@
+package com.vibeaddons.features.waypointer.commands;
+
+import com.vibeaddons.features.waypointer.ClientServices;
+import com.vibeaddons.features.waypointer.screen.CatalogRouteInstallScreen;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.tree.LiteralCommandNode;
+import com.vibeaddons.features.waypointer.chat.ChatImportCache;
+import com.vibeaddons.features.waypointer.compat.MinecraftCompat;
+import com.vibeaddons.features.waypointer.codec.UniversalShareCodec;
+import com.vibeaddons.features.waypointer.codec.WaypointCodec;
+import com.vibeaddons.features.waypointer.config.WaypointerConfig;
+import com.vibeaddons.features.waypointer.core.ActiveGroupManager;
+import com.vibeaddons.features.waypointer.core.RouteIds;
+import com.vibeaddons.features.waypointer.core.SequenceVisibility;
+import com.vibeaddons.features.waypointer.core.WaypointGroup;
+import com.vibeaddons.features.waypointer.render.HappySnowmanSession;
+import com.vibeaddons.features.waypointer.screen.DebugInspectScreen;
+import com.vibeaddons.features.waypointer.screen.GroupEditScreen;
+import com.vibeaddons.features.waypointer.screen.CrystalHollowsMinimapEditorScreen;
+import com.vibeaddons.features.waypointer.screen.RouteCatalogScreen;
+import com.vibeaddons.features.waypointer.screen.SettingsScreen;
+import com.vibeaddons.features.waypointer.screen.WaypointerScreen;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.minecraft.client.Minecraft;
+
+import static com.vibeaddons.features.waypointer.commands.CommandHelpers.*;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
+
+public final class WaypointerCommands {
+
+    private final ClientServices services;
+    private final ActiveGroupManager manager;
+    private final WaypointerConfig config;
+    private final Runnable openGui;
+    private final WaypointerCommandSuggestions suggestions;
+    private final WaypointerRouteCommands routeCommands;
+    private final WaypointerWaypointCommands waypointCommands;
+    private final WaypointerChatCommands chatCommands;
+    private final WaypointerShareCommands shareCommands;
+
+    public WaypointerCommands(ClientServices services, ChatImportCache chatImportCache, Runnable openGui) {
+        this.services = services;
+        this.manager = services.manager();
+        this.config = services.config();
+        this.openGui = openGui;
+        this.suggestions = new WaypointerCommandSuggestions(
+                manager, services.storage(), config, chatImportCache);
+        this.routeCommands = new WaypointerRouteCommands(services, suggestions);
+        this.waypointCommands = new WaypointerWaypointCommands(services, suggestions, routeCommands);
+        this.chatCommands = new WaypointerChatCommands(manager, config);
+        this.shareCommands = new WaypointerShareCommands(manager, config, chatImportCache);
+        shareCommands.setCatalogReferencePresenter(routeId -> CatalogRouteInstallScreen.open(
+                MinecraftCompat.screen(Minecraft.getInstance()), services, routeId));
+    }
+
+    public void install() {
+        WaypointerCommandSuggestionOverride suggestionOverride = new WaypointerCommandSuggestionOverride();
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) -> {
+            LiteralCommandNode<FabricClientCommandSource> root = register(dispatcher, "wp");
+            registerAlias(dispatcher, "wptr", root);
+            registerAlias(dispatcher, "waypointer", root);
+            dispatcher.register(literal("happysnowman").executes(ctx -> {
+                HappySnowmanSession.activate();
+                return 1;
+            }));
+            suggestionOverride.setClientRoot(root);
+        });
+        suggestionOverride.install();
+    }
+
+    LiteralCommandNode<FabricClientCommandSource> registerAlias(
+            CommandDispatcher<FabricClientCommandSource> dispatcher, String alias,
+            LiteralCommandNode<FabricClientCommandSource> root) {
+        return dispatcher.register(literal(alias)
+                .executes(ctx -> { scheduleOpenGui(); return 1; })
+                .redirect(root));
+    }
+
+    LiteralCommandNode<FabricClientCommandSource> register(
+            CommandDispatcher<FabricClientCommandSource> d, String root) {
+        LiteralArgumentBuilder<FabricClientCommandSource> cmd = literal(root)
+                .executes(ctx -> { scheduleOpenGui(); return 1; })
+                .then(literal("help")
+                        .executes(ctx -> WaypointerCommandHelp.run(ctx.getSource(), root, null))
+                        .then(argument("topic", StringArgumentType.word())
+                                .suggests(WaypointerCommandHelp.suggestions())
+                                .executes(ctx -> WaypointerCommandHelp.run(ctx.getSource(), root,
+                                        StringArgumentType.getString(ctx, "topic")))))
+                .then(literal("gui")
+                        .executes(ctx -> { scheduleOpenGui(); return 1; })
+                        .then(literal("dungeon")
+                                .executes(ctx -> { scheduleOpenDungeonGui(); return 1; }))
+                        .then(argument("groupId", TokenArgument.token())
+                                .suggests(suggestions.suggestRouteIds())
+                                .executes(ctx -> runOpenFocusedGui(ctx.getSource(),
+                                        StringArgumentType.getString(ctx, "groupId")))))
+                .then(literal("settings").executes(ctx -> {
+                    SettingsScreen.open(services);
+                    return 1;
+                }))
+                .then(literal("community").executes(ctx -> { scheduleOpenRouteCatalog(); return 1; }))
+                .then(literal("routes").executes(ctx -> { scheduleOpenRouteCatalog(); return 1; }))
+                .then(routeCommands.editCommand()
+                        .then(literal("mode").executes(this::runToggleEditModeCommand)))
+                .then(literal("editmode").executes(this::runToggleEditModeCommand))
+                .then(routeCommands.appearanceCommand(waypointCommands))
+                .then(routeCommands.publishCommand())
+                .then(literal("minimap").executes(ctx -> {
+                    Minecraft client = Minecraft.getInstance();
+                    client.execute(() -> MinecraftCompat.setScreen(client,
+                            new CrystalHollowsMinimapEditorScreen(null, config, services.crystalHollowsTracker())));
+                    return 1;
+                }))
+                .then(literal("debug").executes(ctx -> { scheduleOpenDebugInspector(); return 1; }))
+                .then(routeCommands.listCommand())
+                .then(routeCommands.targetCommand())
+                .then(waypointCommands.waypointsCommand())
+                .then(routeCommands.routeCommand(waypointCommands))
+                .then(routeCommands.folderCommand())
+                .then(routeCommands.visibilityCommand("show", true))
+                .then(routeCommands.visibilityCommand("hide", false))
+                .then(routeCommands.clearCommand())
+                .then(waypointCommands.addCommand(false))
+                .then(waypointCommands.insertCommand())
+                .then(waypointCommands.removeCommand())
+                .then(waypointCommands.moveCommand())
+                .then(waypointCommands.waypointCommand())
+                .then(waypointCommands.skipCommand(false))
+                .then(waypointCommands.unskipCommand(false))
+                .then(waypointCommands.skipToCommand())
+                .then(waypointCommands.resetCommand(false))
+                .then(literal("addtemp")
+                        .executes(ctx -> chatCommands.runAddTempHere(ctx.getSource()))
+                        .then(literal("at")
+                                .then(argument("position", StringArgumentType.greedyString())
+                                        .suggests(suggestions.suggestPosition())
+                                        .executes(ctx -> chatCommands.runAddTempAt(ctx.getSource(),
+                                                StringArgumentType.getString(ctx, "position"))))))
+                .then(literal("coords")
+                        .executes(ctx -> chatCommands.runSendCoords(ctx.getSource(), ""))
+                        .then(argument("label", StringArgumentType.greedyString())
+                                .executes(ctx -> chatCommands.runSendCoords(ctx.getSource(),
+                                        StringArgumentType.getString(ctx, "label")))))
+                .then(literal("visible")
+                        .then(sequenceCountCommand("previous", false))
+                        .then(literal("current")
+                                .then(literal("on").executes(
+                                        ctx -> chatCommands.runShowCurrent(ctx.getSource(), true)))
+                                .then(literal("off").executes(
+                                        ctx -> chatCommands.runShowCurrent(ctx.getSource(), false))))
+                        .then(sequenceCountCommand("next", true)))
+                .then(literal("chattemp")
+                        .then(argument("x", IntegerArgumentType.integer())
+                                .then(argument("y", IntegerArgumentType.integer())
+                                        .then(argument("z", IntegerArgumentType.integer())
+                                                .then(argument("sender", StringArgumentType.word())
+                                                        .then(argument("source", StringArgumentType.word())
+                                                                .executes(ctx -> chatCommands.runChatTempClick(ctx.getSource(),
+                                                                        IntegerArgumentType.getInteger(ctx, "x"),
+                                                                        IntegerArgumentType.getInteger(ctx, "y"),
+                                                                        IntegerArgumentType.getInteger(ctx, "z"),
+                                                                        StringArgumentType.getString(ctx, "sender"),
+                                                                        StringArgumentType.getString(ctx, "source")))))))))
+                .then(literal("blacklist")
+                        .executes(ctx -> chatCommands.runChatCoordBlacklist(ctx.getSource()))
+                        .then(literal("add")
+                                .then(argument("name", StringArgumentType.word())
+                                        .executes(ctx -> chatCommands.runChatCoordBlacklistAdd(ctx.getSource(),
+                                                StringArgumentType.getString(ctx, "name")))))
+                        .then(literal("remove")
+                                .then(argument("name", StringArgumentType.word())
+                                        .executes(ctx -> chatCommands.runChatCoordBlacklistRemove(ctx.getSource(),
+                                                StringArgumentType.getString(ctx, "name"))))))
+                .then(literal("export")
+                        .executes(ctx -> shareCommands.runExport(ctx.getSource(), exportOptionsFromConfig()))
+                        .then(literal("routes")
+                                .executes(ctx -> shareCommands.runExportRoutes(
+                                        ctx.getSource(), exportOptionsFromConfig())))
+                        .then(literal("config")
+                                .executes(ctx -> shareCommands.runExportConfig(ctx.getSource())))
+                        .then(literal("dungeon")
+                                .executes(ctx -> shareCommands.runExportDungeon(ctx.getSource())))
+                        .then(literal("copypending")
+                                .then(argument("code", IntegerArgumentType.integer(1))
+                                        .executes(ctx -> shareCommands.runCopyPendingExport(ctx.getSource(),
+                                                IntegerArgumentType.getInteger(ctx, "code")))))
+                        .then(literal("bare")
+                                .executes(ctx -> shareCommands.runExport(
+                                        ctx.getSource(), WaypointCodec.Options.BARE_COORDINATES)))
+                        .then(literal("names")
+                                .executes(ctx -> shareCommands.runExport(ctx.getSource(), WaypointCodec.Options.WITH_NAMES)))
+                        .then(literal("nonames")
+                                .executes(ctx -> shareCommands.runExport(ctx.getSource(), WaypointCodec.Options.NO_NAMES)))
+                        .then(argument("ids", StringArgumentType.greedyString())
+                                .suggests(suggestions.suggestRouteIds())
+                                .executes(ctx -> shareCommands.runExportIds(ctx.getSource(),
+                                        StringArgumentType.getString(ctx, "ids"), exportOptionsFromConfig()))))
+                .then(literal("import")
+                        .executes(ctx -> shareCommands.runImportFromClipboard(ctx.getSource()))
+                        .then(literal("relative")
+                                .executes(ctx -> shareCommands.runImportRelativeFromClipboard(ctx.getSource()))
+                                .then(argument("payload", StringArgumentType.greedyString())
+                                        .executes(ctx -> shareCommands.runImportRelativeArgument(ctx.getSource(),
+                                                StringArgumentType.getString(ctx, "payload")))))
+                        .then(argument("payload", StringArgumentType.greedyString())
+                                .suggests(suggestions.suggestImportPayloads())
+                                .executes(ctx -> shareCommands.runImportArgument(ctx.getSource(),
+                                        StringArgumentType.getString(ctx, "payload")))))
+                .then(literal("importfile")
+                        .then(argument("path", StringArgumentType.greedyString())
+                                .suggests(suggestions.suggestImportFiles())
+                                .executes(ctx -> shareCommands.runImportFile(ctx.getSource(),
+                                        StringArgumentType.getString(ctx, "path")))))
+                .then(literal("importchat")
+                        .then(argument("handle", StringArgumentType.word())
+                                .suggests(suggestions.suggestChatHandles())
+                                .executes(ctx -> shareCommands.runImportChat(ctx.getSource(),
+                                        StringArgumentType.getString(ctx, "handle"))))
+                        .then(literal("config")
+                                .then(argument("handle", StringArgumentType.word())
+                                        .suggests(suggestions.suggestChatHandles())
+                                        .executes(ctx -> shareCommands.runImportChatTyped(
+                                                ctx.getSource(),
+                                                StringArgumentType.getString(ctx, "handle"),
+                                                UniversalShareCodec.Type.CONFIG))))
+                        .then(literal("dungeon")
+                                .then(argument("handle", StringArgumentType.word())
+                                        .suggests(suggestions.suggestChatHandles())
+                                        .executes(ctx -> shareCommands.runImportChatTyped(
+                                                ctx.getSource(),
+                                                StringArgumentType.getString(ctx, "handle"),
+                                                UniversalShareCodec.Type.DUNGEON))))
+                        .then(literal("catalog")
+                                .then(argument("handle", StringArgumentType.word())
+                                        .suggests(suggestions.suggestChatHandles())
+                                        .executes(ctx -> shareCommands.runImportChatTyped(
+                                                ctx.getSource(),
+                                                StringArgumentType.getString(ctx, "handle"),
+                                                UniversalShareCodec.Type.CATALOG)))));
+        LiteralCommandNode<FabricClientCommandSource> node = d.register(cmd);
+        WaypointerCommandUsage.completePartialCommands(d, node);
+        return node;
+    }
+
+    private LiteralArgumentBuilder<FabricClientCommandSource> sequenceCountCommand(
+            String name, boolean next) {
+        return literal(name)
+                .then(literal("all").executes(ctx -> chatCommands.runSequenceCount(
+                        ctx.getSource(), next, SequenceVisibility.ALL)))
+                .then(argument("count", IntegerArgumentType.integer(
+                                0, SequenceVisibility.MAX_CONTEXT_WAYPOINTS))
+                        .executes(ctx -> chatCommands.runSequenceCount(ctx.getSource(), next,
+                                IntegerArgumentType.getInteger(ctx, "count"))));
+    }
+
+    private void scheduleOpenGui() {
+        Minecraft.getInstance().execute(openGui);
+    }
+
+    private void scheduleOpenDungeonGui() {
+        Minecraft.getInstance().execute(
+                () -> WaypointerScreen.openDungeonRooms(services));
+    }
+
+    private int runOpenFocusedGui(FabricClientCommandSource src, String groupId) {
+        if (RouteIds.looksLikeReference(groupId)) {
+            RouteIds.Reference reference = RouteIds.parse(groupId);
+            if (reference != null && reference.hasWaypoint()) {
+                var found = RouteTargets.waypointById(manager, groupId);
+                if (!found.ok()) {
+                    error(src, found.error());
+                    return 0;
+                }
+                Minecraft client = Minecraft.getInstance();
+                client.execute(() -> MinecraftCompat.setScreen(client, new GroupEditScreen(null, services,
+                        found.value().route(), found.value().index())));
+                return 1;
+            }
+            var found = RouteTargets.routeById(manager, groupId);
+            if (!found.ok()) {
+                error(src, found.error());
+                return 0;
+            }
+        }
+        Minecraft.getInstance().execute(() -> {
+            WaypointGroup focus = resolveGuiFocus(manager, groupId);
+            if (focus == null) {
+                openGui.run();
+            } else {
+                WaypointerScreen.openFocused(services, focus);
+            }
+        });
+        return 1;
+    }
+
+    static WaypointGroup resolveGuiFocus(ActiveGroupManager manager, String groupId) {
+        if (manager == null || groupId == null || groupId.isBlank()) return null;
+        if (RouteIds.looksLikeReference(groupId)) {
+            return manager.findRoute(RouteIds.parse(groupId));
+        }
+        return manager.get(groupId);
+    }
+
+    private void scheduleOpenRouteCatalog() {
+        Minecraft.getInstance().execute(() -> RouteCatalogScreen.open(null, services));
+    }
+
+    private void scheduleOpenDebugInspector() {
+        Minecraft.getInstance().execute(() -> DebugInspectScreen.open(null, services));
+    }
+
+    private int runToggleEditModeCommand(CommandContext<FabricClientCommandSource> ctx) {
+        services.repositionMode().toggleEditMode(manager, config);
+        return 1;
+    }
+
+    private WaypointCodec.Options exportOptionsFromConfig() {
+        return shareCommands.exportOptionsFromConfig();
+    }
+}

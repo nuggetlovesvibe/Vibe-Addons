@@ -16,7 +16,6 @@ import org.slf4j.LoggerFactory;
 
 public final class PlayerEspLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
    private static boolean failed;
-   private static final int ALPHA = 160;
 
    public PlayerEspLayer(RenderLayerParent<AvatarRenderState, PlayerModel> var1) {
       super(var1);
@@ -35,7 +34,7 @@ public final class PlayerEspLayer extends RenderLayer<AvatarRenderState, PlayerM
                return;
             }
 
-            PlayerModel var9 = (PlayerModel)this.getParentModel();
+            PlayerModel var9 = this.getParentModel();
             long var10 = System.currentTimeMillis();
             part(var1, var2, var9.head, -4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F, 0.0, var10);
             part(var1, var2, var9.body, -4.0F, 0.0F, -2.0F, 8.0F, 12.0F, 4.0F, 0.25, var10);

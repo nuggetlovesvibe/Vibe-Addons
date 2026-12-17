@@ -2,7 +2,7 @@
 
 Every notable feature from open-source Hypixel Skyblock mods, grouped by category, with which mods have it and whether Vibe Addons already does. Built Dec 12 2026 (updated Dec 13 for Vibe 1.33.9) from each mod's README / Modrinth page. ● = mod has it, # = how many of the listed mods have it, ✅ = in Vibe Addons. Coverage is best-effort; small sub-features are folded into the closest row.
 
-**Totals:** 176 features listed from 12 mods. Vibe covers 73 of them (as of 1.33.9).
+**Totals:** 175 features listed from 12 mods. Vibe covers 85 of them (checked against the code on Dec 15 2026, v1.11.02).
 
 ## Mods
 
@@ -25,21 +25,21 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 
 ## Biggest gaps (most common features Vibe doesn't have)
 
-1. **Score calculator** (Dungeons) — in 5 mods
-2. **Simon Says** (Floor 7 / M7) — in 5 mods
-3. **Inventory search** (Inventory & items) — in 5 mods
-4. **Waypoints** (Visual / render) — in 5 mods
-5. **Crystal Hollows waypoints / scanner** (Mining) — in 4 mods
-6. **Metal detector solver** (Mining) — in 4 mods
-7. **Puzzler / Fetchur solver** (Mining) — in 4 mods
-8. **Mob highlight / ESP** (Combat) — in 4 mods
-9. **Boss highlight** (Slayer) — in 4 mods
-10. **Chest profit / Croesus** (Dungeons) — in 4 mods
-11. **Item list / recipe viewer** (Inventory & items) — in 4 mods
-12. **Craft helper** (Inventory & items) — in 4 mods
-13. **Crystal Hollows map** (Mining) — in 3 mods
-14. **Powder / HOTM display** (Mining) — in 3 mods
-15. **Mining profit / powder tracker** (Mining) — in 3 mods
+1. **Inventory search** (Inventory & items) — in 5 mods
+2. **Waypoints** (Visual / render) — in 5 mods
+3. **Crystal Hollows waypoints / scanner** (Mining) — in 4 mods
+4. **Metal detector solver** (Mining) — in 4 mods
+5. **Puzzler / Fetchur solver** (Mining) — in 4 mods
+6. **Mob highlight / ESP** (Combat) — in 4 mods
+7. **Boss highlight** (Slayer) — in 4 mods
+8. **Chest profit / Croesus** (Dungeons) — in 4 mods
+9. **Item list / recipe viewer** (Inventory & items) — in 4 mods
+10. **Craft helper** (Inventory & items) — in 4 mods
+11. **Crystal Hollows map** (Mining) — in 3 mods
+12. **Powder / HOTM display** (Mining) — in 3 mods
+13. **Mining profit / powder tracker** (Mining) — in 3 mods
+14. **Pest tracker / waypoints** (Farming / Garden) — in 3 mods
+15. **Bobber timer / hook display** (Fishing) — in 3 mods
 
 ## Mining
 
@@ -110,7 +110,7 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Ability cooldown HUD |  |  |  |  |  |  | ● |  |  | ● |  |  | 2 |  |
 | Quiver / low arrows alert |  |  |  | ● |  |  |  |  |  | ● |  |  | 2 | ✅ |
 | DPS meter |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
-| Ragnarock / Tac timers |  | ● |  |  |  |  |  |  |  |  |  |  | 1 |  |
+| Ragnarock / Tac timers |  | ● |  |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Arrow trajectories |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
 
 ## Slayer
@@ -132,7 +132,7 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Vibe |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Dungeon map |  | ● | ● |  | ● |  | ● |  | ● | ● |  |  | 6 | ✅ |
-| Score calculator | ● | ● | ● |  | ● |  | ● |  |  |  |  |  | 5 |  |
+| Score calculator | ● | ● | ● |  | ● |  | ● |  |  |  |  |  | 5 | ✅ |
 | Secret waypoints / routes | ● | ● |  |  |  |  | ● |  |  |  |  |  | 3 | ✅ |
 | Star mob highlight | ● | ● | ● |  | ● |  | ● |  |  |  |  |  | 5 | ✅ |
 | Teammate / class highlight |  | ● |  |  |  |  | ● |  |  |  |  |  | 2 |  |
@@ -140,14 +140,14 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Blood camp helper | ● | ● | ● |  |  |  |  |  |  |  |  |  | 3 |  |
 | Livid solver | ● | ● |  |  | ● |  | ● |  |  |  |  |  | 4 | ✅ |
 | Chest profit / Croesus |  | ● |  | ● | ● |  | ● |  |  |  |  |  | 4 |  |
-| Party finder |  | ● |  | ● |  |  | ● |  |  |  |  |  | 3 |  |
-| Run splits |  | ● | ● |  |  |  |  |  |  |  |  |  | 2 |  |
+| Party finder |  | ● |  | ● |  |  | ● |  |  |  |  |  | 3 | ✅ |
+| Run splits |  | ● | ● |  |  |  |  |  |  |  |  |  | 2 | ✅ |
 | Terracotta timer | ● | ● |  |  |  |  |  |  |  |  |  |  | 2 |  |
 | Blessing display | ● | ● |  |  |  |  |  |  |  |  |  |  | 2 |  |
-| Mimic detection | ● |  |  |  | ● |  |  |  |  |  |  |  | 2 |  |
-| Mask timers (Bonzo/Spirit) |  | ● |  |  | ● |  |  |  |  | ● |  |  | 3 |  |
+| Mimic detection | ● |  |  |  | ● |  |  |  |  |  |  |  | 2 | ✅ |
+| Mask timers (Bonzo/Spirit) |  | ● |  |  | ● |  |  |  |  | ● |  |  | 3 | ✅ |
 | Spring boots display | ● | ● |  |  |  |  |  |  |  |  |  |  | 2 |  |
-| Warp cooldown |  | ● | ● |  |  |  |  |  |  |  |  |  | 2 |  |
+| Warp cooldown |  | ● | ● |  |  |  |  |  |  |  |  |  | 2 | ✅ |
 | Key / door highlight | ● | ● |  |  |  |  | ● |  |  |  |  |  | 3 | ✅ |
 | Mage beam |  | ● |  |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Hide dungeon damage / mob tags |  | ● |  |  |  |  |  |  |  |  |  |  | 1 | ✅ |
@@ -166,15 +166,15 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Vibe |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Terminal solver | ● | ● | ● |  | ● |  | ● |  |  |  |  |  | 5 | ✅ |
-| Simon Says | ● | ● | ● |  | ● |  | ● |  |  |  |  |  | 5 |  |
-| Arrow Align | ● | ● | ● |  |  |  |  |  |  |  |  |  | 3 |  |
-| Lights device |  |  | ● |  |  |  | ● |  |  |  |  |  | 2 |  |
+| Simon Says | ● | ● | ● |  | ● |  | ● |  |  |  |  |  | 5 | ✅ |
+| Arrow Align | ● | ● | ● |  |  |  |  |  |  |  |  |  | 3 | ✅ |
+| Lights device |  |  | ● |  |  |  | ● |  |  |  |  |  | 2 | ✅ |
 | Wither dragons (timers/prio) | ● | ● |  |  |  |  |  |  |  |  |  |  | 2 |  |
-| Tick timers | ● | ● | ● |  |  |  |  |  |  |  |  |  | 3 |  |
+| Tick timers | ● | ● | ● |  |  |  |  |  |  |  |  |  | 3 | ✅ |
 | Relics |  | ● | ● |  |  |  |  |  |  |  |  |  | 2 |  |
 | Melody alert | ● | ● |  |  |  |  |  |  |  |  |  |  | 2 |  |
-| Terminal waypoints / highlight | ● | ● |  |  |  |  | ● |  |  |  |  |  | 3 |  |
-| Maxor crystals |  | ● | ● |  |  |  |  |  |  |  |  |  | 2 |  |
+| Terminal waypoints / highlight | ● | ● |  |  |  |  | ● |  |  |  |  |  | 3 | ✅ |
+| Maxor crystals |  | ● | ● |  |  |  |  |  |  |  |  |  | 2 | ✅ |
 | Terminal simulator | ● |  |  |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 
 ## Kuudra / Crimson Isle
@@ -290,7 +290,6 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Player scale |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 | Kippy hat |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 | Custom inventory look |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
-| Body shape |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 
 ## Misc / QoL
 
@@ -311,7 +310,7 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 
 These break Hypixel rules and can get accounts banned. ✅ = Vibe already has it.
 
-- **quoi!:** Auto Croesus, Auto Door Opener, Auto Blood Rush, Auto Routes, Secret Aura / Triggerbot, Auto Leap / Fast Leap, Auto Invincibility, Auto Clicker, Auto Sell ✅, Auto Wardrobe, Auto Loadout, Auto GFS, Auto Book Combine ✅, Auto Close Chest ✅, Auto Fish ✅, Auto Hotbar, Auto Kick, Auto Carnival, Chat bypass.
-- **NoammAddons:** Auto Terminal (inside the terminal solver) ✅.
+- **quoi!:** Auto Croesus, Auto Door Opener, Auto Blood Rush, Auto Routes, Secret Aura / Triggerbot, Auto Leap / Fast Leap, Auto Invincibility, Auto Clicker, Auto Sell (removed), Auto Wardrobe, Auto Loadout, Auto GFS, Auto Book Combine ✅, Auto Close Chest ✅, Auto Fish ✅, Auto Hotbar, Auto Kick, Auto Carnival, Chat bypass.
+- **NoammAddons:** Auto Terminal (inside the terminal solver) (removed).
 - **Vibe-only:** Dojo Mastery auto shoot ✅.
 - **MiningQOL:** Click Lock (the README says it may break rules).

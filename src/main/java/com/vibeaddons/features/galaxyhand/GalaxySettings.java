@@ -82,7 +82,7 @@ public final class GalaxySettings {
       try {
          Path f = Files.exists(file()) ? file() : legacyFile();
          if (Files.exists(f)) {
-            GalaxySettings s = (GalaxySettings)GSON.fromJson(Files.readString(f), GalaxySettings.class);
+            GalaxySettings s = GSON.fromJson(Files.readString(f), GalaxySettings.class);
             if (s != null) {
                s.clamp();
                return s;

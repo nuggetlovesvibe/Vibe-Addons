@@ -3,7 +3,6 @@ package com.vibeaddons.features.galaxyhand;
 public final class PreviewWorker implements Runnable {
    public static final int BG_W = 160;
    public static final int BG_H = 90;
-   private static final long FRAME_NANOS = 33333333L;
    private final GalaxySettings live;
    private final GalaxySettings snapshot = new GalaxySettings();
    private final long start = System.nanoTime();

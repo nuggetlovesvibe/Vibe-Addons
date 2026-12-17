@@ -20,7 +20,13 @@ public class ChangelogScreen extends VibeScreen {
       super("Changelog", parent);
    }
 
-   /** Parsed once: {"h", version} for a release heading, {"-", text} for a change. */
+   /** Full patch notes live in the Discord's changelog channel. */
+   public static final String DISCORD = "https://discord.gg/R7Frw8vVgS";
+
+   /**
+    * Parsed once: {"h", version} for a release heading, {"-", text} for a summary line. A release shows its "* "
+    * summary lines; releases written before summaries existed show their full "- " lines instead.
+    */
    private static List<String[]> entries() {
       if (entries != null) {
          return entries;
@@ -30,14 +36,20 @@ public class ChangelogScreen extends VibeScreen {
          if (in != null) {
             BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             String line;
+            List<String> summary = new ArrayList<>();
+            List<String> full = new ArrayList<>();
             while ((line = r.readLine()) != null) {
                line = line.strip();
                if (line.startsWith("## ")) {
+                  flush(out, summary, full);
                   out.add(new String[]{"h", line.substring(3).strip()});
+               } else if (line.startsWith("* ")) {
+                  summary.add(line.substring(2).strip());
                } else if (line.startsWith("- ")) {
-                  out.add(new String[]{"-", line.substring(2).strip()});
+                  full.add(line.substring(2).strip());
                }
             }
+            flush(out, summary, full);
          }
       } catch (Exception ignored) {
       }
@@ -45,8 +57,26 @@ public class ChangelogScreen extends VibeScreen {
       return out;
    }
 
+   private static void flush(List<String[]> out, List<String> summary, List<String> full) {
+      for (String t : summary.isEmpty() ? full : summary) {
+         out.add(new String[]{"-", t});
+      }
+      summary.clear();
+      full.clear();
+   }
+
    @Override
    protected void buildRows() {
+      this.rows.add(new Action("Full patch notes on Discord", () -> {
+         if (this.minecraft != null) {
+            net.minecraft.client.gui.screens.ConfirmLinkScreen.confirmLinkNow(this, java.net.URI.create(DISCORD));
+         }
+      }) {
+         @Override
+         protected String value() {
+            return "Open  ›";
+         }
+      });
       List<String[]> es = entries();
       if (es.isEmpty()) {
          this.rows.add(new Note("No changelog found.", false));

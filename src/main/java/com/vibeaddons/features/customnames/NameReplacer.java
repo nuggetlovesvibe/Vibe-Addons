@@ -3,7 +3,6 @@ package com.vibeaddons.features.customnames;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.WeakHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -11,19 +10,24 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.StringDecomposer;
 
-/** Swaps usernames for their dashboard names in any rendered text. */
+/** Swaps usernames for custom names in any rendered text, and the Hypixel rank in front of them for custom prefixes. */
 public final class NameReplacer {
    private static final Object SAME = new Object();
    private static final Map<Object, Object> CACHE = new WeakHashMap<>();
-   private static volatile Map<String, List<NameFormat.Glyph>> names = Map.of();
+   private static volatile Map<String, CustomNames.Entry> names = Map.of();
+   /** A Hypixel rank right before a name, e.g. "[MVP+] ". Starts with a letter so SkyBlock levels ("[312] ") don't count. */
+   private static final Pattern RANK = Pattern.compile("\\[[A-Z][A-Z+]*\\] $");
+   /** Spots where a name without a rank would have one: line start, after a level "[312] ", "Party > ", "From ", "To ". */
+   private static final Pattern RANK_SLOT = Pattern.compile("(?:^\\s*|\\] |> |^(?:From|To) )$");
    private static volatile Pattern pattern;
 
    private NameReplacer() {
    }
 
    /** Installs a new lowercase-username to name map. */
-   static void setNames(Map<String, List<NameFormat.Glyph>> map) {
+   static void setNames(Map<String, CustomNames.Entry> map) {
       Pattern p = null;
       if (!map.isEmpty()) {
          StringBuilder sb = new StringBuilder("(?<![A-Za-z0-9_])(?:");
@@ -99,24 +103,22 @@ public final class NameReplacer {
       if (hit != null) {
          return hit == SAME ? c : (Component)hit;
       }
+      // Walk the text the way it is drawn: legacy "§" colour codes (Hypixel's team prefixes use them) become styles
+      // instead of letters. Reading them as letters hid names ("§bName" has a letter right before the name) and
+      // ranks ("[MVP§c+§b]"), so the width of a name tag was measured on different text than was drawn.
       StringBuilder plain = new StringBuilder();
-      c.visit((style, text) -> {
-         text.codePoints().forEach(cp -> appendKey(plain, cp));
-         return Optional.empty();
-      }, Style.EMPTY);
+      List<Integer> cps = new ArrayList<>();
+      List<Style> styles = new ArrayList<>();
+      StringDecomposer.iterateFormatted(c, Style.EMPTY, (idx, style, cp) -> {
+         appendKey(plain, cp);
+         cps.add(cp);
+         styles.add(style);
+         return true;
+      });
       if (!mayMatch(plain)) {
          store(c, c);
          return c;
       }
-      List<Integer> cps = new ArrayList<>();
-      List<Style> styles = new ArrayList<>();
-      c.visit((style, text) -> {
-         text.codePoints().forEach(cp -> {
-            cps.add(cp);
-            styles.add(style);
-         });
-         return Optional.empty();
-      }, Style.EMPTY);
       Component result = c;
       if (rewrite(cps, styles)) {
          MutableComponent out = Component.empty();
@@ -163,7 +165,8 @@ public final class NameReplacer {
    /** Replaces every username in place. Returns false if nothing matched. */
    private static boolean rewrite(List<Integer> cps, List<Style> styles) {
       Pattern p = pattern;
-      Map<String, List<NameFormat.Glyph>> map = names;
+      Map<String, CustomNames.Entry> map = names;
+      CustomNamesConfig cfg = CustomNamesConfig.get();
       if (p == null || cps.isEmpty()) {
          return false;
       }
@@ -179,18 +182,53 @@ public final class NameReplacer {
       List<Style> newStyles = new ArrayList<>(cps.size() + 16);
       int last = 0;
       do {
-         List<NameFormat.Glyph> glyphs = map.get(m.group().toLowerCase());
-         if (glyphs == null) {
+         CustomNames.Entry entry = map.get(m.group().toLowerCase());
+         if (entry == null) {
             continue;
          }
-         for (int k = last; k < m.start(); k++) {
+         int start = m.start();
+         int copyTo = start;
+         boolean addRank = false;
+         Style rankBase = styles.get(start);
+         if (entry.rank() != null) {
+            // Look just before the name (never back past the previous replacement).
+            int from = Math.max(last, start - 24);
+            String before = sb.substring(from, start);
+            Matcher r = RANK.matcher(before);
+            if (r.find()) {
+               copyTo = from + r.start();
+               rankBase = styles.get(copyTo);
+               addRank = true;
+            } else if (cfg.prefixWithoutRank && RANK_SLOT.matcher(sb.substring(last, start)).find()) {
+               addRank = true;
+            }
+         }
+         if (entry.name() == null && !addRank) {
+            continue;
+         }
+         for (int k = last; k < copyTo; k++) {
             newCps.add(cps.get(k));
             newStyles.add(styles.get(k));
          }
-         Style base = styles.get(m.start());
-         for (NameFormat.Glyph g : glyphs) {
-            newCps.add(g.codePoint());
-            newStyles.add(g.apply(base));
+         if (addRank) {
+            for (NameFormat.Glyph g : entry.rank()) {
+               newCps.add(g.codePoint());
+               newStyles.add(g.apply(rankBase));
+            }
+            newCps.add((int)' ');
+            newStyles.add(rankBase);
+         }
+         Style base = styles.get(start);
+         if (entry.name() != null) {
+            for (NameFormat.Glyph g : entry.name()) {
+               newCps.add(g.codePoint());
+               newStyles.add(g.apply(base));
+            }
+         } else {
+            for (int k = start; k < m.end(); k++) {
+               newCps.add(cps.get(k));
+               newStyles.add(styles.get(k));
+            }
          }
          last = m.end();
       } while (m.find());

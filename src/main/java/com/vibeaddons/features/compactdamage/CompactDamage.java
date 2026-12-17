@@ -15,7 +15,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -29,6 +28,10 @@ import net.minecraft.world.entity.decoration.ArmorStand;
  * symbols. The original value is kept so the DPS Meter still counts the exact damage.
  */
 public final class CompactDamage extends Feature {
+   /** Compiled once instead of on every call (same regex as before). */
+   private static final java.util.regex.Pattern RX_TRAILING_ZEROS = java.util.regex.Pattern.compile("0+$");
+   /** Compiled once instead of on every call (same regex as before). */
+   private static final java.util.regex.Pattern RX_TRAILING_DOT = java.util.regex.Pattern.compile("\\.$");
    public static final CompactDamage INSTANCE = new CompactDamage();
    private static final String[] SUFFIX = {"", "k", "m", "b", "t"};
    static final String[] COLOUR_MODES = {"Original", "Custom", "Custom (keep crit colours)"};
@@ -205,7 +208,7 @@ public final class CompactDamage extends Feature {
          s = String.format(Locale.ROOT, "%." + decimals + "f", n / 1000.0);
       }
       if (trim && s.indexOf('.') >= 0) {
-         s = s.replaceAll("0+$", "").replaceAll("\\.$", "");
+         s = RX_TRAILING_DOT.matcher(RX_TRAILING_ZEROS.matcher(s).replaceAll("")).replaceAll("");
       }
       String suffix = SUFFIX[unit];
       return s + (Config.get().uppercase ? suffix.toUpperCase(Locale.ROOT) : suffix);

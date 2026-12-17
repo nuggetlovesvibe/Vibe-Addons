@@ -522,8 +522,6 @@ public final class DungeonScan {
             return;
          }
       }
-      Block blue = Blocks.DYED_TERRACOTTA.blue();
-      BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
       if (!"L".equals(u.data.shape())) {
          int minX = Integer.MAX_VALUE;
          int maxX = Integer.MIN_VALUE;

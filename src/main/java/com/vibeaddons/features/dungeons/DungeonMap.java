@@ -64,7 +64,7 @@ public final class DungeonMap extends Feature {
    private static String infoLine = "";
 
    private DungeonMap() {
-      super("dungeonmap", "Dungeon Map", "quoi!'s live dungeon map: every room, doors, names, secrets and your teammates' heads", Category.DUNGEONS, false);
+      super("dungeonmap", "Dungeon Map", "Live dungeon map: every room, doors, names, secrets and your teammates' heads", Category.DUNGEONS, false);
    }
 
    @Override

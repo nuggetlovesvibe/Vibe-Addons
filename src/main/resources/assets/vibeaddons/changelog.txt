@@ -1,9 +1,550 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
-# "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
+# Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
+# patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
-## 1.33.14
+## 1.19.08
+* Profile Viewer shows the player's real skin; the model follows your mouse like the inventory player
+
+## 1.19.07
+* Boss Health HUD fixed: shows your or your party's slayer boss name tag and health
+- Boss Health HUD: finds the boss by the "Spawned by" tag (your name or a party member's) and shows that boss's name tag. Wider search so it no longer shows nothing.
+
+## 1.19.05
+- Slayer Timer and Slayer Profit Tracker now hide 1 minute (was 5 seconds) after slayer XP stops going up.
+* Slayer Profit Tracker saves across restarts + Session/Overall; scoreboard purse fix
+- Slayer Profit Tracker: saved across restarts. New Session / Overall switch next to the reset button in your inventory (Overall = all-time totals per boss); reset clears whichever view is shown.
+- Custom Scoreboard: compact purse/bits now reads the whole number (it showed 20.9k125 when Hypixel split the number with colour codes).
+
+## 1.19.03
+* Slayer Profit Tracker only shows while you're slaying
+- Like the Slayer Timer: shows only while the boss is up or you're gaining slayer XP (scoreboard), hides 5 seconds after. Its timer (and profit/hr) only counts that time.
+
+## 1.18.07
+* Slayer Timer only shows while you're slaying
+- The Slayer Timer HUD now shows only while the boss is up or you're gaining slayer XP (read from the scoreboard). 5 seconds without XP gain hides it.
+
+## 1.18.05
+* Compact numbers: Slayer Profit item counts and scoreboard purse/bits
+- Slayer Profit Tracker: item counts are shortened (5780x Tarantula Web shows as 5.8kx).
+- Custom Scoreboard: new "Compact purse & bits" option shows Purse, Piggy and Bits as 167.9M / 29.5k.
+
+## 1.18.01
+* Item Rename Dyes menu shows the real SkyBlock dye items
+- Each dye in the Dyes picker is now its actual Hypixel dye item instead of a colour square.
+
+## 1.18.00
+* Slayer Profit Tracker & Slayer Timer hide when idle for 5 minutes
+- Slayer Profit Tracker: after 5 minutes with no quest started, boss killed or drop, the HUD hides and its timer pauses (so profit/hr isn't dragged down). It comes back on your next quest.
+- Slayer Timer: the HUD hides 5 minutes after your last quest ended.
+
+## 1.17.09
+* Item Rename pickers: no grid boxes, items just laid out in rows
+- The square backgrounds are gone; skins, dyes and items are still arranged in a tidy grid, with a light highlight only on the one you hover.
+
+## 1.17.08
+* Item Rename & Dyes: Skins, Dyes and Item Models menus are now a grid of squares
+- Search bar on top, then a grid where each square is one skin, dye or item. Hover a square for its name and details, click it to fill the field.
+- Dye squares show the dye's colour (animated dyes fade and have a ✦ mark).
+
+## 1.17.07
+* Inventory Buttons: drag them anywhere, position is saved; item tooltips draw over them
+- Hold and drag any inventory button to move the whole column; the spot is saved. A normal click still runs the command.
+- Settings: "Buttons position: Reset" puts them back next to the inventory.
+- Buttons are drawn under item tooltips now.
+
+## 1.17.06
+* Item Rename & Dyes: Skins, Dyes and Item Models buttons, each opening its own searchable menu
+- The side list is gone. Three buttons under Save/Reset/Done open their own menus: Helmet Skins, Dyes (animated ones included) and Item Models (every Minecraft item).
+- Each menu has its title, a search bar to find things by name and a scrolling list. Click one and it fills the matching field (Head skin, Leather dye or Item model) and takes you back; press Save to keep it.
+
+## 1.17.05
+* Item Rename & Dyes: search bar shows, list is helmet skins only, new Dyes tab with animated dyes
+- The skin search bar was drawn off screen; it now sits at the top of the list.
+- Skins tab lists only helmet skins (pet and minion skins removed) and says which helmet each one is for.
+- New Dyes tab: every SkyBlock dye with its colour. Click one to put it in the Leather dye field. Animated dyes (Aurora, Lava, Warden...) fade between their two colours on your armour.
+- Leather dye field takes "#a-#b" for your own animated dye.
+
+## 1.17.04
+* Slayer Profit Tracker: draggable reset button, tooltips draw over it
+- Drag the "Reset session" button above your inventory anywhere; its position is saved. A click without dragging still resets.
+- Item tooltips now draw on top of the button instead of under it.
+- "Reset button position" in the tracker's settings puts it back.
+
+## 1.17.02
+* Item Rename & Dyes: colour code button with a draggable popout
+- The red & button next to the Name box opens a popout with all 16 colour codes and the format codes (bold, italic, underline, strike, obfuscated, reset). Click one to insert it into the name; hover to see its code and name.
+- Drag the popout by its title bar; ✕ closes it.
+
+## 1.17.01
+* Item Rename & Dyes: helmet skin list with search on the right of the menu
+- A scrollable list of every SkyBlock helmet skin (from the item repo) sits to the right of the /itemrename menu, with each skin's icon, name and description. Hover for the full tooltip.
+- Search bar at the top filters by name. Click a skin to put it in the Head skin field, then press Save.
+
+## 1.17.00
+* Item Rename & Dyes menu: text no longer overlaps, Reset puts the real look back right away
+- Status text sits under the item grid and wraps instead of running into the fields; armour row, hotbar and inventory are laid out in clean rows.
+- Reset (and Save after clearing a field) restores the item's real name, dye, model and skin instantly, no need to reopen a menu.
+
+## 1.16.10
+* New Boss Health HUD (Slayers): your slayer boss's name tag and health as a movable HUD element
+- Boss Health HUD: shows the name tag lines of the boss you spawned (name, health, timer, hits) on screen. Move it in the Edit GUI.
+
+## 1.16.09
+* Settings added to 9 modules that had none: Clock, Full Inventory Warning, Bobber Timer, Pest Tracker, Blood Camp Helper, Metal Detector, Diana Burrow Guesser, Image Preview in Chat, Keep Cursor Position
+- Clock: 24-hour or 12-hour time, show seconds, show date.
+- Full Inventory Warning: sound on/off, how long the warning stays, text size, SkyBlock only.
+- Bobber Timer: hide the seconds (bite alert only), text size.
+- Pest Tracker and Blood Camp Helper: tracer lines on/off and highlight colour.
+- Metal Detector Solver: filled box on/off and colour.
+- Diana Burrow Guesser: spade direction line on/off and its length.
+- Image Preview in Chat: preview size and how long the last image stays.
+- Keep Cursor Position: how long the cursor spot is remembered between menus.
+
+## 1.16.08
+* Inventory Buttons now work when clicked
+* Item Rename & Dyes has its own menu (/itemrename): pick any item, armour too, and set name, dye, item model and head skin
+- Inventory Buttons: clicks were read with the wrong mouse button number on 26.3, so nothing happened. Fixed, and the Item List can no longer swallow the click.
+- Item Rename & Dyes: /itemrename (or /itemcustomize) opens a menu with your armour, offhand and inventory. Pick an item and set its name (& colours), leather dye (#hex), item model (minecraft_stick, stick or minecraft:stick turns your Hyperion into a stick) and head skin (player name or texture value; turns the item into a head with that skin). Items you changed get a green dot. Only you see the changes.
+
+## 1.16.07
+* New: Inventory Buttons, Item Rename & Dyes, Image Preview in Chat (all off by default)
+- Inventory Buttons (Misc): command buttons beside your inventory. /invbutton add <label> | <command>, /invbutton remove <number>, /invbutton list. Starts with Ender Chest, Storage, Wardrobe, Pets, Sacks.
+- Item Rename & Dyes (Visual): hold an item and use /itemrename <name> (& colour codes) or /itemdye <#hex> for leather; /itemrename reset, /itemdye reset. Only you see it.
+- Image Preview in Chat (Misc): the newest image link posted in chat (png, jpg, gif, Imgur, Tenor, Giphy) shows as a picture while chat is open.
+
+## 1.16.06
+* New: Hide Other Bobbers, Reputation & Quest Helper, Composter Display, Minion Helper (all off by default)
+- Hide Other Bobbers (Fishing): other players' bobbers and lines are hidden; yours stays.
+- Reputation & Quest Helper (Combat): Crimson Isle faction reputation and today's faction quests as a movable HUD.
+- Composter Display (Farming): Garden composter time left, organic matter, fuel and stored compost as a movable HUD (needs the Composter tab widget).
+- Minion Helper (Misc): in a minion menu, shows what its stored items are worth and how full it is.
+
+## 1.16.05
+* New: Carnival Helper, Galatea Helper, Heart of the Forest Display, Fossil Excavator Solver, Ghost & Creeper Highlight, Mining Event Display (all off by default)
+- Carnival Helper (Misc): Zombie Shootout zombies outlined by helmet tier (diamond, gold, iron, leather).
+- Galatea Helper (Foraging): your own waypoints on Galatea. /galateawp add <name>, remove <name>, list, clear.
+- Heart of the Forest Display (Foraging): Forest Whispers and HOTF info from the tab list as a movable HUD.
+- Fossil Excavator Solver (Mining): marks the best squares to dig next (green = best).
+- Ghost & Creeper Highlight (Mining): Dwarven Mines ghosts in blue, creepers in green, through walls.
+- Mining Event Display (Mining): current mining event and time left from the tab list as a movable HUD.
+
+## 1.16.03
+* Updater checks for a newer version right before restarting
+- Updater: when you click restart, it checks GitHub once more; if a newer release came out after the download, it downloads that one and then restarts.
+
+## 1.16.01
+* Cat Ears: the base stays on your head and only the tips bend; clearer twitches every few seconds
+* Cat Tail: looser and more fluid
+- Cat Ears: the ears no longer swing from the base. The lower part stays fixed on the head and the upper part bends, so the tips flop when you run, jump, turn or strafe
+- Cat Ears: twitches are bigger and come every 3 to 7 seconds (one ear or both); turn them off with Random twitches
+- Cat Tail: softer spring, longer delay down the tail and less fading toward the tip, so the sway rolls along the whole tail like a wave
+
+## 1.16.00
+* Profile Viewer networth now uses the same calculation as SkyHelper and most SkyBlock bots
+- Ported skyhelper-networth: its price list, star/master star costs, gemstones and slots, enchant worth, recomb, books, reforges, scrolls, pet level pricing (lvl 1/100/200) and every other upgrade.
+- Counts backpack items, sacks bag, personal bank too. Museum not counted yet.
+
+## 1.15.09
+* Fancy Tab List: split player columns merged into one square grid, even info panels
+- Fancy Tab List: merge split player columns, one squared players grid, even info panels
+
+## 1.15.08
+* Profile Viewer search boxes accept typing again (player name box and bestiary mob search)
+
+## 1.15.07
+* Slayer Profit: elapsed time and profit per hour
+- Slayer Profit: elapsed time and profit per hour
+
+## 1.15.06
+* Slayer Profit: full per-boss drop lists (SkyHanni-REPO), refreshed at start
+- Slayer Profit: full per-boss drop lists (SkyHanni-REPO), refreshed at start
+
+## 1.15.05
+* Clock HUD: shows the computer's local time and date (Misc)
+- Clock HUD: shows the computer's local time and date (Misc)
+
+## 1.15.04
+* Slayer Timer: boss timer runs from boss entity spawn to its death
+- Slayer Timer: boss timer runs from boss entity spawn to its death
+
+## 1.15.03
+* Equipment Display: show equipped necklace, cloak, belt, gloves beside inventory
+- Equipment Display: show equipped necklace, cloak, belt, gloves beside inventory
+
+## 1.15.02
+* Item List and Profile Viewer items: SkyBlock pack models and dyed leather colours
+- Every Item List entry carries its SkyBlock id; with Hypixel's pack loaded (Pack Disabler off) items use the pack's model, with Pack Disabler on they keep the classic look.
+- Leather armor in the Item List and /pv uses its real dye colour.
+
+## 1.15.01
+* Voidgloom: fix beacon highlight (scan around player too, any equipment slot, keep tracking between boss scans)
+- Voidgloom: fix beacon highlight (scan around player too, any equipment slot, keep tracking between boss scans)
+
+## 1.15.00
+* Add Teammate Highlight, Trophy Fish Tracker, Sack Value
+- Add Teammate Highlight, Trophy Fish Tracker, Sack Value
+
+## 1.14.09
+* Add Mimic, Terracotta, Spring Boots, Fire Freeze (F3/M3), Farming HUD, Jacob's Contest, Sea Creature Alerts
+- Add Mimic, Terracotta, Spring Boots, Fire Freeze (F3/M3), Farming HUD, Jacob's Contest, Sea Creature Alerts
+
+## 1.14.08
+* Music Display: Auto sync runs 300 ms ahead to cover audio output delay
+- Music Display: Auto sync runs 300 ms ahead to cover audio output delay
+
+## 1.14.06
+* DPS meter: hide 5s after last damage
+- DPS meter: hide 5s after last damage
+
+## 1.14.04
+* DPS meter: show highest single hit instead of last hit
+- DPS meter: show highest single hit instead of last hit
+
+## 1.14.03
+* Profile Viewer networth now comes from the player's SkyCrypt page (sky.shiiyu.moe), with our own estimate as a fallback
+
+## 1.14.01
+* Profile Viewer networth is much more complete
+- Now also counts stars and master stars, reforge stones, ability scrolls, dyes, skins, enrichments, drill parts, transmission tuners, mana disintegrators, wood singularity, farming for dummies, polarvoid, etherwarp and more.
+- Level 100 pets use their level 100 price when the price list has one.
+
+## 1.13.08
+* /pv suggests the names of players in your current lobby as you type
+- Press Tab after /pv to autofill names from the tab list (Hypixel's fake tab entries are skipped).
+
+## 1.13.06
+* Profile Viewer networth: shown in the Wealth section, with a full breakdown on the new Networth page
+- Networth counts items (base price plus recombobulator, potato books, art of war, enchantments and gemstones), pets, sacks, essence, purse and bank, using Bazaar / lowest BIN prices.
+- General tab has a Networth side page: total, value per category and the most valuable items.
+
+## 1.13.00
+* Profile Viewer General page split into Profile, Wealth, Stats and Gear & Mining panels that fill the window; skin fixes; full magical power number
+- General page: the Info box is now four sections, the player card and Skills/Slayer/Essence panels stretch over the whole height.
+- Player skin: if the 3D model can't be drawn the page no longer stops halfway; it falls back to a flat front view of the real skin.
+- Accessories shows the full Magical Power number. Slayer panels stretch to fill the page.
+
+## 1.12.09
+* Profile Viewer: ender chest pages and each backpack separately, magical power on Accessories, new Bestiary with islands and mob search, pet icons with skins and candies
+- Ender Chest, Backpacks and Wardrobe have page buttons on top (backpacks use their own icon).
+- Accessories shows Magical Power, Power Stone and Tuning.
+- Bestiary: island/event cards with progress, click one to see its mobs (kills, tier, bar), or search any mob.
+- Pets show their item icon (with the pet skin if applied), candy used and skin.
+- New Crimson Isle tab: Dojo, Kuudra and Reputation panels.
+- Loadouts redone as panels (Armor, Equipment, Weapons & Tools, active pet).
+- Item slots scale up to fill the window.
+- Player skin: loads signed skin data now; shows the real-skin head while the 3D model loads.
+
+## 1.12.07
+* Profile Viewer items use Hypixel's SkyBlock pack models when Pack Disabler is off
+- Items in /pv now get the SkyBlock resource pack's model for their SkyBlock id, so they look like they do in game. With Pack Disabler on they keep the classic look.
+
+## 1.12.05
+* Profile Viewer: bigger window, panel layouts for Dungeons, Slayer, Pets, Collections and Rift, the player's real skin, and overflow XP on Skills
+* New Skill Overflow module: overflow level and XP in SkyBlock's Your Skills menu
+- Profile Viewer window is larger, and text now shrinks to fit its box instead of spilling out.
+- Dungeons: Dungeon Info, Dungeon Levels (with bars), Dungeon Runs table and Fastest S+ panels.
+- Slayer: one panel per boss with level, XP, tier kills and a level bar.
+- Pets: cards with rarity colour, level and held item on hover. Collections: grouped by category with tier progress bars (tiers from Hypixel).
+- Rift: stats, Enigma Souls and Timecharms panels; Rift Inventory now shows rift armor and equipment.
+- General page shows the player's 3D model with their real skin.
+- Items use their SkyBlock id and look (model and head texture from the item repo), and leather armor shows its real dye colour.
+- Bestiary, Kills and Deaths pages now load (a text field in the data broke them).
+
+## 1.11.18
+* Fixed download errors when updating in game
+- Updater: downloads the new version from its GitHub release (falls back to the repo copy) and retries, so updating no longer fails while a newer release is being published.
+
+## 1.11.15
+* New Rift modules: Rift Time, Motes Tracker, Effigy Status, Vampire Slayer Helper, Rift Highlight
+- Rift: Rift Time shows how much Rift time you have left.
+- Rift: Motes Tracker counts motes gained this session and per hour.
+- Rift: Effigy Status shows which Blood Effigies are up or broken.
+- Rift: Vampire Slayer Helper for the Vampire boss mechanics.
+- Rift: Rift Highlight marks important Rift mobs and objects.
+
+## 1.11.14
+* Item search typing fixed, Experiment Solver reworked
+- Item List: the search box takes typing again.
+- Experiments: Experiment Solver reworked with new settings.
+- Experiments: Superpairs shows the items hidden under cards you already flipped.
+
+## 1.11.13
+* Profile Viewer redesigned: category tabs on top, page tabs on the side, General overview with Info, Skills, Slayer and Essence panels
+* Type a player name in the bottom-right box and press Enter to look them up; pick profiles from the bottom-left menu
+- New /pv layout: icon tabs for General, Skills, Dungeons, Slayer, Inventories, Loadouts, Pets, Collections, Bestiary and Rift.
+- Inventories show armor and equipment beside the grid; new pages for Backpacks, Wardrobe, Potion Bag, Fishing Bag and Quiver.
+- Bestiary, Kills and Deaths pages, and a Rift page with motes, Enigma Souls, Timecharms and the Rift inventory.
+- Bottom bar: profile picker (bottom left), page name, and a searchable player name box (bottom right).
+
+## 1.11.12
+* New Rift category; 8 modules that were missing now show in the menu
+- Rift: new menu category; Mirrorverse Helper moved there.
+- Menu: Bobber Timer, Chocolate Factory Helper, Crystal Hollows Map, Crystal Hollows Waypoints, Fancy Tab List, Full Inventory Warning, Sign Calculator and Wardrobe Keys now show up and work.
+
+## 1.11.11
+- Fishing: Bobber Timer shows how long your bobber is out and flashes red when a fish bites.
+- Misc: Chocolate Factory Helper marks the best-value rabbit upgrade and flashes stray rabbits.
+- Misc: Mirrorverse Helper shows the Dance Room moves big and clear.
+
+## 1.11.10
+- Misc: Full Inventory Warning shows a title and plays a sound when your inventory fills up.
+- Misc: Wardrobe Keys: press 1-9 in the Wardrobe to equip that slot.
+- Misc: Sign Calculator does maths on auction/bazaar price signs (1.5m*3, 250k/4) and fills in the result.
+
+## 1.11.09
+- Farming: Pest Tracker marks Garden pests through walls with a line to each.
+- Mining: Powder Display shows your Mithril, Gemstone and Glacite powder.
+- Mining: Powder Tracker shows powder gained this session and per hour.
+- Mining: Crystal Hollows Map with the zones, you and your marked places.
+- Visual: Fancy Tab List shows the tab list as clean panels without empty lines.
+
+## 1.11.08
+- Item List: Craft helper shows how many of each ingredient you have and need, beside the recipe.
+- Mining: Puzzler & Fetchur solver (marks the Puzzler's block, says what Fetchur wants today).
+- Mining: Metal Detector solver finds the Mines of Divan treasure chest.
+- Mining: Crystal Hollows Waypoints remember the special places you find.
+- Misc: Experiment solvers for Chronomatron, Ultrasequencer and Superpairs.
+- Misc: Diana Burrow Guesser marks burrows and shows the spade's direction.
+- Combat: Kuudra Waypoints mark supply crates and drop spots.
+- Dungeons: Blood Camp Helper highlights blood mobs and tracers the nearest one.
+- Farming: Visitor Helper shows if you can accept a Garden visitor's offer.
+- License check hardened against tampering.
+
+## 1.11.07
+* Optimisation pass on the newest modules
+- Item List: the calculator and inventory search work out their results once per change of the search text instead of every frame; the item data is checked for updates at most once a day
+- Chest Profit: chest values are reused for 2 seconds instead of being priced every frame
+- Profile Viewer: text pages are built once instead of every frame
+- Waypoints does no work at all while the module is off
+
+## 1.11.06
+* Chest Profit: value, cost and profit of every dungeon reward chest
+* Mob Highlight: your slayer boss and any mobs you name glow through walls
+- New Chest Profit module (Dungeons): profit under each chest in Croesus, and a price list with value, cost and profit beside an opened reward chest. Bazaar sell price, else lowest BIN
+- New Mob Highlight module (Combat): highlights your own slayer boss and every mob whose name you type (for example Zealot, Voidling), as a glow, a box or both, with colours, range, line width and fill
+
+## 1.11.05
+* Waypoints: routes and waypoints with a full route editor, imports from every waypoint mod
+- New Waypoints module (Visual), based on Waypointer: per-island routes, a route browser and editor, subwaypoints, waypoint painting, keybinds and custom waypoint looks
+- Import routes from Skytils, Skyblocker, SkyHanni, Odin, ColeWeight / Nebula, Soopy, Firmament and SkySoft: paste a code or a JSON route
+- Export to Odin, Nebula / ColeWeight, Skyblocker, Skytils, SkyHanni and SkySoft
+- Mineshaft corpses, dungeon room routes, Crystal Hollows structures, Wishing Compass solver and Metal Detector solver built in
+- Open it from the module's settings button in /vibe
+
+## 1.11.04
+* Item List: every SkyBlock item beside your inventory, with recipes, usages, favorites and a calculator
+* Inventory search: the Item List's search bar highlights matching items in any menu
+- New Item List module (Misc): a page of every SkyBlock item, pet, mob, NPC and enchantment next to your inventory and every menu. Ctrl+O hides it
+- Search bar under the list: type to filter, # searches item ids, $ searches lore. Click the filter name to show only items, pets, mobs, NPCs or enchantments
+- Hover an item and press R for its recipes or U for its usages: crafting, forge, NPC shops, trades, Kat upgrades and mob drops. Click ingredients to follow them, Backspace goes back
+- F adds an item to your favorites panel on the other side of the screen
+- Ctrl+scroll resizes the items; scroll turns pages
+- Calculator: type a sum like 64*1.5k or bz(ENCHANTED_DIAMOND)*32 (also lb() and npc()); Enter replaces it with the answer
+- Inventory search: while you type, matching items in the open menu glow and the rest are dimmed
+- Every setting from the original item list: side, width, click actions, prefix-first and fuzzy search, favorites size, calculator options, custom constants and keys
+
+## 1.11.03
+* Profile Viewer: /pv <name> shows any player's SkyBlock profile
+- New Profile Viewer module (Misc): /pv <name> (or /pv for yourself) opens a window with every profile of that player
+- Pages: Overview (SkyBlock level, purse, bank, skill average, Catacombs, slayer XP, magical power, HOTM and powder), Skills, Dungeons (floor and Master Mode completions and best S+ times, class levels), Slayers, Gear, Inventory, Ender Chest, Accessories, Pets and Collections
+- Hover items to see their full SkyBlock tooltip; switch profiles with the tabs at the top
+
+## 1.11.00
+* Command Shortcuts: give your own shortcuts names and sort them into folders
+- Each shortcut has a Name box; the list shows that name (or its /shortcut) instead of "#1", and opens to show its settings
+- New folder button: rename folders, open and close them, add shortcuts straight into one, or move a shortcut with its Folder setting
+- Deleting a folder keeps its shortcuts (they move back out of the folder)
+
+## 1.10.09
+* New Slayer Timer module: times your whole slayer quest and the boss kill, and sends both in chat
+- When the boss dies, chat shows the boss kill time (spawn to kill) and the total quest time (start to kill)
+- Personal best per boss and tier, with a NEW PERSONAL BEST message, and a message when a quest fails
+- Optional live HUD with the running quest and boss times, movable in Edit GUI
+
+## 1.10.08
+* New Low Health Alert module: big red LOW HEALTH in the middle of the screen when your health drops below a % of your max
+- Pick the % of max health that triggers it (5-95%, default 30%)
+- Custom text, colour, size and height on screen, with pulse, and your health shown underneath
+- Optional red glowing screen edges and a repeating warning sound, plus an Only on SkyBlock switch and a Preview button
+
+## 1.10.07
+* Auto Terminal removed from Terminal Solvers, and the Auto Sell module removed
+- Terminal Solvers no longer has Auto Terminal, its click delays and click orders, Melody skip or the Fake InvWalk HUD; the solver, custom menu, sounds and /termsim are unchanged
+- Auto Sell, its /autosell command and its keybind are gone
+
+## 1.10.06
+* Break Ticks only shows while holding a real mining tool (pickaxe, drill, gauntlet or shovel), never swords or staffs
+- SkyBlock items are judged by what they are, not the vanilla item they look like, so a sword or staff drawn as a shovel no longer shows tick timers
+- The "Only when holding a mining tool" setting is gone: the check is always on
+
+## 1.10.05
+* Font list trimmed to 12 fonts: Minecraft, Jersey 15, Departure Mono, Chakra Petch, Tektur, Old Standard TT, Courgette, Jersey 10, Oxanium, Rajdhani, Audiowide and Russo One
+- If you used a font that was removed, the mod moves you to the closest font that stayed
+
+## 1.10.04
+* 18 new fonts: Silkscreen, DotGothic16, VT323, Press Start 2P, Micro 5, Jersey 10, Bytesized, Doto, Handjet, Iceland, Oxanium, Share Tech Mono, Rajdhani, Electrolize, Orbitron, Audiowide, Russo One and Michroma
+- Long dropdown lists (like the font list) now wrap into columns instead of running off the screen
+
+## 1.10.03
+* Fixed the game crashing when the Etherwarp box (and other world outlines) was drawn
+- Fixed a crash on 26.3 when Etherwarp Overlay drew its outline. The same fix covers every outline box in the world (Pickobulus, waypoints, ESP boxes, tracers) and the Tunnel Maps path lines
+
+## 1.10.02
+* Custom Scoreboard: solid colour and gradient backgrounds (pick any colours, Chroma too), in every HUD style
+* Custom Scoreboard: colour and format codes (& or §) in the title and bottom line, plus a pop-out list of the codes
+- Custom Scoreboard: Background type now offers Default, Picture, Solid colour and Gradient. The gradient runs top to bottom or left to right, and the box shape follows the HUD style (Vibe uses Corner roundness, Wabi has its soft shadow, NA and SkyHanni are square)
+- Custom Scoreboard: the title and bottom line boxes take & or § codes (0-9, a-f, k-o, r). The new "Colour & format codes" row opens a pop-out listing every code, and clicking a code copies it so you can paste it with Ctrl+V
+
+## 1.10.01
+* Nametags with custom names and ranks are now centred on Hypixel
+* Tunnel Maps list no longer shows in Edit GUI while Tunnel Maps is off
+- Nametags: Hypixel colours ranks and levels with old-style colour codes, which the mod read as letters when measuring a nametag, so custom names and prefixes were measured on the original name and sat off to the right. They are now read the same way the game draws them
+- Tunnel Maps: the destination list box only appears in Edit GUI once the module is turned on
+
+## 1.10.00
+* Lyrics: timing is picked by vote, so one badly timed copy of a song can't throw it off (e.g. Critical Acclaim)
+* Karaoke: keeps real word-by-word timing even when the line timing comes from another copy
+- Lyrics: every timed copy of the song with the right length (word-synced plus all LRCLIB uploads) now votes, and the timing most copies agree on wins. Before, the first match was trusted, and for songs like Avenged Sevenfold's Critical Acclaim that copy started the words almost a minute early
+- Karaoke: when the word-synced copy loses the vote, its word-by-word rhythm is fitted onto the winning line times (moved to each line's start, squeezed if it would run into the next line) instead of falling back to an estimate
+
+## 1.1.09
+* 1.8 sword block now follows every spam click instead of staying up between them
+* Break Ticks: "Only when holding a mining tool" setting moved to the top of its settings
+- 1.8 sword block: the block animation no longer lingers 100 ms after short clicks, so while spam clicking it now matches each right-click exactly (a very quick click still shows for at least 35 ms)
+- Break Ticks: the setting that hides the timer unless you hold a pickaxe, shovel, drill or gauntlet now sits right under Enabled, named "Only when holding a mining tool (pickaxe, shovel, drill)"
+
+## 1.1.08
+* Nametags with custom names and prefixes are centred over the player again
+- Nametags: custom names and prefixes were swapped in only when the text was drawn, while the game placed the tag using the width of the original name, so tags with a longer or shorter custom name sat off to one side. Text widths are now measured on the custom name, which centres player nametags, the score line under them, text displays and the mod's own world labels
+
+## 1.1.07
+* Lyrics: fixed lines showing at the wrong time on some songs (e.g. Feuer frei!, Puppe)
+* Module descriptions and the mod info cleaned up
+- Lyrics: word-synced timing that was made for a longer cut of the song (it ran past the song's end, like Rammstein's Feuer frei!) showed chorus lines during the verses; such timing is now skipped and the line timing that matches the song's length is used
+- Lyrics: word-synced timing is only used when its first and last lines line up (within 3 seconds) with the regular line timing; otherwise the regular timing is shown. Fixes songs like Rammstein's Puppe, where the words started almost a minute late
+- Module descriptions, the Mod Menu description and the README no longer name other mods; licence notices for the open-source code the mod uses are kept in the jar
+
+## 1.1.06
+* Fixed: you can type in mod text boxes again (Custom Scoreboard title and bottom line, and every other settings text box)
+- Fixed: text boxes in the mod's settings menus didn't take any typing on Minecraft 26.3, because the game only sends typed letters while text input is switched on. The mod now switches it on while one of its text boxes (or a colour hex field) is selected
+
+## 1.1.05
+* 1.8 sword block: starts and stops exactly with right-click
+- Item Animations: the 1.8 sword block now follows the right-click button itself, read every frame, instead of game ticks. Letting go stops the block straight away (it used to hold on for up to a fifth of a second)
+- Item Animations: a quick click still shows a short block, so spam clicking (Hyperion) stays one solid block
+
+## 1.1.04
+* Lyrics translation: more accurate, short lines are no longer mistranslated
+- Lyrics translation: the song's language is worked out from all its lines, and short lines that got misdetected on their own are translated again from that language, so they stop turning into nonsense
+- Lyrics translation: repeated lines (choruses) are translated once, so they always match; a song already in your language shows no translation
+
+## 1.1.03
+* Lyrics: lines slide up and down smoothly instead of snapping
+- Lyrics: when the song moves to the next line, the lyrics glide up with an ease-out slide; seeking back a line glides down. Bigger jumps (skipping around the song) still switch instantly
+
+
+## 1.1.02
+* Lyrics: no more "Chorus" or "Solo" in place of the real lyrics
+- Lyrics: some lyric sources write "Chorus" instead of repeating the chorus's words. Those versions are now skipped for full lyrics, so the real chorus is shown
+- Lyrics: section labels like "Solo", "Instrumental", "Intro" or "[Verse 2]" now show as the ♪ ♪ ♪ music break instead of as a lyric line
+
+## 1.1.01
+* Custom Scoreboard: widens to fit the longest line (like Hypixel's when your purse goes up) and stays on screen
+* Custom Scoreboard: your own background picture (PNG, JPG or animated GIF)
+* Custom Scoreboard: lines are centred by default
+- Custom Scoreboard: the box now grows to the left when it sits on the right side of the screen, the way Hypixel's sidebar does when a line like "Purse: 1,222,335,420 (+5)" gets longer, and it can never run off the edge of the screen
+- Custom Scoreboard: new Background type setting. "Picture" lets you choose a PNG, JPG or GIF from your computer (animated GIFs play). You can also paste the file's path. Settings for fit (fill, stretch, fit), picture opacity and darkness, and Remove picture. The old colour panel is still there
+- Custom Scoreboard: lines are centred (existing settings were switched to centre once; you can change it back under Line alignment)
+- Text boxes in settings now accept Ctrl+V paste
+
+## 1.1.00
+* The mod's name is now shown as Vibe Addons everywhere
+- The mod's name is now written as Vibe Addons everywhere it shows: Mod Menu and the mod list, the menu title, chat prefix, key messages, update popups, Controls category and feature descriptions
+
+## 1.0.09
+* Cat Tail: smoother, calmer movement; the sway now fades toward the tip instead of getting wigglier
+- Cat Tail: reworked the tail motion. The base follows your movement with one smooth spring, and each part of the tail replays that motion a moment later and a little weaker, so the wave travels down the tail and fades out at the tip instead of growing. The Flow setting still controls how loose it is
+
+## 1.0.08
+* Terminal Solvers: credit text removed from the module description
+- Terminal Solvers: the module description no longer names the original mod
+
+## 1.0.07
+* Edit GUI: the panel switches now only hide a HUD from the editor view; the module stays on
+- Edit GUI: the switches in the category panels show or hide a HUD in the editor view only, so you can clear the screen while you place the others; they no longer turn the module off. Only HUDs that are on are listed, and the choice is remembered
+
+## 1.0.06
+* Mod author is now F1zz3y_ & Six
+- Mod author is now F1zz3y_ & Six (shown in Mod Menu and the mod list)
+
+## 1.0.05
+* Behind-the-scenes optimisation: less work per frame and per chat message, no feature changes
+- Performance: text patterns used every frame or on every chat message (Mask Timers, Custom Scoreboard, Commission HUD, Compact Damage, Item Value, Pet Display, Party Slayer, Music Display lyrics, area detection) are now prepared once instead of on every use
+- Performance: timer HUDs (Mask Timers, Rag Axe, Skyblock Kick, Dungeon Score, Splits, Tick Timers, F7 timers) build their text once per frame instead of twice
+- Code cleanup: removed unused code, settings fields nobody read, and unused imports. Nothing you can see or set has changed
+
+## 1.0.04
+* New mod icon
+* Cleaner, bigger menus you can resize by dragging their edges, and Corner roundness that works
+* Edit GUI: category panels to show or hide HUDs, double-click a HUD for its settings
+* New HUD styles: NA and SkyHanni
+* New sleek fonts: Monocraft, Departure Mono, Pixelify Sans, Jersey 15, Chakra Petch and Tektur
+* Karaoke lyrics follow each word's real timing
+* New Cat Ears and Cat Tail cosmetics with flowing animation
+* Zoom hides your hand, update notices go to chat, Custom Scoreboard text is editable
+* Karaoke lyrics can be translated (30 languages)
+* Break Ticks can show only with a mining tool in hand
+* Galaxy now shows on held items on Hypixel SkyBlock
+* Body Shape removed
+* Crash fixes (joining worlds, Particle Hider)
+- New mod icon
+- New fonts: Monocraft, Departure Mono, Pixelify Sans, Jersey 15, Chakra Petch and Tektur (all free, SIL OFL). Old Standard TT and Courgette stay; the other 1.0.03 fonts are removed and saved picks move to the closest one
+- Music Display karaoke: lyrics follow each word's real timing, so long and short words highlight at their own speed
+- New Cat Ears and Cat Tail cosmetics (Cosmetics): animated ears that react to your movement and a tail that flows behind you, seen by other Vibe users
+- Edit GUI: solid category panels sit above the HUDs and list each category's HUD modules with a switch to show or hide them. Drag a panel by its title, hide it with "–", and bring hidden panels back from the buttons in the bottom left
+- Edit GUI: double-click a HUD (or its name in a panel) to open that module's settings
+- New HUD styles: NA (solid dark slab with an accent bar) and SkyHanni (clean shadowed text, no box)
+- Cleaner, roomier menus: bigger main window and settings panels, more space between cards
+- Drag the menu's edges or corners to resize it, like a window (Menu Settings > Reset menu size puts it back)
+- Corner roundness now works with every style, and also rounds Vibe-style HUD boxes
+- Menu Settings: the Layout option is gone (one menu layout), and the options are grouped into Menu look, Fonts, HUD and Behaviour
+- Custom Scoreboard: set your own title text and bottom line text ("&" colour codes work)
+- Body Shape module removed
+- Music Display lyrics: Show translated, pick from 30 languages, and show the translation as the main line or in parentheses
+- Changelog shows Vibe Addons releases only
+- Fixed a crash when joining a server or world on a fresh install (some unbound keys were saved with an invalid key code)
+- Break Ticks: new "Only with a mining tool in hand" setting (pickaxe, shovel, drill or gauntlet)
+- Fixed a crash from Particle Hider when fireworks went off near you
+- Zoom: your hand no longer zooms with the view; it sinks and shrinks out of sight as you zoom in and comes back when you let go (toggle: Hide hand while zoomed)
+- A new update is announced with a chat message instead of text on the screen (the corner update bubble stays)
+- Changelog menu shows a short summary per version, with a link to the full patch notes on Discord
+- Galaxy Hand: held items get the galaxy again on Hypixel SkyBlock (its server resource pack replaces the item shader, which the galaxy patch used to skip)
+
+## 1.0.03
+* Custom names, prefixes and name keys are saved per Minecraft account
+* Separate menu and HUD fonts, Minecraft font by default
+- Custom Names: your name, prefix and name key are saved separately for each Minecraft account, so swapping accounts never asks for the key again or copies one account's name onto another (license keys already worked this way)
+- Custom Names: a name or prefix made on the website shows up in the in-game settings, and joining the game no longer wipes it
+- Custom Names: the settings show which account you're editing, and the name and prefix boxes take long colour-code strings from the website
+- 12 new fonts for the menu and HUDs: Cardo, Old Standard TT, Pinyon Script, Sue Ellen Francisco, Courgette, League Spartan, Tangerine, Cinzel, Marcellus, Italianno, Playfair Display and Courier Prime (all free Google Fonts)
+- Menu Settings: separate Menu font and HUD font, and the Minecraft font is now the default
+- Long dropdowns open upwards when they would run off the bottom of the screen
+
+## 1.0.02
+* Vibe's own key and cosmetics server
+* Custom Names: your own name and rank prefix, seen by other Vibe users
+- Vibe Addons now has its own server for license keys, name keys, custom names and shared cosmetics (capes, scale, galaxy hand, Kippy hat)
+- Custom Names: set your own custom name and a prefix that replaces your Hypixel rank, with colour, gradient, bold, italic, underline, strikethrough and obfuscated options, plus a live preview
+- Custom Names: prefixes show in place of ranks in chat, tab and above heads, and can be added in front of players with no rank
+- Custom Names: toggles for showing other players' names, their prefixes and your own
+- New /vibe namekey <key> for name keys
+- When keys are turned off on the server, the mod unlocks without a key
+
+## 1.0.01
+* New modules: Skyblock Kick and Auto Claim Commission
+* Better Party Finder Helper, pinned HUD positions and dungeon fixes
 - New module: Skyblock Kick (Misc). Countdown until you can rejoin SkyBlock after being kicked to a lobby, plus a Warp Cooldown timer, with bubble alerts
-- Party Finder Helper is now a port of NoammAddons': missing class letters and level requirement on each party, members coloured by class level and a Missing list in tooltips, your class read from the Catacombs Gate. Still highlights parties that need your class, and dims ones you can't join
+- Party Finder Helper rebuilt: missing class letters and level requirement on each party, members coloured by class level and a Missing list in tooltips, your class read from the Catacombs Gate. Still highlights parties that need your class, and dims ones you can't join
 - Menu Settings: one opacity for every HUD and bubble at once (or keep setting them one by one)
 - HUDs you place now stay pinned to the nearest screen edge or the centre, so window size, fullscreen and GUI scale changes no longer move them (re-place a HUD once in Edit GUI to pin it)
 - Simon Says and Arrow Align: wrong click blocking is on by default, with a toggle for whether crouching lets wrong clicks through
@@ -12,311 +553,9 @@
 - Search bar in the menu responds to clicks anywhere on it
 - Bubble text is centred
 - Changelog: each version is a dropdown
-
-## 1.33.13
 - New Auto Claim Commission (Mining): claims finished commissions in the Royal Pigeon menu, and can use the pigeon automatically when a commission completes. Automates clicks, may be bannable.
 
-## 1.33.12
-- Fixed Melody terminal solver sometimes showing the wrong column (old panes were never cleared), and a newly opened terminal sometimes being wiped by the previous one's close
-- Fixed puzzle solvers not detecting rooms: the room scan now retries chunks that arrive empty, and finds the corner marker at any height
-- Fixed Tic Tac Toe never solving (it only checked once, before the boards were filled in)
-- Simon Says, Arrow Align and Lights Device are now one module: F7 Devices, with a toggle and settings page for each
-- Arrow Align numbers and highlights now sit on the item frames
-- Lights Device highlight goes away as soon as the lever's lamp lights
-- Maxor Crystals place reminder works with the crystal in any hotbar slot
-- Tick Timers: new death tick timer during clear
-- Leap Menu: the dungeon map layout switches to the normal leap overlay in boss fights
-- Bubble notifications are now one fully rounded pill (no bar on the left) and size properly for long names
-
-## 1.33.11
-- New Floor 7 modules (Dungeons, off by default), ported from NoammAddons: Simon Says (button order, wrong click blocking, stage HUD, break / restart alerts with party chat), Arrow Align (clicks left per arrow, wrong click blocking), Maxor Crystals (spawn timer, placement time with PB, place reminder), F7 Titles (crystal, wither stun / death, lightning and terminal progress titles as bubble notifications) and Terminal Waypoints (highlights inactive terminals in your section, flashes on click)
-- New modules ported from quoi!: Splits (blood, portal and every boss phase, real and server tick times), Tick Timers (Storm pad, Goldor start and death tick), Lights Device (hide useless levers, highlight the right ones, optional triggerbot) and Score Calculator (live score, breakdown, secrets needed for 300, 270 / 300 bubbles)
-- New module: Rag Axe Timer. Cast, buff and cooldown timer, with bubbles when the buff starts, ends or is cancelled
-- New module: Mask Timers. Bonzo's Mask, Spirit Mask and Phoenix cooldowns with proc and ready bubbles
-- New module: Party Finder Helper. Shows the classes each party is missing, highlights parties that need your class and that you can join, and dims ones you can't
-- Terminal solver menu now opens instantly instead of showing the normal chest for a moment
-- Fixed puzzle solvers sometimes not starting in a puzzle room (room rotation was missed when the corner block sat at a different height)
-
-## 1.33.10
-- New module: Scrollable Tooltips (Misc, off by default). Scroll item tooltips that are taller than the screen with the mouse wheel. Settings for speed, smooth scrolling and direction. Idea from the Scrollable Tooltips mod
-
-## 1.33.9
-- Terminal Solvers is now a full port of NoammAddons' terminal solver: a custom terminal menu showing only what to click (scale, slot gap, padding, Rect / Bordered / Button slots, background, border, rainbow border, title and every solution colour with opacity), clicks on the hovered solution or with the drop key (max CPS), first click delay, break timeout re-sync, click and completion sounds that replace Hypixel's, and blocking double-opens of a terminal
-- Terminal Solvers: Auto Terminal (click delay range, None / Random / Human / Skizo click order, per-terminal toggles, Melody auto with first click delay and Melody skip) and a Fake InvWalk progress HUD
-- Terminal Simulator: practise every terminal offline with /termsim [name|random] or from the settings, with an Auto next option
-- New Screen Stretch: stretched resolution in game (4:3, 5:4, 5:3, 16:10 or a custom ratio) without changing your monitor resolution
-- Screen Stretch: "Scale mod HUDs with the screen" toggle; off keeps mod HUDs in place when you switch resolution or aspect ratio, so you don't have to move them again
-- Smoother custom font: the mod's own font (Inter) is now drawn unhinted at high resolution with smooth scaling, so it looks clean and even at every GUI and HUD scale and on nametags. Text widths and layout don't change
-
-## 1.33.8
-- New installs now start with every module turned off. Turn on what you want in the menu (Right Shift). Existing settings are kept.
-
-## 1.33.7
-- New: Hide Dungeon Tags (Dungeons), hides floating damage numbers and mob nametags in dungeons. Only the drawing is skipped, so Star Mob ESP, DPS Meter, Compact Damage and other detection still work. Options to keep starred mob and boss tags
-
-## 1.33.6
-- 1.8 sword block now only plays with real sword items (wooden, stone, iron, golden, diamond, netherite), not SkyBlock items that are called swords
-
-## 1.33.5
-- Hiding chat no longer breaks other features: every detector (Pet Display, Party, Dojo, dungeon features, trackers...) now reads each message before any hider runs, including other mods' hiders. Autopet with Hide useless messages on now updates Pet Display again
-- Chat Replacements: dungeon spam (blessings like "Life V", essence, keys, levers) is now hidden by default instead of reposted as "Vibe Addons » Dungeon > ...". Pick Hide, Shorten or Show normally in its settings. Shortened and Party Finder lines no longer carry the Vibe Addons prefix
-- Compact Damage only changes what is drawn: damage stands keep their real names, so DPS Meter, hiders and other mods read the real numbers
-- Blaze Slayer, Party tracking and Player Display action bar detection run before any hiding
-
-## 1.33.4
-- Dojo fixed: it never started because it waited for "Crimson Isle" on the sidebar, which shows "Dojo" there. Tests are now read from the chat packet (chat filters can't hide them), Force and Discipline also read the mobs' name tags, and Tenacity ignores name tag stands
-- New: /vibe dojodebug shows what the Dojo helpers see
-
-## 1.33.3
-- Dungeon Map no longer lags: the world scan is spread over ticks (a few columns each tick, no more full-grid spikes), empty columns are remembered instead of rescanned, the roof search starts lower, and a failed room data download waits a minute instead of retrying every tick
-- Dungeon Map replaced with quoi!'s map: rooms in their real joined shapes, every loaded room shown darkened until found (no separate cheater toggle), new room text styles, head and door colours, and a secrets / crypts / deaths line. It scans chunks as they arrive and asks for a 16-chunk radius in dungeons, so the whole layout shows at the start. Settings start fresh. Secret Waypoints and Puzzle Solvers keep using NoammAddons' room data
-- Star Mob ESP no longer drops out: names are re-checked when they change, it keeps going through short gaps in dungeon detection, and it scans twice as often
-- New: Auto Book Combine, combines matching enchanted books in the Anvil (port of quoi!)
-- New: Chat Replacements, cleaner dungeon and Party Finder messages and hidden chat spam (port of quoi!)
-- New: Dojo, helpers for all six Dojo tests (port of quoi!)
-- New: Auto Fish, reels in on a bite and casts again (port of quoi!)
-- New: Auto Close Chest, closes dungeon secret chests instantly (port of quoi!)
-
-## 1.33.2
-- Search bar in the Tabs menu layout (searches every category, module names, descriptions and settings), so every layout has one
-- Search bar in Edit GUI: type to show only the matching HUDs
-- Dungeon Map: Cheater map option (port of NoammAddons): shows every room and door before you open it, tinted, with names; finds and highlights the Mimic room on F6/F7, with an optional Mimic chest ESP
-
-## 1.33.1
-- Your license key is now remembered per Minecraft account, so swapping accounts no longer asks for it again
-
-## 1.33.0
-- New Dungeon Map (port of NoammAddons): rooms, doors, checkmarks, names, secret counts and player heads
-- Leap Menu: new "Dungeon map" layout, click a player's head to leap to them; the colourful background panel is gone (toggle "Background panel" to bring it back)
-- New Secret Waypoints, Puzzle Solvers (Blaze, Weirdos, Beams, Boulder, Quiz, Teleport Maze, Water Board, Tic Tac Toe, Ice Path, Ice Fill, Livid) and Terminal Solvers (all six F7 terminals), ported from NoammAddons
-- New Chat Tweaks: hide useless Hypixel messages, blank lines and your own regexes; Explosive Shot damage
-- New Pack Disabler (port of PackDisabler): skip the forced SkyBlock pack and keep the classic item look
-- Storage Overlay: "Normal view" now stays on (vanilla Ender Chest and backpack menus) until you press the new "Custom view" button
-- Mage Beam reads beam particles from packets, so it works with particles turned off and keeps up when you spam
-- Hyperion and other blocking swords: the right-click animation now always plays
-- Disable fog now also clears the Crimson Isle fog
-- Auto Dagger picks the right attunement in the demon phase (uses the demon you aim at)
-
-## 1.32.18
-- Ferocity Tracker: proc count resets after 10s with no procs (new "Reset after idle" setting, 0 = never)
-
-## 1.32.17
-- Fixed Star Mob Highlight, Door & Key ESP, Leap Menu and Mage Beam not turning on in dungeons (dungeon detection missed Hypixel's sidebar format)
-- Star Mob Highlight also reads text-display name tags and retries mobs that load after their tag
-- New /vibe dungeondebug shows what the dungeon features detect
-
-## 1.32.16
-- GitHub releases: one release per version with a jar for each Minecraft version (Vibe-Addons-26.2.jar, Vibe-Addons-26.3.jar)
-
-## 1.32.15
-- New Star Mob Highlight (Dungeons): starred mobs, Fels, minibosses and secret bats glow or get a box, each colour your own.
-- New Door & Key ESP (Dungeons): Wither and Blood doors coloured by whether you have the key, plus a box and tracer to keys.
-- New Leap Menu (Dungeons): themed Spirit Leap menu with grid or list layout, sorting, number-key leaps, a party leap message and hiding teammates after a leap.
-- New Mage Beam (Dungeons): clean coloured beam line (Chroma works), hides the beam particles and sheep.
-- New Nametag Tweaks (Visual): show your own nametag, change nametag background opacity, hide Dinnerbone tags.
-- Blaze Slayer: new Auto Dagger option swaps to and attunes the right dagger for you (off by default).
-- Ported from NoammAddons.
-
-## 1.32.14
-- Compact Damage: new Colours options to recolour the numbers, the k/m/b suffix and the symbols (Chroma works too), with an option to keep crit rainbow colours
-
-## 1.32.13
-- New Auto Sell module (Misc): sells items on your list in NPC shops, trades and the Booster Cookie menu. Edit the list in its settings or with /autosell. Ported from quoi!
-
-## 1.32.12
-- Minecraft 26.3 support: there is now a 26.3 build next to the 26.2 one, each with its own download
-- Updates now install the jar that matches your Minecraft version
-
-## 1.32.11
-- Item Value: auction items now show Raw lbin (lowest BIN of the base item, ignoring its modifiers) next to lbin (toggle in settings)
-
-## 1.32.10
-- 1.8 sword block now only plays with swords. SkyBlock items count only if their rarity line says SWORD, no matter what item they look like
-
-## 1.32.9
-- Ferocity Tracker (was Enderman Ferocity Tracker): fixed procs never counting. It now reads ferocity sounds as the game plays them
-- Counts ferocity procs on every mob near you, and still keeps a per-boss count and summary for your Voidgloom
-- Pick which sounds count as a proc in its settings (sounds you just heard are listed)
-- New /vibe ferodebug: lists nearby sounds in chat for 30s, with counted procs in green
-
-## 1.32.8
-- Blaze Slayer: the miniboss toggle is now "Demon attunements (Quazii / Typhoeus)". Turn it off to ignore the demons' attunements and only follow the main boss
-- Blaze Slayer: reads the demons' circled-letter names and their own SLAYER BOSS tags, so a demon's shield is no longer mistaken for the boss's
-- Blaze Slayer: boss timer read from the "SPIRIT ♨8 04:09" / "IMMUNE 03:54" line
-
-## 1.32.7
-- Item Animations: 1.8 sword blocking. Hold right-click with a sword (vanilla or any SkyBlock sword) to get the old block pose, also in third person. Visual only, toggles in Item Animations settings
-
-## 1.32.6
-- Blaze Slayer: new "Attunements on minibosses" toggle. Turn it off to only get attunement popups (and hidden attunement chat) during your actual boss and its demons
-
-## 1.32.5
-- Item Value now uses SkyCofl data
-- Auction items: lbin, Med (value of similar auctions) with Vol, and Full Craft Cost (base craft plus reforge, stars, enchants, recomb, gems, scrolls...)
-- Bazaar items: Buy / Sell for the stack (with price each), weekly buy/sell Vol, and Full Craft Cost
-- Prices load in the background, are cached, and stay under SkyCofl's rate limits
-
-## 1.32.4
-- Galaxy: the outline is now just a thin line on the edges, with no glow spreading into the rest of the galaxy
-- Galaxy: new "Outline brightness" slider (0-200%). Lower fades the outline, higher makes it brighter. Other players see your setting
-- New /vibe disableall command turns off every module at once
-- One-click "Download (latest)" link in the GitHub Install section
-- DPS Meter now only counts your own damage: numbers must pop up on a mob you just hit, where your arrow landed, on a Ferocity proc, or around you after an ability. Other players' damage is ignored (toggle "Only my damage")
-- DPS Meter shows your last single hit next to DPS (toggle "Show single hit")
-- New Combat module: Compact Damage. Floating damage numbers show as 3.9m instead of 3865659 (k/m/b/t), with a decimals option
-
-## 1.32.1
-- Search results show each module's category next to its name, like "Arrows || Combat", instead of in the bottom-right corner
-
-## 1.32.0
-- New Slayers module: Blaze Slayer. One clean HUD for your Inferno Demonlord: tier, timer, HP and phase, Hellion Shield attunement with hits left, your daggers, demons, Fire Pillar and Gummy Bear time
-- Next Attunement indicator: shows the attunement coming next and which dagger / right-click you'll need
-- Big centre-screen popup telling you which attunement / dagger to switch to, with an early warning a few hits before the shield changes (toggle in settings)
-- Fire Pits warning, big Fire Pillar timer, hide the wrong-attunement chat spam, optional clear view near your boss
-- New Slayers module: Gummy Bear Timer. Reheated Gummy Polar Bear time left, with expiring, expired and renew-on-Blaze-quest reminders
-
-## 1.31.3
-- Menu search now finds settings too: a module found by a setting shows it on its card
-- Clicking that card opens the settings scrolled to the setting, with it highlighted
-
-## 1.31.2
-- New Slayers module: Twilight Arrow Poison. HUD counter for the poison in your inventory
-- Pick which slayer bosses it reminds you for, and a "Low on Twilight Arrow Poison" popup at an amount you set, on quest start and/or boss spawn
-
-## 1.31.1
-- Storage Overlay: page names are always bright and readable
-- Storage Overlay: the top row (close, back, page arrows) is removed from every ender chest page and backpack, including pages saved before
-
-## 1.31.0
-- Storage Overlay: ender chest pages now show first, then backpacks
-- Storage Overlay: rename any page with the pencil icon next to its name (Enter to save, Esc to cancel)
-- Storage Overlay: new "Keep overlay open on pages" setting (on by default). Opening a page keeps every page on screen, hides the next/previous page bar, and lets you move items in and out of the open page with your inventory shown below
-- New Keep Cursor Position module (Misc): your cursor stays put when a new menu opens instead of jumping to the center
-- Galaxy and Cape moved to the Cosmetics tab
-- Skills tab renamed to Fishing
-
-## 1.30.3
-- New Enderman Ferocity Tracker (Slayers): counts Ferocity procs on your Voidgloom, with procs per second and a session total
-- Shows your Fatal Tempo bonus (+10% Ferocity per level per hit for 3s, max +200%, Terminator shots count 3 hits) and time left
-- Chat summary after each Voidgloom: procs, procs/s and procs per hit
-
-## 1.30.2
-- Modules are now sorted alphabetically in every menu category
-- New Cosmetics category: Kippy Hat and Body Shape moved there from Visual
-
-## 1.30.1
-- Music Display: lyrics stay in time with the song better (song position now locks onto your music app instead of drifting up to 1.5s)
-- Music Display: corrects for the delay reading the song position from Windows
-- Lyrics timing slider now goes from -5s to +5s
-
-## 1.30.0
-- Party Slayer Alert: when your boss spawns, its coords go in party chat ("x: y: z: | Revenant Horror 4")
-- Party members with the mod get a waypoint, tracer and alert from those coords, even out of render distance
-- Miniboss tracers and outlines for every slayer, with their own colour
-- Works for every tier of every slayer
-
-## 1.29.4
-- Party Slayer Alert: fixed, now reads Hypixel's new "<Name>'s SLAYER BOSS" tag (it was only looking for the old "Spawned by" tag)
-- New /vibe slayerdebug: lists nearby name tags, your party and what Party Slayer Alert sees
-
-## 1.29.3
-- Party Slayer Alert rewritten: reads each boss's name, tier and owner and checks it against your party
-- ESP: box outline, filled in and wires, each with colour, opacity and thickness settings
-- Tracer: off, direct or path finding (walks around walls), with colour and thickness
-- Alerts: title on screen, chat message, bubble and sound
-- Extra player names list and a "Check party list" button
-
-## 1.29.2
-- Party Slayer Alert: fixed party members not being detected (party join/leave messages now read correctly)
-- Party list refreshes quietly when you join a SkyBlock server, so parties made earlier are known
-- Party Slayer debug message shows who's in your party
-
-## 1.29.1
-- New Body Shape (Visual): clothed chest and hips shape with size sliders, synced
-
-## 1.29.0
-- New Changelog tab in the menu: every update's changes, newest first
-
-## 1.28.1
-- Mining Ability Alert: ready bubble also fires from the tab widget
-- Mining Ability Alert: more reliable chat detection
-
-## 1.28.0
-- New Pickobulus Outline: shows the ores Pickobulus would mine
-- Pickobulus radius read from HOTM and Blue Cheese, with override
-- Edit GUI: elements snap to screen centre and each other (Shift = free)
-
-## 1.27.0
-- Break Ticks: live countdown while mining, optional crosshair counter
-- Custom Break Sounds: bundled "creamy" mining sound and clay preset
-- Custom Break Sounds: option to play only on block break / XP pickup
-- New Organ Donor Mute: mutes the Frozen Corpse ding in Mineshafts
-
-## 1.26.1
-- Party Slayer: tracks your own bosses too, better boss detection
-- Profit Tracker: NPC prices from Hypixel, price source option
-- Profit Tracker: compacted items netted out, per hour after 1 minute
-
-## 1.26.0
-- New Arrows module: quiver HUD and low arrows popup
-
-## 1.25.1
-- Performance: faster sound toggles, timers and HUDs (no changes in behaviour)
-
-## 1.25.0
-- Break Ticks: swipe countdown for ping gliding, shows SWIPE at 0
-- Break Ticks: TPS adjust, offset, progress bar and click sound
-
-## 1.24.1
-- Performance: faster text, HUDs, ESP and tooltips (no changes in behaviour)
-
-## 1.24.0
-- Deployable Timer: Will-o'-wisp, "1m 30s" style times
-- Custom Break Sounds: replace or mute the digging sound too
-- New Sound Toggles: mute all sounds, by group, or one at a time
-
-## 1.23.0
-- New DPS Meter: rolling DPS, peak and total
-- New Break Ticks: ticks to break the block you look at
-- New Profit Tracker: inventory and sack gains with profit per hour
-- New Party Slayer Alert: alert when a party member's boss spawns
-
-## 1.22.0
-- New Custom Break Sounds: replace or mute block break sounds
-- New Deployable Timer: power orbs, flares, Umberella with expiry warning
-- Etherwarp Overlay: preview while holding an AOTV without crouching
-
-## 1.21.0
-- Settings panels no longer jump around
-- Storage Overlay: "Normal view" button
-- Failed galaxy, scale and hat uploads retry automatically
-
-## 1.20.1
-- Kippy hat synced between Vibe users
-
-## 1.20.0
-- Galaxy: other players shown with their own settings
-- Galaxy: armor fix, whole-body preview
-- Mining Ability HUD works in every mining area, new ready bubble
-
-## 1.19.1
-- Real ping measurement
-- Mining Ability Alert: cooldown HUD
-- Chat Peek: peek height slider
-
-## 1.19.0
-- Galaxy synced between Vibe users, "Galaxy on cape" toggle
-- Player Scale shared on join
-
-## 1.18.1
-- Custom Scoreboard stays pinned to its screen edge when it resizes
-
-## 1.18.0
-- New Command Shortcuts, Item Value tooltips, Toggle Sprint
-- New Enchant Colours, Mining Ability Alert, Particle Hider
-- Storage Overlay is now a full-screen GUI
-- Galaxy Hand renamed to Galaxy, separate hand and body outlines
-- Capes work with Wavey Capes
-
-## 1.17.1
-- New Wabi HUD style, centred HUD text
+## 1.0.00
+* First Vibe Addons release
+- First Vibe Addons release: /vibe menu, Minecraft 26.3 only
+- All web requests share one connection pool

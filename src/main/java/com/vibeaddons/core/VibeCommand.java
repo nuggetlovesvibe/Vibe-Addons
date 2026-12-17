@@ -32,6 +32,20 @@ public final class VibeCommand {
                      ctx.getSource().sendFeedback(Component.literal("§7Checking key..."));
                      return 1;
                   })))
+            .then(ClientCommands.literal("namekey")
+               .executes(ctx -> {
+                  ctx.getSource().sendFeedback(Component.literal("§dName key: §f/vibe namekey <key> §7(lets you set a custom name and prefix in the Custom Names settings)"));
+                  return 1;
+               })
+               .then(ClientCommands.argument("key", StringArgumentType.greedyString())
+                  .executes(ctx -> {
+                     var c = com.vibeaddons.features.customnames.CustomNamesConfig.get();
+                     c.nameKey = StringArgumentType.getString(ctx, "key").trim().toUpperCase();
+                     c.save();
+                     com.vibeaddons.features.customnames.CustomNames.INSTANCE.upload(true);
+                     ctx.getSource().sendFeedback(Component.literal("§7Name key saved for this account. Set your name and prefix in §f/vibe §7> Custom Names or on the website."));
+                     return 1;
+                  })))
             .then(ClientCommands.literal("cape")
                .executes(ctx -> {
                   ctx.getSource().sendFeedback(Component.literal("§dCape: §f/vibe cape <link> §7(image or GIF from Discord, Giphy, Tenor, Imgur...) or §f/vibe cape off"));
@@ -81,6 +95,9 @@ public final class VibeCommand {
          case OFFLINE -> License.allowed() ? "§eLicense server offline, still unlocked" : "§cCan't reach the license server";
          case INVALID -> "§cRejected: " + License.reason();
       };
+      if (License.keysOff()) {
+         st = "§aKeys are turned off, no key needed";
+      }
       src.sendFeedback(Component.literal("§dVibe Addons license: " + st));
       if (!License.allowed()) {
          src.sendFeedback(Component.literal("§7Type §f/vibe key <your key> §7to unlock the mod."));

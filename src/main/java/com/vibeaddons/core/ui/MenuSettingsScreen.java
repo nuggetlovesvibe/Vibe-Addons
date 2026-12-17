@@ -14,27 +14,46 @@ public class MenuSettingsScreen extends VibeScreen {
    @Override
    protected void buildRows() {
       Theme.Config c = Theme.get();
-      this.rows.add(new Header("Look"));
-      this.rows.add(new Dropdown("Style", Theme.STYLES, () -> c.style, v -> c.style = v));
-      this.rows.add(new Dropdown("Layout", Theme.LAYOUTS, () -> c.layout, v -> c.layout = v));
-      this.rows.add(new Dropdown("Font", Fonts.NAMES, () -> c.font, v -> c.font = v));
-      this.rows.add(new Toggle("Use font everywhere (chat, HUD)", () -> c.fontEverywhere, v -> c.fontEverywhere = v));
-      this.rows.add(new Dropdown("HUD style", com.vibeaddons.core.hud.HudStyle.NAMES, () -> c.hudStyle, v -> c.hudStyle = v));
-      this.rows.add(new Toggle("One opacity for every HUD and bubble", () -> c.globalHudOpacity, v -> c.globalHudOpacity = v));
-      this.rows.add(new Slider("HUD / bubble opacity", 0.0, 100.0, 1.0, () -> c.hudOpacity, v -> c.hudOpacity = (int)Math.round(v), v -> Math.round(v) + "%"));
+      this.rows.add(new Header("Menu look"));
+      this.rows.add(new Dropdown("Style", Theme.STYLES, () -> c.style, Theme::setStyle));
       this.rows.add(new ColorPicker("Accent color", () -> c.accent, v -> c.accent = v));
-      this.rows.add(new Dropdown("Background", Theme.BACKGROUNDS, () -> c.background, v -> c.background = v));
-      this.rows.add(new ColorPicker("Gradient top color", () -> c.gradientTop, v -> c.gradientTop = v));
-      this.rows.add(new ColorPicker("Gradient bottom color", () -> c.gradientBottom, v -> c.gradientBottom = v));
+      this.rows.add(new Dropdown("Background", Theme.BACKGROUNDS, () -> c.background, v -> {
+         c.background = v;
+         this.rebuild();
+      }));
+      if (c.background == Theme.GRADIENT) {
+         this.rows.add(new ColorPicker("Gradient top color", () -> c.gradientTop, v -> c.gradientTop = v));
+         this.rows.add(new ColorPicker("Gradient bottom color", () -> c.gradientBottom, v -> c.gradientBottom = v));
+      }
+      this.rows.add(new Slider("Corner roundness", 0.0, Theme.MAX_RADIUS, 1.0, () -> c.radius, v -> c.radius = (int)Math.round(v), v -> Long.toString(Math.round(v))));
       this.rows.add(new Slider("Menu opacity", 40.0, 100.0, 1.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
-      this.rows.add(new Slider("Corner roundness", 0.0, 10.0, 1.0, () -> c.radius, v -> c.radius = (int)Math.round(v), v -> Long.toString(Math.round(v))));
       this.rows.add(new Slider("Dim game behind menu", 0.0, 80.0, 5.0, () -> c.dim, v -> c.dim = (int)Math.round(v), v -> Math.round(v) + "%"));
       this.rows.add(new Toggle("Smooth edges", () -> c.smooth, v -> c.smooth = v));
+      this.rows.add(new Header("Fonts"));
+      this.rows.add(new Dropdown("Menu font", Fonts.NAMES, () -> c.font, v -> c.font = v));
+      this.rows.add(new Dropdown("HUD font", Fonts.HUD_NAMES, () -> c.hudFont, v -> c.hudFont = v));
+      this.rows.add(new Toggle("Use font everywhere (chat, HUD)", () -> c.fontEverywhere, v -> c.fontEverywhere = v));
+      this.rows.add(new Header("HUD"));
+      this.rows.add(new Dropdown("HUD style", com.vibeaddons.core.hud.HudStyle.NAMES, () -> c.hudStyle, v -> c.hudStyle = v));
+      this.rows.add(new Toggle("One opacity for every HUD and bubble", () -> c.globalHudOpacity, v -> {
+         c.globalHudOpacity = v;
+         this.rebuild();
+      }));
+      if (c.globalHudOpacity) {
+         this.rows.add(new Slider("HUD / bubble opacity", 0.0, 100.0, 1.0, () -> c.hudOpacity, v -> c.hudOpacity = (int)Math.round(v), v -> Math.round(v) + "%"));
+      }
       this.rows.add(new Header("Behaviour"));
       this.rows.add(new Toggle("Animations", () -> c.animations, v -> c.animations = v));
       this.rows.add(new Toggle("Show module descriptions", () -> c.descriptions, v -> c.descriptions = v));
       this.rows.add(new Toggle("Show on/total counts", () -> c.categoryCounts, v -> c.categoryCounts = v));
-      this.rows.add(new Toggle("Category / tab icons", () -> c.categoryIcons, v -> c.categoryIcons = v));
+      this.rows.add(new Toggle("Category icons", () -> c.categoryIcons, v -> c.categoryIcons = v));
+      this.rows.add(new Action("Reset menu size", () -> {
+         c.menuW = 0;
+         c.menuH = 0;
+         c.settingsW = 0;
+         c.settingsH = 0;
+         this.rebuild();
+      }));
       var cc = com.vibeaddons.features.chatcopier.ChatCopier.get();
       this.rows.add(new Header("Chat Copier"));
       this.rows.add(new Dropdown("Copy with", com.vibeaddons.features.chatcopier.ChatCopier.BUTTONS, () -> cc.button, v -> cc.button = v));
@@ -102,7 +121,7 @@ public class MenuSettingsScreen extends VibeScreen {
    /** Back to the menu, rebuilt in case the layout changed. */
    @Override
    public void onClose() {
-      if (this.parent instanceof VibeMenuScreen || this.parent instanceof VibeTabsScreen) {
+      if (this.parent instanceof VibeMenuScreen) {
          this.save();
          this.minecraft.gui.setScreen(VibeMenuScreen.open(null));
       } else {

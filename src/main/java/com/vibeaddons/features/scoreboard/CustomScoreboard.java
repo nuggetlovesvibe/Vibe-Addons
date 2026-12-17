@@ -11,6 +11,7 @@ import com.vibeaddons.core.hud.PosElement;
 import com.vibeaddons.core.ui.Draw;
 import com.vibeaddons.core.ui.Fonts;
 import com.vibeaddons.core.ui.VibeScreen;
+import com.vibeaddons.core.ui.Palette;
 import com.vibeaddons.core.util.ItemData;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.ArrayList;
@@ -34,6 +35,8 @@ import net.minecraft.world.scores.Scoreboard;
  * movable and scalable in Edit GUI.
  */
 public final class CustomScoreboard extends Feature {
+   /** Compiled once instead of on every call (same regex as before). */
+   private static final java.util.regex.Pattern RX_AMP_CODE = java.util.regex.Pattern.compile("&([0-9a-fk-orA-FK-OR])");
    public static final CustomScoreboard INSTANCE = new CustomScoreboard();
    static final String[] ALIGN = {"Left", "Centre", "Right"};
    private static final int PAD_X = 8;
@@ -93,6 +96,7 @@ public final class CustomScoreboard extends Feature {
          int h = mc.getWindow().getGuiScaledHeight();
          g.pose().pushMatrix();
          int[] sz = size(lines);
+         migrate(c, w, sz[0]);
          int lx = liveX(c, w, sz[0]);
          if (c.rightAnchor && w > 0) {
             c.pos.fx = com.vibeaddons.core.hud.HudPos.fraction(lx, w); // keep the Edit GUI box where it is drawn
@@ -110,7 +114,57 @@ public final class CustomScoreboard extends Feature {
 
    private static List<String> preview() {
       List<String> live = lines(Minecraft.getInstance());
-      return live == null ? SAMPLE : live;
+      return live == null ? custom(new ArrayList<>(SAMPLE)) : live;
+   }
+
+   /** "&" colour codes typed in settings become "§" codes. */
+   private static String colours(String s) {
+      return RX_AMP_CODE.matcher(s).replaceAll("§$1");
+   }
+
+   private static boolean isUrl(String line) {
+      return Skyblock.strip(line).trim().toLowerCase(java.util.Locale.ROOT).endsWith("hypixel.net");
+   }
+
+   /** Applies the custom title and URL line text (blank = keep Hypixel's) and the hide-URL option. */
+   private static List<String> custom(List<String> out) {
+      Config c = c();
+      if (!out.isEmpty() && c.customTitle != null && !c.customTitle.isBlank()) {
+         out.set(0, colours(c.customTitle));
+      }
+      for (int i = out.size() - 1; i >= 1; i--) {
+         if (c.compactNumbers) {
+            String p = Skyblock.strip(out.get(i)).trim();
+            if (p.startsWith("Purse:") || p.startsWith("Piggy:") || p.startsWith("Bits:")) {
+               // Hypixel splits the line into team prefix/suffix, so colour codes can sit inside the number: read the
+               // digits from the stripped text and rebuild the line around them.
+               String raw = out.get(i);
+               java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\d[\\d,]*(\\.\\d+)?").matcher(p);
+               int first = -1;
+               for (int k = 0; k < raw.length(); k++) {
+                  if (Character.isDigit(raw.charAt(k)) && (k == 0 || raw.charAt(k - 1) != '\u00a7')) {
+                     first = k;
+                     break;
+                  }
+               }
+               if (m.find() && first >= 0) {
+                  double v = Double.parseDouble(m.group().replace(",", ""));
+                  out.set(i, raw.substring(0, first) + compact(v) + p.substring(m.end()));
+               }
+            }
+         }
+         if (isUrl(out.get(i))) {
+            if (c.hideServerAd) {
+               out.remove(i);
+            } else if (c.customFooter != null && !c.customFooter.isBlank()) {
+               out.set(i, colours(c.customFooter));
+            }
+         }
+      }
+      while (out.size() > 1 && Skyblock.strip(out.get(out.size() - 1)).isBlank()) {
+         out.remove(out.size() - 1);
+      }
+      return out;
    }
 
    /** Title then the sidebar lines (top to bottom) as §-formatted strings, or null when there is no sidebar. */
@@ -137,20 +191,12 @@ public final class CustomScoreboard extends Feature {
          PlayerTeam team = sb.getPlayersTeam(e.owner());
          Component name = e.display() != null ? e.display() : PlayerTeam.formatNameForTeam(team, e.ownerName());
          String line = ItemData.formatted(name);
-         String plain = Skyblock.strip(line).trim();
-         if (c.hideServerAd && plain.equalsIgnoreCase("www.hypixel.net")) {
-            continue;
-         }
-         if (c.numbers) {
+         if (c.numbers && !isUrl(line)) {
             line = line + " §c" + e.value();
          }
          out.add(line);
       }
-      // Drop trailing blank lines left after hiding the ad line.
-      while (out.size() > 1 && Skyblock.strip(out.get(out.size() - 1)).isBlank()) {
-         out.remove(out.size() - 1);
-      }
-      return out;
+      return custom(out);
    }
 
    /** On save, remember which screen edge the box sits nearest so it stays pinned to it when it resizes. */
@@ -164,9 +210,36 @@ public final class CustomScoreboard extends Feature {
       c.save();
    }
 
-   /** Left x for the live box: left edge fixed, or right edge fixed when the box was placed on the right half. */
+   /**
+    * Left x for the live box: left edge fixed, or right edge fixed when the box was placed on the right half, so it
+    * grows to the left like Hypixel's sidebar when a line (e.g. "Purse: 1,222,335,420 (+5)") gets longer. Never runs
+    * off the screen: a box that would cross the right edge is pushed left instead.
+    */
    private static int liveX(Config c, int w, int boxW) {
-      return c.rightAnchor ? Math.round(c.rightEdge * w - boxW * c.pos.scale) : c.pos.x(w);
+      int x = c.rightAnchor ? Math.round(c.rightEdge * w - boxW * c.pos.scale) : c.pos.x(w);
+      int maxX = w - Math.round(boxW * c.pos.scale);
+      return Math.max(0, Math.min(x, maxX));
+   }
+
+   /**
+    * One-time update of older settings: lines centred (Akame's default) and a box sitting on the right half of the
+    * screen pinned by its right edge, so it widens leftwards.
+    */
+   private static void migrate(Config c, int w, int boxW) {
+      if (c.version >= 1 || w <= 0) {
+         return;
+      }
+      c.version = 1;
+      c.align = 1;
+      if (!c.rightAnchor) {
+         float left = c.pos.x(w);
+         float bw = boxW * c.pos.scale;
+         if (left + bw / 2.0F > w / 2.0F) {
+            c.rightAnchor = true;
+            c.rightEdge = Math.min(1.0F, (left + bw) / w);
+         }
+      }
+      c.save();
    }
 
    private static int[] size(List<String> lines) {
@@ -183,12 +256,90 @@ public final class CustomScoreboard extends Feature {
       draw(g, lines, size(lines));
    }
 
+   /** Corner radius for the colour backgrounds, following the HUD style (Wabi 10, NA / SkyHanni square). */
+   private static int styleRadius(Config c, int w, int h) {
+      int r = switch (com.vibeaddons.core.hud.HudStyle.style()) {
+         case com.vibeaddons.core.hud.HudStyle.WABI -> 10;
+         case com.vibeaddons.core.hud.HudStyle.NA, com.vibeaddons.core.hud.HudStyle.SKYHANNI -> 0;
+         default -> c.radius;
+      };
+      return Math.max(0, Math.min(r, Math.min(w, h) / 2));
+   }
+
+   /** Solid colour or gradient background, in the shape of the current HUD style. */
+   private static void colourBox(GuiGraphicsExtractor g, Config c, int w, int h) {
+      int op = com.vibeaddons.core.hud.HudStyle.opacity(c.opacity);
+      float a = Math.max(0, Math.min(100, op)) / 100.0F;
+      int r = styleRadius(c, w, h);
+      if (com.vibeaddons.core.hud.HudStyle.wabi()) {
+         // Wabi's soft drop shadow.
+         for (int i = 5; i >= 1; i--) {
+            int s = i * 2;
+            int sa = Math.round(0x50 * a * (6 - i) / 15.0F);
+            if (sa > 0) {
+               Draw.roundFill(g, -s / 2, -s / 2 + 1, w + s, h + s, r + s / 2, sa << 24);
+            }
+         }
+      }
+      int c1 = Palette.argb(c.bgColor1, 0.0F, a);
+      if (c.bgMode == 2) {
+         Draw.roundFill(g, 0, 0, w, h, r, c1);
+      } else {
+         int c2 = Palette.argb(c.bgColor2, 0.5F, a);
+         if (c.gradDir == 1) {
+            horizontalGradient(g, w, h, r, c1, c2);
+         } else {
+            Draw.roundGradient(g, 0, 0, w, h, r, c1, c2);
+         }
+      }
+      if (c.outline) {
+         int oc = com.vibeaddons.core.hud.HudStyle.wabi() ? 0x66EBEBEB : 0x30FFFFFF;
+         Draw.roundOutline(g, 0, 0, w, h, r, oc);
+      }
+   }
+
+   /** Left-to-right gradient drawn as 1px columns, with rounded corners. */
+   private static void horizontalGradient(GuiGraphicsExtractor g, int w, int h, int r, int left, int right) {
+      for (int x = 0; x < w; x++) {
+         float t = w <= 1 ? 0.0F : (float)x / (w - 1);
+         int inset = 0;
+         if (r > 0) {
+            float d = x < r ? r - x - 0.5F : x >= w - r ? x - (w - r) + 0.5F : 0.0F;
+            if (d > 0.0F) {
+               inset = Math.round(r - (float)Math.sqrt(Math.max(0.0F, r * r - d * d)));
+            }
+         }
+         g.fill(x, inset, x + 1, h - inset, lerp(left, right, t));
+      }
+   }
+
+   private static int lerp(int a, int b, float t) {
+      int out = 0;
+      for (int sh = 0; sh <= 24; sh += 8) {
+         int ca = a >>> sh & 0xFF;
+         int cb = b >>> sh & 0xFF;
+         out |= Math.round(ca + (cb - ca) * t) << sh;
+      }
+      return out;
+   }
+
    /** {@code sz} is {@link #size} of these lines, when the caller already has it. */
    private static void draw(GuiGraphicsExtractor g, List<String> lines, int[] sz) {
       Config c = c();
       Font font = Minecraft.getInstance().font;
       int a = Math.round(Math.max(0, Math.min(100, c.opacity)) * 2.55F);
-      if (com.vibeaddons.core.hud.HudStyle.wabi()) {
+      if (c.bgMode == 1 && ScoreboardBackground.ready()) {
+         ScoreboardBackground.draw(g, sz[0], sz[1], c.bgFit, Math.round(Math.max(0, Math.min(100, c.bgOpacity)) * 2.55F));
+         int dim = Math.round(Math.max(0, Math.min(90, c.bgDim)) * 2.55F);
+         if (dim > 0) {
+            g.fill(0, 0, sz[0], sz[1], dim << 24);
+         }
+         if (c.outline) {
+            Draw.roundOutline(g, 0, 0, sz[0], sz[1], 0, 0x30FFFFFF);
+         }
+      } else if (c.bgMode == 2 || c.bgMode == 3) {
+         colourBox(g, c, sz[0], sz[1]);
+      } else if (com.vibeaddons.core.hud.HudStyle.themed()) {
          com.vibeaddons.core.hud.HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
       } else {
       if (c.background) {
@@ -216,6 +367,18 @@ public final class CustomScoreboard extends Feature {
       }
    }
 
+   static String compact(double v) {
+      if (v >= 1e9) return trim(v / 1e9) + "B";
+      if (v >= 1e6) return trim(v / 1e6) + "M";
+      if (v >= 1e3) return trim(v / 1e3) + "k";
+      return trim(v);
+   }
+
+   private static String trim(double v) {
+      String s = String.format(java.util.Locale.ROOT, "%.1f", v);
+      return s.endsWith(".0") ? s.substring(0, s.length() - 2) : s;
+   }
+
    public static final class Config {
       private static Config instance;
       public boolean background = true;
@@ -223,13 +386,37 @@ public final class CustomScoreboard extends Feature {
       public boolean outline = true;
       public int radius = 6;
       public boolean centerTitle = true;
-      public int align = 0;
+      /** Line alignment: 0 left, 1 centre (default), 2 right. */
+      public int align = 1;
+      /** Settings format (missing in old files = 0): 1 = lines centred and right-half boxes pinned right (see migrate). */
+      public int version = 0;
+      /** Background type: 0 colour panel, 1 the player's own picture. */
+      public int bgMode = 0;
+      /** Solid colour / gradient start (Palette value: index, Chroma or custom RGB). */
+      public int bgColor1 = Palette.custom(0x1A1028);
+      /** Gradient end colour. */
+      public int bgColor2 = Palette.custom(0x6A3A9A);
+      /** Gradient direction: 0 top to bottom, 1 left to right. */
+      public int gradDir = 0;
+      /** Picture file in config/vibeaddons/ ("" = none). */
+      public String bgImage = "";
+      /** 0 fill (crop), 1 stretch, 2 fit. */
+      public int bgFit = 0;
+      public int bgOpacity = 100;
+      /** Darkens the picture so the text stays readable, 0-90 %. */
+      public int bgDim = 30;
       /** Set from the HUD editor: pin the right edge instead of the left. */
-      public boolean rightAnchor = false;
+      public boolean rightAnchor = true;
       public float rightEdge = 1.0F;
       public int titleGap = 4;
       public boolean numbers = false;
       public boolean hideServerAd = false;
+      /** Purse / Piggy / Bits as 167.9M instead of 167,928,441. */
+      public boolean compactNumbers = false;
+      /** Text in place of the "SKYBLOCK" title, "&" colour codes allowed ("" = Hypixel's own). */
+      public String customTitle = "";
+      /** Text in place of the www.hypixel.net line, "&" colour codes allowed ("" = Hypixel's own). */
+      public String customFooter = "";
       public boolean textShadow = true;
       public HudPos pos = new HudPos(0.84F, 0.30F);
 
@@ -246,7 +433,13 @@ public final class CustomScoreboard extends Feature {
       }
    }
 
+   static final String[] BG_TYPES = {"Default", "Picture", "Solid colour", "Gradient"};
+   static final String[] GRAD_DIRS = {"Top to bottom", "Left to right"};
+
    static final class SettingsScreen extends VibeScreen {
+      /** Typed / pasted picture path, not saved. */
+      private String path = "";
+
       SettingsScreen(Screen parent) {
          super("Custom Scoreboard", parent);
       }
@@ -257,6 +450,37 @@ public final class CustomScoreboard extends Feature {
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Link("Move / resize", () -> "Edit GUI", () -> new HudEditorScreen(this)));
          this.rows.add(new Header("Panel"));
+         this.rows.add(new Dropdown("Background type", BG_TYPES, () -> c.bgMode, v -> {
+            c.bgMode = v;
+            this.rebuild();
+         }));
+         if (c.bgMode == 1) {
+            this.rows.add(new Link("Background picture", ScoreboardBackground::status, () -> {
+               ScoreboardBackground.choose();
+               return null;
+            }));
+            this.rows.add(new TextInput("Or paste file path", "C:\\...\\picture.gif", 400, () -> this.path, v -> this.path = v));
+            this.rows.add(new Link("Use pasted path", () -> "", () -> {
+               ScoreboardBackground.importFile(this.path);
+               this.path = "";
+               return null;
+            }));
+            this.rows.add(new Dropdown("Picture fit", ScoreboardBackground.FIT, () -> c.bgFit, v -> c.bgFit = v));
+            this.rows.add(new Slider("Picture opacity", 0.0, 100.0, 5.0, () -> c.bgOpacity, v -> c.bgOpacity = (int)Math.round(v), v -> Math.round(v) + "%"));
+            this.rows.add(new Slider("Picture darkness", 0.0, 90.0, 5.0, () -> c.bgDim, v -> c.bgDim = (int)Math.round(v), v -> Math.round(v) + "%"));
+            this.rows.add(new Link("Remove picture", () -> "", () -> {
+               ScoreboardBackground.clear();
+               this.rebuild();
+               return null;
+            }));
+         }
+         if (c.bgMode == 2 || c.bgMode == 3) {
+            this.rows.add(new ColorPicker(c.bgMode == 2 ? "Background colour" : "Gradient start", () -> c.bgColor1, v -> c.bgColor1 = v));
+            if (c.bgMode == 3) {
+               this.rows.add(new ColorPicker("Gradient end", () -> c.bgColor2, v -> c.bgColor2 = v));
+               this.rows.add(new Dropdown("Gradient direction", GRAD_DIRS, () -> c.gradDir, v -> c.gradDir = v));
+            }
+         }
          this.rows.add(new Toggle("Background", () -> c.background, v -> c.background = v));
          this.rows.add(new Slider("Background opacity", 0.0, 100.0, 5.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));
@@ -266,7 +490,11 @@ public final class CustomScoreboard extends Feature {
          this.rows.add(new Dropdown("Line alignment", ALIGN, () -> c.align, v -> c.align = v));
          this.rows.add(new Slider("Gap under title", 0.0, 10.0, 1.0, () -> c.titleGap, v -> c.titleGap = (int)Math.round(v), v -> Math.round(v) + "px"));
          this.rows.add(new Toggle("Red score numbers", () -> c.numbers, v -> c.numbers = v));
-         this.rows.add(new Toggle("Hide www.hypixel.net", () -> c.hideServerAd, v -> c.hideServerAd = v));
+         this.rows.add(new TextInput("Title text", "SKYBLOCK", 64, () -> c.customTitle, v -> c.customTitle = v).codes());
+         this.rows.add(new TextInput("Bottom line text", "www.hypixel.net", 64, () -> c.customFooter, v -> c.customFooter = v).codes());
+         this.rows.add(new Link("Colour & format codes", () -> "&a &l ...", () -> new com.vibeaddons.core.ui.FormatCodesScreen(this)));
+         this.rows.add(new Toggle("Compact purse & bits (1.2M)", () -> c.compactNumbers, v -> c.compactNumbers = v));
+         this.rows.add(new Toggle("Hide bottom line", () -> c.hideServerAd, v -> c.hideServerAd = v));
          this.rows.add(new Toggle("Text shadow", () -> c.textShadow, v -> c.textShadow = v));
       }
 
@@ -277,6 +505,7 @@ public final class CustomScoreboard extends Feature {
 
       @Override
       protected boolean reset() {
+         ScoreboardBackground.clear();
          JsonConfig.assign(Config.get(), new Config());
          this.rebuild();
          return true;

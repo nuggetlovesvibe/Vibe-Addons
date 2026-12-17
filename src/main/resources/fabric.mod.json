@@ -3,9 +3,9 @@
 	"id": "vibeaddons",
 	"version": "${version}",
 	"name": "Vibe Addons",
-	"description": "All-in-one Hypixel Skyblock mod. Type /vibe for the menu. Includes Galaxy Hand and Tunnel Maps (port of SkyHanni's Tunnel Maps by Thunderblade73 and the SkyHanni contributors, LGPL-2.1), Render Optimiser and Item Animations (ports from quoi! by jcnlk, GPL-3.0), and Player Display, Chat Commands, Command Keybinds and Etherwarp Overlay (ports from Odin by odtheking, BSD-3-Clause), plus Corpse ESP for Glacite Mineshafts, Player ESP, Kippy Hat, and Slot Binding, Item Rarity, Protect Item and Dark Mode (ports from NoammAddons by Noamm9, CC0-1.0).",
+	"description": "All-in-one Hypixel Skyblock mod. Type /vibe for the menu.",
 	"authors": [
-		"nug"
+		"F1zz3y_ & Six"
 	],
 	"license": [
 		"CC0-1.0",
@@ -26,6 +26,10 @@
 			"environment": "client"
 		},
 		{
+			"config": "vibeaddons.waypointer.mixins.json",
+			"environment": "client"
+		},
+		{
 			"config": "vibeaddons.mc.mixins.json",
 			"environment": "client"
 		}
@@ -40,15 +44,5 @@
 		"galaxyhand": "*",
 		"tunnelmaps": "*"
 	},
-	"accessWidener": "vibeaddons.classtweaker",
-	"contributors": [
-		"Thunderblade73 (Tunnel Maps original)",
-		"SkyHanni contributors",
-		"jcnlk (quoi!: Render Optimiser, Item Animations)",
-		"Kyleen (quoi! Item Animations)",
-		"odtheking and the Odin contributors (Player Display, Chat Commands, Command Keybinds, Etherwarp)",
-		"Bloom (Etherwarp voxel traversal)",
-		"Noamm9 (NoammAddons: Slot Binding, Item Rarity, Protect Item, Dark Mode)",
-		"MiningQOL (Commissions HUD and commission icons)"
-	]
+	"accessWidener": "vibeaddons.classtweaker"
 }

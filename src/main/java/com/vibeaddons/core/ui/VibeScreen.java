@@ -35,9 +35,12 @@ public abstract class VibeScreen extends VibeBaseScreen {
    public static int ACCENT = 0xFFC9BCFB;
    public static final int BG = 0xFF050A0C;
 
-   protected static final int PANEL_W = 236;
-   protected static final int ROW_H = 18;
-   protected static final int GAP = 3;
+   /** Panel width; set from Menu Settings' saved size each time a screen lays out (drag the panel's edge to change it). */
+   protected static int PANEL_W = 270;
+   protected static final int DEFAULT_W = 270;
+   protected static final int DEFAULT_H = 340;
+   protected static final int ROW_H = 20;
+   protected static final int GAP = 4;
    protected static final int PAD = 9;
    protected static final int HEADER = 26;
    protected static final int CARD_GAP = 12;
@@ -62,6 +65,13 @@ public abstract class VibeScreen extends VibeBaseScreen {
    private int listH;
    private int contentH;
    private double scroll;
+   /** Edge being dragged to resize the panel: bit 1 = left/right, bit 2 = bottom; sign of the drag in resizeDir. */
+   private int resizing;
+   private int resizeDirX;
+   private double resizeX;
+   private double resizeY;
+   private int resizeW;
+   private int resizeH;
 
    protected VibeScreen(String title, Screen parent) {
       super(Component.literal(title), parent);
@@ -187,26 +197,7 @@ public abstract class VibeScreen extends VibeBaseScreen {
       this.closingDropdown = null;
       this.buildRows();
       this.buttons = new Buttons();
-      this.contentH = this.rows.size() * (ROW_H + GAP);
-      int avail = this.embedded ? this.embedH : this.height - 20;
-      int maxList = Math.max(ROW_H + GAP, avail - HEADER - (ROW_H + GAP + 5) - PAD - 2);
-      this.listH = Math.min(this.contentH, maxList);
-      this.panelH = HEADER + this.listH + (ROW_H + GAP + 5) + PAD + 2;
-      // Fixed anchor: the panel's top-left never moves when rows are added/removed or the side card shows/hides.
-      int card = Math.max(this.shownCard(), this.cardWidth());
-      int total = PANEL_W + (card > 0 ? CARD_GAP + card : 0);
-      this.px = Math.max(4, (this.width - total) / 2);
-      int fullH = HEADER + maxList + (ROW_H + GAP + 5) + PAD + 2;
-      this.py = Math.max(4, Math.min((this.height - Math.min(fullH, 300)) / 2, this.height - this.panelH - 4));
-      if (this.embedded) {
-         this.px = this.embedX;
-         this.py = this.embedY;
-      }
-      this.cardX = this.px + PANEL_W + CARD_GAP;
-      this.listTop = this.py + HEADER;
-      this.buttons.x = this.px + PAD;
-      this.buttons.y = this.listTop + this.listH + 5;
-      this.buttons.w = PANEL_W - 2 * PAD;
+      this.place();
       this.scroll = Math.max(0.0, Math.min(this.scroll, this.contentH - this.listH));
       if (this.highlight != null && !this.highlightScrolled) {
          this.highlightScrolled = true;
@@ -220,6 +211,75 @@ public abstract class VibeScreen extends VibeBaseScreen {
          }
       }
       this.layout();
+   }
+
+   /** Panel size and position from the saved size; the panel grows around the screen's centre. */
+   private void place() {
+      Theme.Config tc = Theme.get();
+      int card = Math.max(this.shownCard(), this.cardWidth());
+      int cardSpace = card > 0 ? CARD_GAP + card : 0;
+      PANEL_W = Math.max(220, Math.min(Math.min(520, this.width - 8 - cardSpace), tc.settingsW > 0 ? tc.settingsW : DEFAULT_W));
+      int targetH = tc.settingsH > 0 ? tc.settingsH : DEFAULT_H;
+      this.contentH = this.rows.size() * (ROW_H + GAP);
+      int avail = this.embedded ? this.embedH : Math.min(this.height - 20, Math.max(140, targetH));
+      int maxList = Math.max(ROW_H + GAP, avail - HEADER - (ROW_H + GAP + 5) - PAD - 2);
+      this.listH = Math.min(this.contentH, maxList);
+      this.panelH = HEADER + this.listH + (ROW_H + GAP + 5) + PAD + 2;
+      // Fixed anchor: the panel's top-left never moves when rows are added/removed or the side card shows/hides.
+      int total = PANEL_W + cardSpace;
+      this.px = Math.max(4, (this.width - total) / 2);
+      int fullH = HEADER + maxList + (ROW_H + GAP + 5) + PAD + 2;
+      this.py = Math.max(4, Math.min((this.height - fullH) / 2, this.height - this.panelH - 4));
+      if (this.embedded) {
+         this.px = this.embedX;
+         this.py = this.embedY;
+      }
+      this.cardX = this.px + PANEL_W + CARD_GAP;
+      this.listTop = this.py + HEADER;
+      this.buttons.x = this.px + PAD;
+      this.buttons.y = this.listTop + this.listH + 5;
+      this.buttons.w = PANEL_W - 2 * PAD;
+   }
+
+   /** Which panel edges are under the mouse (bit 1 = left/right edge, bit 2 = bottom edge), 0 = none. */
+   private int edgeAt(double mx, double my) {
+      if (this.embedded || this.openDropdown != null) {
+         return 0;
+      }
+      int e = 0;
+      boolean rows = my >= this.py && my <= this.py + this.panelH + 3;
+      if (rows && (Math.abs(mx - (this.px + PANEL_W)) <= 3 || Math.abs(mx - this.px) <= 3)) {
+         e |= 1;
+      }
+      boolean canGrowH = this.contentH > this.listH || Theme.get().settingsH > 0;
+      if (canGrowH && mx >= this.px - 3 && mx <= this.px + PANEL_W + 3 && Math.abs(my - (this.py + this.panelH)) <= 3) {
+         e |= 2;
+      }
+      return e;
+   }
+
+   /** Thin accent marks on the edges you can drag, plus a grip in the bottom-right corner. */
+   private void drawResize(GuiGraphicsExtractor g, int mx, int my) {
+      if (this.embedded) {
+         return;
+      }
+      int e = this.resizing != 0 ? this.resizing : this.edgeAt(mx, my);
+      int col = Theme.accent(0.85F);
+      if ((e & 1) != 0) {
+         int ex = this.resizing != 0 ? (this.resizeDirX > 0 ? this.px + PANEL_W - 1 : this.px) : (Math.abs(mx - this.px) <= 3 ? this.px : this.px + PANEL_W - 1);
+         g.fill(ex, this.py + 6, ex + 1, this.py + this.panelH - 6, col);
+      }
+      if ((e & 2) != 0) {
+         g.fill(this.px + 6, this.py + this.panelH - 1, this.px + PANEL_W - 6, this.py + this.panelH, col);
+      }
+      int gx = this.px + PANEL_W - 4;
+      int gy = this.py + this.panelH - 4;
+      int gc = e != 0 ? col : 0x40FFFFFF;
+      for (int i = 0; i < 3; i++) {
+         for (int j = 0; j <= i; j++) {
+            g.fill(gx - j * 3, gy - (i - j) * 3, gx - j * 3 + 1, gy - (i - j) * 3 + 1, gc);
+         }
+      }
    }
 
    private void layout() {
@@ -301,9 +361,12 @@ public abstract class VibeScreen extends VibeBaseScreen {
       g.enableScissor(this.px, this.listTop, this.px + PANEL_W, this.listTop + this.listH);
       for (Row r : this.rows) {
          boolean hover = this.dragging == r || this.dragging == null && !overList && this.inList(mx, my) && r.contains(mx, my);
-         r.tickHover(hover);
+         r.tickHover(hover && !r.locked.getAsBoolean());
          if (r.y + ROW_H >= this.listTop && r.y < this.listTop + this.listH) {
             r.draw(g);
+            if (r.locked.getAsBoolean()) {
+               Draw.roundFill(g, r.x, r.y, r.w, r.h, Theme.radius(), 0xA0101014);
+            }
             this.drawHighlight(g, r);
          }
       }
@@ -318,6 +381,7 @@ public abstract class VibeScreen extends VibeBaseScreen {
 
       this.buttons.tickHover(false);
       this.buttons.draw(g);
+      this.drawResize(g, mx, my);
 
       int card = this.shownCard();
       if (card > 0) {
@@ -357,6 +421,36 @@ public abstract class VibeScreen extends VibeBaseScreen {
    /** Text row being typed into, or null. */
    protected TextInput typing;
 
+   /**
+    * 26.3 (SDL3) only sends typed characters while text input is switched on, which vanilla does for its own edit
+    * boxes only. Turn it on while one of our text rows (or a colour hex field) is focused, off otherwise.
+    */
+   @Override
+   public void tick() {
+      super.tick();
+      this.syncTextInput();
+   }
+
+   void syncTextInput() {
+      if (this.minecraft == null) {
+         return;
+      }
+      boolean want = this.typing != null || this.openDropdown instanceof ColorPicker cp && cp.hexFocused;
+      if (want) {
+         this.minecraft.textInputManager().startTextInput(this);
+      } else {
+         this.minecraft.textInputManager().stopTextInput(this);
+      }
+   }
+
+   @Override
+   public void removed() {
+      if (this.minecraft != null) {
+         this.minecraft.textInputManager().stopTextInput(this);
+      }
+      super.removed();
+   }
+
    @Override
    public boolean charTyped(net.minecraft.client.input.CharacterEvent e) {
       if (this.openDropdown instanceof ColorPicker cp && cp.hexFocused) {
@@ -383,7 +477,9 @@ public abstract class VibeScreen extends VibeBaseScreen {
       }
       if (this.typing != null) {
          int k = e.key();
-         if (k == com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE) {
+         if (e.isPaste()) {
+            this.typing.paste(this.minecraft.keyboardHandler.getClipboard());
+         } else if (k == com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE) {
             this.typing.backspace();
          } else if (k == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE || k == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || k == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER) {
             this.typing = null;
@@ -405,6 +501,16 @@ public abstract class VibeScreen extends VibeBaseScreen {
       double my = e.y();
       if (this.typing != null && !this.typing.contains(mx, my)) {
          this.typing = null;
+      }
+      int edge = Keys.button(e) == 0 ? this.edgeAt(mx, my) : 0;
+      if (edge != 0) {
+         this.resizing = edge;
+         this.resizeDirX = Math.abs(mx - this.px) <= 3 ? -1 : 1;
+         this.resizeX = mx;
+         this.resizeY = my;
+         this.resizeW = PANEL_W;
+         this.resizeH = HEADER + this.listH + (ROW_H + GAP + 5) + PAD + 2;
+         return true;
       }
       if (this.listening != null && Keys.button(e) > 1) {
          Keybind k = this.listening;
@@ -430,7 +536,7 @@ public abstract class VibeScreen extends VibeBaseScreen {
       if (this.inList(mx, my)) {
          for (Row r : this.rows) {
             if (r.contains(mx, my)) {
-               r.click(mx, my);
+               if (!r.locked.getAsBoolean()) r.click(mx, my);
                return true;
             }
          }
@@ -440,6 +546,20 @@ public abstract class VibeScreen extends VibeBaseScreen {
 
    @Override
    public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
+      if (this.resizing != 0) {
+         Theme.Config tc = Theme.get();
+         // The panel stays centred, so it grows by twice the drag to keep the edge under the mouse.
+         if ((this.resizing & 1) != 0) {
+            tc.settingsW = Math.max(220, Math.min(520, this.resizeW + (int)Math.round((e.x() - this.resizeX) * 2 * this.resizeDirX)));
+         }
+         if ((this.resizing & 2) != 0) {
+            int needed = HEADER + this.contentH + (ROW_H + GAP + 5) + PAD + 2;
+            tc.settingsH = Math.max(140, Math.min(Math.min(this.height - 20, needed), this.resizeH + (int)Math.round((e.y() - this.resizeY) * 2)));
+         }
+         this.place();
+         this.layout();
+         return true;
+      }
       if (this.dragging != null) {
          this.dragging.drag(e.x());
          return true;
@@ -453,6 +573,13 @@ public abstract class VibeScreen extends VibeBaseScreen {
 
    @Override
    public boolean mouseReleased(MouseButtonEvent e) {
+      if (this.resizing != 0) {
+         this.resizing = 0;
+         Theme.save();
+         // Re-wrap text rows for the new width.
+         this.init();
+         return true;
+      }
       this.dragging = null;
       if (this.openDropdown instanceof ColorPicker cp) {
          cp.dragPart = 0;
@@ -498,6 +625,8 @@ public abstract class VibeScreen extends VibeBaseScreen {
       public int w;
       public int h = ROW_H;
       protected float hoverAnim;
+      /** Greyed out and can't be clicked while this is true. */
+      public java.util.function.BooleanSupplier locked = () -> false;
 
       protected Row(String label) {
          this.label = label;
@@ -735,6 +864,8 @@ public abstract class VibeScreen extends VibeBaseScreen {
       final Consumer<String> set;
       final String placeholder;
       final int max;
+      /** Lets "§" through, for boxes that take Minecraft colour codes. */
+      boolean allowSection;
 
       public TextInput(String label, String placeholder, int max, Supplier<String> get, Consumer<String> set) {
          super(label);
@@ -742,6 +873,12 @@ public abstract class VibeScreen extends VibeBaseScreen {
          this.max = max;
          this.get = get;
          this.set = set;
+      }
+
+      /** This box takes Minecraft colour / format codes: "§" may be typed or pasted too. */
+      public TextInput codes() {
+         this.allowSection = true;
+         return this;
       }
 
       boolean focused() {
@@ -761,13 +898,29 @@ public abstract class VibeScreen extends VibeBaseScreen {
       @Override
       protected void click(double mx, double my) {
          VibeScreen.this.typing = this.focused() ? null : this;
+         VibeScreen.this.syncTextInput();
       }
 
       void type(int codepoint) {
          String v = this.get.get();
-         if (codepoint >= 32 && codepoint != 127 && codepoint != 0xA7 && v.length() < this.max) {
+         if (codepoint >= 32 && codepoint != 127 && (codepoint != 0xA7 || this.allowSection) && v.length() < this.max) {
             this.set.accept(v + new String(Character.toChars(codepoint)));
          }
+      }
+
+      /** Ctrl+V: appends the clipboard text (one line, no colour codes) up to the length limit. */
+      void paste(String clip) {
+         if (clip == null) {
+            return;
+         }
+         StringBuilder add = new StringBuilder();
+         String v = this.get.get();
+         clip.codePoints().filter(c -> c >= 32 && c != 127 && (c != 0xA7 || this.allowSection)).forEach(add::appendCodePoint);
+         String out = v + add;
+         if (out.length() > this.max) {
+            out = out.substring(0, this.max);
+         }
+         this.set.accept(out);
       }
 
       void backspace() {
@@ -801,6 +954,26 @@ public abstract class VibeScreen extends VibeBaseScreen {
          }
          int col = empty && !this.focused() ? TEXT_DIM : TEXT;
          Fonts.text(g, VibeScreen.this.font, shown, this.x + this.w - 7 - Fonts.width(VibeScreen.this.font, shown), ty, col, false);
+      }
+   }
+
+   /** Row that runs something when clicked. */
+   public class Action extends Row {
+      final Runnable run;
+
+      public Action(String label, Runnable run) {
+         super(label);
+         this.run = run;
+      }
+
+      @Override
+      protected String value() {
+         return "↺";
+      }
+
+      @Override
+      protected void click(double mx, double my) {
+         this.run.run();
       }
    }
 
@@ -875,38 +1048,75 @@ public abstract class VibeScreen extends VibeBaseScreen {
          }
       }
 
+      /** Columns the open list uses: a long list (like the font list) wraps into more columns instead of running off screen. */
+      int cols() {
+         int fit = Math.max(1, (VibeScreen.this.height - 8 - 4) / ITEM_H);
+         int maxCols = Math.max(1, (VibeScreen.this.width - 8) / Math.max(1, this.w));
+         return Math.max(1, Math.min(maxCols, (this.options.length + fit - 1) / fit));
+      }
+
+      int rows() {
+         int c = this.cols();
+         return (this.options.length + c - 1) / c;
+      }
+
+      int listW() {
+         return this.w * this.cols();
+      }
+
+      /** Left edge of the open list: a wide (multi-column) list is moved left so it stays on screen. */
+      int listX() {
+         return Math.max(4, Math.min(this.x, VibeScreen.this.width - 4 - this.listW()));
+      }
+
       int listY() {
-         return this.y + this.h + 2;
+         // Open upwards (or as high as needed) when a long list would run off the bottom of the screen.
+         int below = this.y + this.h + 2;
+         int bottom = VibeScreen.this.height - 4;
+         if (below + this.listH() <= bottom) {
+            return below;
+         }
+         int above = this.y - 2 - this.listH();
+         return above >= 4 ? above : Math.max(4, bottom - this.listH());
       }
 
       int listH() {
-         return this.options.length * ITEM_H + 4;
+         return this.rows() * ITEM_H + 4;
       }
 
       public int hoveredItem(double mx, double my) {
          int ly = this.listY() + 2;
-         return mx >= this.x && mx < this.x + this.w && my >= ly && my < ly + this.options.length * ITEM_H ? (int)((my - ly) / ITEM_H) : -1;
+         int lx = this.listX();
+         if (mx < lx || mx >= lx + this.listW() || my < ly || my >= ly + this.rows() * ITEM_H) {
+            return -1;
+         }
+         int i = (int)((mx - lx) / this.w) * this.rows() + (int)((my - ly) / ITEM_H);
+         return i < this.options.length ? i : -1;
       }
 
       void drawList(GuiGraphicsExtractor g, float anim, int mx, int my, boolean interactive) {
          float e = ease(anim);
          int vis = Math.max(1, Math.round(this.listH() * e));
          int ly = this.listY();
+         int lx = this.listX();
+         int lw = this.listW();
+         int rows = this.rows();
          int slide = Math.round((1.0F - e) * -6.0F);
-         Draw.roundFill(g, this.x, ly, this.w, vis, Theme.radius(), alpha(0xF60E0E14, e));
-         Draw.roundOutline(g, this.x, ly, this.w, vis, Theme.radius(), alpha(0x30FFFFFF, e));
-         g.enableScissor(this.x, ly, this.x + this.w, ly + vis);
+         Draw.roundFill(g, lx, ly, lw, vis, Theme.radius(), alpha(0xF60E0E14, e));
+         Draw.roundOutline(g, lx, ly, lw, vis, Theme.radius(), alpha(0x30FFFFFF, e));
+         g.enableScissor(lx, ly, lx + lw, ly + vis);
          int hov = interactive ? this.hoveredItem(mx, my) : -1;
          for (int i = 0; i < this.options.length; i++) {
-            int iy = ly + 2 + i * ITEM_H + slide;
+            int ix = lx + i / rows * this.w;
+            int iy = ly + 2 + i % rows * ITEM_H + slide;
             boolean sel = i == this.get.getAsInt();
             if (sel) {
-               Draw.roundFill(g, this.x + 2, iy, this.w - 4, ITEM_H, 3, alpha(ENABLED, e));
+               Draw.roundFill(g, ix + 2, iy, this.w - 4, ITEM_H, 3, alpha(ENABLED, e));
             }
             if (i == hov) {
-               Draw.roundFill(g, this.x + 2, iy, this.w - 4, ITEM_H, 3, alpha(HOVER, e));
+               Draw.roundFill(g, ix + 2, iy, this.w - 4, ITEM_H, 3, alpha(HOVER, e));
             }
-            Fonts.text(g, VibeScreen.this.font, Draw.title(this.options[i]), this.x + 10, iy + 4, alpha(!sel && i != hov ? TEXT_DIM : TEXT, e), false);
+            Fonts.text(g, VibeScreen.this.font, Draw.title(this.options[i]), ix + 10, iy + 4, alpha(!sel && i != hov ? TEXT_DIM : TEXT, e), false);
          }
          g.disableScissor();
       }

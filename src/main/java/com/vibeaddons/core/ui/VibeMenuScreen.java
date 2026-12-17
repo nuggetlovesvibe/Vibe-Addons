@@ -27,14 +27,19 @@ import net.minecraft.network.chat.Component;
  * one of its settings shows that setting on its card; clicking the card opens the settings with it highlighted.
  */
 public class VibeMenuScreen extends VibeBaseScreen {
-   private static final int SIDEBAR_W = 124;
-   private static final int HEADER_H = 30;
-   private static final int FOOTER_H = 14;
-   private static final int CARD_MIN_W = 150;
-   private static final int CARD_H = 46;
+   private static final int SIDEBAR_W = 136;
+   private static final int HEADER_H = 34;
+   private static final int FOOTER_H = 16;
+   private static final int CARD_MIN_W = 180;
+   private static final int CARD_H = 50;
    private int cardH = CARD_H;
-   private static final int GAP = 8;
-   private static final int CAT_TOP = 43;
+   private static final int GAP = 10;
+   private static final int CAT_TOP = 46;
+   /** Default and smallest window size; drag an edge or corner to resize (saved in menu.json). */
+   private static final int DEFAULT_W = 720;
+   private static final int DEFAULT_H = 420;
+   private static final int MIN_W = 460;
+   private static final int MIN_H = 280;
    private static final int LABEL = 0xFF6E6680;
 
    /** Remembered between openings. */
@@ -61,10 +66,16 @@ public class VibeMenuScreen extends VibeBaseScreen {
    /** Setting labels per module, read once per menu opening on the first search. */
    private final Map<Feature, List<String>> settingLabels = new HashMap<>();
    private final float[] catHover = new float[Category.values().length];
+   /** Edges being dragged to resize: 1 left, 2 right, 4 top, 8 bottom. */
+   private int resizing;
+   private double resizeX;
+   private double resizeY;
+   private int resizeW;
+   private int resizeH;
 
-   /** Opens the menu in the layout chosen in Settings. */
+   /** Opens the main menu. */
    public static Screen open(Screen parent) {
-      return Theme.layout() == Theme.TABS ? new VibeTabsScreen(parent) : new VibeMenuScreen(parent);
+      return new VibeMenuScreen(parent);
    }
 
    public VibeMenuScreen(Screen parent) {
@@ -83,19 +94,7 @@ public class VibeMenuScreen extends VibeBaseScreen {
 
    @Override
    protected void init() {
-      this.ww = Math.min(this.width - 30, 600);
-      this.wh = Math.min(this.height - 30, 340);
-      this.wx = (this.width - this.ww) / 2;
-      this.wy = (this.height - this.wh) / 2;
-      this.cx = this.wx + SIDEBAR_W + 10;
-      this.cy = this.wy + HEADER_H + 8;
-      this.cw = this.ww - SIDEBAR_W - 20;
-      this.ch = this.wh - HEADER_H - 12 - FOOTER_H;
-      // Category rows shrink on small windows so the config block and Edit GUI never overlap them.
-      this.rowH = Math.max(10, Math.min(15, (this.wh - CAT_TOP - 78 - 36) / Category.values().length));
-
-      int sw = Math.min(130, this.cw / 2 - 10);
-      this.search = new EditBox(this.font, this.wx + this.ww - sw - 12, this.wy + 10, sw, 12, Component.literal("Search"));
+      this.search = new EditBox(this.font, 0, 0, 100, 12, Component.literal("Search"));
       this.search.setHint(Component.literal("§8Search modules & settings..."));
       this.search.setBordered(false);
       this.search.setValue(this.query);
@@ -105,15 +104,51 @@ public class VibeMenuScreen extends VibeBaseScreen {
          this.layout();
       });
       this.addRenderableWidget(this.search);
+      this.place();
+   }
+
+   /** Window size and position: the saved size, centred, clamped to the screen. */
+   private void place() {
+      Theme.Config t = Theme.get();
+      this.ww = Math.max(Math.min(MIN_W, this.width - 16), Math.min(this.width - 16, t.menuW > 0 ? t.menuW : DEFAULT_W));
+      this.wh = Math.max(Math.min(MIN_H, this.height - 16), Math.min(this.height - 16, t.menuH > 0 ? t.menuH : DEFAULT_H));
+      this.wx = (this.width - this.ww) / 2;
+      this.wy = (this.height - this.wh) / 2;
+      this.cx = this.wx + SIDEBAR_W + 12;
+      this.cy = this.wy + HEADER_H + 10;
+      this.cw = this.ww - SIDEBAR_W - 24;
+      this.ch = this.wh - HEADER_H - 14 - FOOTER_H;
+      // Category rows shrink on small windows so the buttons at the bottom never overlap them.
+      this.rowH = Math.max(11, Math.min(18, (this.wh - CAT_TOP - 86 - 36) / Category.values().length));
+      int sw = Math.min(160, this.cw / 2 - 10);
+      this.search.setX(this.wx + this.ww - sw - 14);
+      this.search.setY(this.wy + 12);
+      this.search.setWidth(sw);
       this.layout();
+   }
+
+   /** Window edges under the mouse: 1 left, 2 right, 4 top, 8 bottom (corners combine two). */
+   private int edgeAt(double mx, double my) {
+      int e = 0;
+      boolean inY = my >= this.wy - 4 && my <= this.wy + this.wh + 4;
+      boolean inX = mx >= this.wx - 4 && mx <= this.wx + this.ww + 4;
+      if (inY && Math.abs(mx - this.wx) <= 4) {
+         e |= 1;
+      }
+      if (inY && Math.abs(mx - (this.wx + this.ww)) <= 4) {
+         e |= 2;
+      }
+      if (inX && Math.abs(my - this.wy) <= 3) {
+         e |= 4;
+      }
+      if (inX && Math.abs(my - (this.wy + this.wh)) <= 4) {
+         e |= 8;
+      }
+      return e;
    }
 
    private boolean searching() {
       return !this.query.isBlank();
-   }
-
-   private boolean matches(Feature f) {
-      return this.nameMatches(f) || this.settingMatch(f) != null;
    }
 
    private boolean nameMatches(Feature f) {
@@ -173,9 +208,8 @@ public class VibeMenuScreen extends VibeBaseScreen {
    private void layout() {
       List<Card> old = new ArrayList<>(this.cards);
       this.cards.clear();
-      boolean list = Theme.layout() == Theme.LIST;
-      this.cardH = list ? 24 : (Theme.get().descriptions ? CARD_H : 26);
-      int cols = list ? 1 : Math.max(1, (this.cw + GAP) / (CARD_MIN_W + GAP));
+      this.cardH = Theme.get().descriptions ? CARD_H : 28;
+      int cols = Math.max(1, (this.cw + GAP) / (CARD_MIN_W + GAP));
       int cardW = (this.cw - (cols - 1) * GAP) / cols;
       List<Feature> fs = this.shown();
       for (int i = 0; i < fs.size(); i++) {
@@ -259,13 +293,41 @@ public class VibeMenuScreen extends VibeBaseScreen {
       this.drawHeader(g);
       super.extractRenderState(g, mx, my, partialTick);
       this.drawContent(g, mx, my);
+      this.drawResize(g, mx, my);
+   }
+
+   /** Accent marks on the edges you can drag to resize, and a grip in the bottom-right corner. */
+   private void drawResize(GuiGraphicsExtractor g, int mx, int my) {
+      int e = this.resizing != 0 ? this.resizing : this.edgeAt(mx, my);
+      int col = Theme.accent(0.85F);
+      int r = Theme.radius() + 4;
+      if ((e & 1) != 0) {
+         g.fill(this.wx, this.wy + r, this.wx + 1, this.wy + this.wh - r, col);
+      }
+      if ((e & 2) != 0) {
+         g.fill(this.wx + this.ww - 1, this.wy + r, this.wx + this.ww, this.wy + this.wh - r, col);
+      }
+      if ((e & 4) != 0) {
+         g.fill(this.wx + r, this.wy, this.wx + this.ww - r, this.wy + 1, col);
+      }
+      if ((e & 8) != 0) {
+         g.fill(this.wx + r, this.wy + this.wh - 1, this.wx + this.ww - r, this.wy + this.wh, col);
+      }
+      int gx = this.wx + this.ww - 5;
+      int gy = this.wy + this.wh - 5;
+      int gc = e != 0 ? col : 0x40FFFFFF;
+      for (int i = 0; i < 3; i++) {
+         for (int j = 0; j <= i; j++) {
+            g.fill(gx - j * 3, gy - (i - j) * 3, gx - j * 3 + 1, gy - (i - j) * 3 + 1, gc);
+         }
+      }
    }
 
    private void drawSidebar(GuiGraphicsExtractor g, int mx, int my) {
       Font f = this.font;
       int x = this.wx + 10;
-      Draw.roundFill(g, x, this.wy + 11, 7, 7, 3, Theme.accent());
-      Fonts.text(g, f, "Vibe Addons", x + 11, this.wy + 11, -1, false);
+      Draw.roundFill(g, x, this.wy + 13, 7, 7, 3, Theme.accent());
+      Fonts.text(g, f, "Vibe Addons", x + 11, this.wy + 13, -1, false);
       Fonts.text(g, f, "CATEGORIES", x, this.wy + CAT_TOP - 12, LABEL, false);
       int hovered = this.catAt(mx, my);
       Category[] cats = Category.values();
@@ -301,22 +363,22 @@ public class VibeMenuScreen extends VibeBaseScreen {
       boolean hu = mx >= this.wx + 5 && mx < this.wx + SIDEBAR_W - 5 && my >= y - 3 && my < y + 10;
       drawUpdateButton(g, f, this.wx + 6, y - 4, SIDEBAR_W - 12, 16, hu);
       // Changelog, Settings and Edit GUI buttons, above the version.
-      int ly = this.wy + this.wh - 78;
+      int ly = this.wy + this.wh - 86;
       boolean hl = this.overChangelog(mx, my);
-      Draw.roundFill(g, this.wx + 6, ly, SIDEBAR_W - 12, 18, Theme.radius(), hl ? VibeScreen.HOVER : 0x14FFFFFF);
-      Fonts.text(g, f, "≡", this.wx + 13, ly + 5, hl ? VibeScreen.ACCENT : VibeScreen.TEXT_DIM, false);
-      Fonts.text(g, f, "Changelog", this.wx + 27, ly + 5, hl ? VibeScreen.TEXT : VibeScreen.TEXT_DIM, false);
-      int sy = this.wy + this.wh - 58;
+      Draw.roundFill(g, this.wx + 6, ly, SIDEBAR_W - 12, 20, Theme.radius(), hl ? VibeScreen.HOVER : 0x14FFFFFF);
+      Fonts.text(g, f, "≡", this.wx + 13, ly + 6, hl ? VibeScreen.ACCENT : VibeScreen.TEXT_DIM, false);
+      Fonts.text(g, f, "Changelog", this.wx + 27, ly + 6, hl ? VibeScreen.TEXT : VibeScreen.TEXT_DIM, false);
+      int sy = this.wy + this.wh - 62;
       boolean hs = this.overSettings(mx, my);
-      Draw.roundFill(g, this.wx + 6, sy, SIDEBAR_W - 12, 18, Theme.radius(), hs ? VibeScreen.HOVER : 0x14FFFFFF);
-      Fonts.text(g, f, "⚙", this.wx + 13, sy + 5, hs ? VibeScreen.ACCENT : VibeScreen.TEXT_DIM, false);
-      Fonts.text(g, f, "Settings", this.wx + 27, sy + 5, hs ? VibeScreen.TEXT : VibeScreen.TEXT_DIM, false);
+      Draw.roundFill(g, this.wx + 6, sy, SIDEBAR_W - 12, 20, Theme.radius(), hs ? VibeScreen.HOVER : 0x14FFFFFF);
+      Fonts.text(g, f, "⚙", this.wx + 13, sy + 6, hs ? VibeScreen.ACCENT : VibeScreen.TEXT_DIM, false);
+      Fonts.text(g, f, "Settings", this.wx + 27, sy + 6, hs ? VibeScreen.TEXT : VibeScreen.TEXT_DIM, false);
       int by = this.wy + this.wh - 38;
       boolean he = this.overEditGui(mx, my);
-      Draw.roundFill(g, this.wx + 6, by, SIDEBAR_W - 12, 18, Theme.radius(), he ? VibeScreen.HOVER : 0x14FFFFFF);
-      drawEditIcon(g, this.wx + 11, by + 4, he);
-      Fonts.text(g, f, "Edit GUI", this.wx + 27, by + 5, he ? VibeScreen.TEXT : VibeScreen.TEXT_DIM, false);
-      Fonts.text(g, f, "V" + VibeAddons.version(), x, this.wy + this.wh - 14, LABEL, false);
+      Draw.roundFill(g, this.wx + 6, by, SIDEBAR_W - 12, 20, Theme.radius(), he ? VibeScreen.HOVER : 0x14FFFFFF);
+      drawEditIcon(g, this.wx + 11, by + 5, he);
+      Fonts.text(g, f, "Edit GUI", this.wx + 27, by + 6, he ? VibeScreen.TEXT : VibeScreen.TEXT_DIM, false);
+      Fonts.text(g, f, "V" + VibeAddons.version(), x, this.wy + this.wh - 15, LABEL, false);
    }
 
    /** Update status as a button, shared by every menu layout. */
@@ -355,18 +417,18 @@ public class VibeMenuScreen extends VibeBaseScreen {
    }
 
    private boolean overChangelog(double mx, double my) {
-      int ly = this.wy + this.wh - 78;
-      return mx >= this.wx + 6 && mx < this.wx + SIDEBAR_W - 6 && my >= ly && my < ly + 18;
+      int ly = this.wy + this.wh - 86;
+      return mx >= this.wx + 6 && mx < this.wx + SIDEBAR_W - 6 && my >= ly && my < ly + 20;
    }
 
    private boolean overSettings(double mx, double my) {
-      int sy = this.wy + this.wh - 58;
-      return mx >= this.wx + 6 && mx < this.wx + SIDEBAR_W - 6 && my >= sy && my < sy + 18;
+      int sy = this.wy + this.wh - 62;
+      return mx >= this.wx + 6 && mx < this.wx + SIDEBAR_W - 6 && my >= sy && my < sy + 20;
    }
 
    private boolean overEditGui(double mx, double my) {
       int by = this.wy + this.wh - 38;
-      return mx >= this.wx + 6 && mx < this.wx + SIDEBAR_W - 6 && my >= by && my < by + 18;
+      return mx >= this.wx + 6 && mx < this.wx + SIDEBAR_W - 6 && my >= by && my < by + 20;
    }
 
    /** 11x11 blueprint grid with a pencil drawing across it. */
@@ -388,7 +450,7 @@ public class VibeMenuScreen extends VibeBaseScreen {
 
    private void drawHeader(GuiGraphicsExtractor g) {
       int x = this.wx + SIDEBAR_W + 12;
-      int y = this.wy + 11;
+      int y = this.wy + 13;
       String title = this.searching() ? "Search" : selected.displayName;
       Fonts.text(g, this.font, title, x, y, -1, true);
       int sep = x + Fonts.width(this.font, title) + 8;
@@ -402,9 +464,9 @@ public class VibeMenuScreen extends VibeBaseScreen {
       String sub = this.cards.size() + (this.cards.size() == 1 ? " module" : " modules") + " · " + on + " on";
       Fonts.text(g, this.font, sub, sep + 8, y, VibeScreen.TEXT_DIM, false);
       int bx = this.search.getX() - 6;
-      Draw.roundFill(g, bx - 10, this.wy + 7, this.search.getWidth() + 18, 16, 8, 0x1AFFFFFF);
-      Draw.roundOutline(g, bx - 10, this.wy + 7, this.search.getWidth() + 18, 16, 8, this.search.isFocused() ? Theme.accent(0.8F) : 0x1FFFFFFF);
-      Fonts.text(g, this.font, "⌕", bx - 6, this.wy + 11, VibeScreen.TEXT_DIM, false);
+      Draw.roundFill(g, bx - 10, this.wy + 9, this.search.getWidth() + 18, 16, 8, 0x1AFFFFFF);
+      Draw.roundOutline(g, bx - 10, this.wy + 9, this.search.getWidth() + 18, 16, 8, this.search.isFocused() ? Theme.accent(0.8F) : 0x1FFFFFFF);
+      Fonts.text(g, this.font, "⌕", bx - 6, this.wy + 13, VibeScreen.TEXT_DIM, false);
    }
 
    private static int mix(int a, int b, float t) {
@@ -472,9 +534,7 @@ public class VibeMenuScreen extends VibeBaseScreen {
          Draw.roundFill(g, sx, y + 7, sw, 9, 4, mix(0x33FFFFFF, Theme.accent(), l));
          Draw.roundFill(g, sx + 1 + Math.round((sw - 9) * VibeScreen.ease(l)), y + 8, 7, 7, 3, 0xFFFFFFFF);
          int nameCol = mix(0xFF7E7E8C, 0xFFFFFFFF, Math.max(l, c.hover * 0.6F));
-         String state = l > 0.5F ? "ON" : "OFF";
-         Fonts.text(g, f, state, sx - (c.hasSettings ? 17 : 2) - Fonts.width(f, state), y + 8, l > 0.5F ? Theme.accentLight() : 0xFF5E5E6A, false);
-         int nameW = c.w - 20 - sw - 12 - (c.hasSettings ? 14 : 0) - Fonts.width(f, "OFF") - 4;
+         int nameW = c.w - 20 - sw - 12 - (c.hasSettings ? 18 : 0);
          String name = Draw.title(c.feature.name);
          // While searching, the category sits on the title line: "Name || Category".
          String catTag = this.searching() ? " || " + c.feature.category.displayName : "";
@@ -512,7 +572,7 @@ public class VibeMenuScreen extends VibeBaseScreen {
          } else if (c.setting != null) {
             String line = "⚙ " + Draw.title(c.setting);
             int lx = x + 19 + Fonts.width(f, name) + catW + 10;
-            int maxW = sx - (c.hasSettings ? 17 : 2) - Fonts.width(f, "OFF") - 8 - lx;
+            int maxW = sx - (c.hasSettings ? 17 : 2) - 8 - lx;
             while (line.length() > 3 && Fonts.width(f, line) > maxW) {
                line = line.substring(0, line.length() - 1);
             }
@@ -560,9 +620,9 @@ public class VibeMenuScreen extends VibeBaseScreen {
          int thumbY = this.cy + (int)Math.round((this.ch - thumbH) * (this.scroll / (this.contentH - this.ch)));
          Draw.roundFill(g, this.wx + this.ww - 5, thumbY, 2, thumbH, 1, Theme.accent(0.6F));
       }
-      String hint = "Click a module to turn it on or off. ⚙ or right-click opens its settings.";
+      String hint = "Click to turn on or off  ·  ⚙ or right-click for settings  ·  Drag the edges to resize";
       if (Fonts.width(f, hint) > this.cw) {
-         hint = "Click to toggle. ⚙ = settings.";
+         hint = "Click to toggle  ·  ⚙ = settings";
       }
       Fonts.text(g, f, hint, this.cx, this.wy + this.wh - FOOTER_H + 1, LABEL, false);
    }
@@ -603,9 +663,18 @@ public class VibeMenuScreen extends VibeBaseScreen {
    public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
       double mx = e.x();
       double my = e.y();
+      int edge = Keys.button(e) == 0 ? this.edgeAt(mx, my) : 0;
+      if (edge != 0) {
+         this.resizing = edge;
+         this.resizeX = mx;
+         this.resizeY = my;
+         this.resizeW = this.ww;
+         this.resizeH = this.wh;
+         return true;
+      }
       // The whole drawn pill is the search bar, not just the (smaller) text box inside it.
       int bx = this.search.getX() - 16;
-      if (mx >= bx && mx <= bx + this.search.getWidth() + 18 && my >= this.wy + 7 && my <= this.wy + 23) {
+      if (mx >= bx && mx <= bx + this.search.getWidth() + 18 && my >= this.wy + 9 && my <= this.wy + 25) {
          this.setFocused(this.search);
          this.search.setFocused(true);
          if (mx >= this.search.getX()) {
@@ -667,6 +736,41 @@ public class VibeMenuScreen extends VibeBaseScreen {
          }
       }
       return false;
+   }
+
+   @Override
+   public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
+      if (this.resizing != 0) {
+         // The window stays centred, so it grows by twice the drag to keep the edge under the mouse.
+         Theme.Config t = Theme.get();
+         int ddx = (int)Math.round((e.x() - this.resizeX) * 2);
+         int ddy = (int)Math.round((e.y() - this.resizeY) * 2);
+         if ((this.resizing & 1) != 0) {
+            t.menuW = this.resizeW - ddx;
+         } else if ((this.resizing & 2) != 0) {
+            t.menuW = this.resizeW + ddx;
+         }
+         if ((this.resizing & 4) != 0) {
+            t.menuH = this.resizeH - ddy;
+         } else if ((this.resizing & 8) != 0) {
+            t.menuH = this.resizeH + ddy;
+         }
+         t.menuW = Math.max(MIN_W, Math.min(this.width - 16, t.menuW));
+         t.menuH = Math.max(MIN_H, Math.min(this.height - 16, t.menuH));
+         this.place();
+         return true;
+      }
+      return super.mouseDragged(e, dx, dy);
+   }
+
+   @Override
+   public boolean mouseReleased(MouseButtonEvent e) {
+      if (this.resizing != 0) {
+         this.resizing = 0;
+         Theme.save();
+         return true;
+      }
+      return super.mouseReleased(e);
    }
 
    @Override

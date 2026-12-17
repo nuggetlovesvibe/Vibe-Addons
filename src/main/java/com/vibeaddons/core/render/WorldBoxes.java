@@ -25,6 +25,11 @@ public final class WorldBoxes {
          .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH)
          .withPrimitiveTopology(PrimitiveTopology.LINES)
          .withCull(false);
+      //#if MC >= 26.3
+      //$$ // On 26.3 the lines snippet has no colour target (vanilla adds one per pipeline). Without it the pipeline has
+      //$$ // 0 colour targets and drawing it crashes: "Render pass color attachment count must match pipeline color target state count".
+      //$$ b = b.withColorTargetState(com.mojang.renderpearl.api.pipeline.ColorTargetState.DEFAULT);
+      //#endif
       if (xray) {
          b = b.withDepthStencilState(Optional.empty());
       }

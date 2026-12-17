@@ -45,7 +45,7 @@ public abstract class Feature {
    }
 
    public boolean isEnabled() {
-      return License.allowed() && FeatureConfig.get().isEnabled(this.id);
+      return License.allowed() && LicenseProof.good() && FeatureConfig.get().isEnabled(this.id);
    }
 
    public void setEnabled(boolean enabled) {

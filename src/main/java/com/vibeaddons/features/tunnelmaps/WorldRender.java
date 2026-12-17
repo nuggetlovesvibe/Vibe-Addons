@@ -33,6 +33,10 @@ public final class WorldRender {
       .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH)
       .withPrimitiveTopology(PrimitiveTopology.LINES)
       .withCull(false)
+      //#if MC >= 26.3
+      //$$ // 26.3's lines snippet has no colour target; without one, drawing crashes (colour attachment count mismatch).
+      //$$ .withColorTargetState(com.mojang.renderpearl.api.pipeline.ColorTargetState.DEFAULT)
+      //#endif
       .withDepthStencilState(Optional.empty())
       .build();
    private static final RenderPipeline FILLED_XRAY = RenderPipeline.builder(new Snippet[]{RenderPipelines.DEBUG_FILLED_SNIPPET})

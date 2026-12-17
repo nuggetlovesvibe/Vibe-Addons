@@ -12,7 +12,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class DungeonGlowMixin {
    @Inject(method = {"isCurrentlyGlowing"}, at = {@At("HEAD")}, cancellable = true)
    private void vibe$dungeonGlow(CallbackInfoReturnable<Boolean> cir) {
-      if (StarMobHighlight.glowColor((Entity)(Object)this) != -1) {
+      if (StarMobHighlight.glowColor((Entity)(Object)this) != -1
+         || com.vibeaddons.features.mobhighlight.MobHighlight.glowColor((Entity)(Object)this) != -1) {
          cir.setReturnValue(true);
       }
    }
@@ -20,6 +21,9 @@ public class DungeonGlowMixin {
    @Inject(method = {"getTeamColor"}, at = {@At("HEAD")}, cancellable = true)
    private void vibe$dungeonGlowColor(CallbackInfoReturnable<Integer> cir) {
       int c = StarMobHighlight.glowColor((Entity)(Object)this);
+      if (c == -1) {
+         c = com.vibeaddons.features.mobhighlight.MobHighlight.glowColor((Entity)(Object)this);
+      }
       if (c != -1) {
          cir.setReturnValue(c);
       }

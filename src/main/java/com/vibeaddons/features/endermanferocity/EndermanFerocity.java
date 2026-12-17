@@ -70,7 +70,6 @@ public final class EndermanFerocity extends Feature {
    private int bossProcs;
    private int bossHits;
    private int sessionProcs;
-   private int bossesKilled;
    private long lastProc;
 
    private EndermanFerocity() {
@@ -344,7 +343,6 @@ public final class EndermanFerocity extends Feature {
    private void endFight(boolean killed) {
       long secs = Math.max(1L, (System.currentTimeMillis() - this.bossStart) / 1000L);
       if (killed && c().chatSummary && this.bossProcs > 0) {
-         this.bossesKilled++;
          Chat.mod("§5Voidgloom §7done: §c" + this.bossProcs + " §7ferocity procs in §f" + secs + "s §8(§7"
             + String.format(Locale.ROOT, "%.1f", this.bossProcs / (double)secs) + "/s"
             + (this.bossHits > 0 ? ", " + String.format(Locale.ROOT, "%.2f", this.bossProcs / (double)this.bossHits) + " per hit" : "") + "§8)");
@@ -355,7 +353,6 @@ public final class EndermanFerocity extends Feature {
 
    void reset() {
       this.sessionProcs = 0;
-      this.bossesKilled = 0;
       this.bossProcs = 0;
       this.bossHits = 0;
       this.recentProcs.clear();

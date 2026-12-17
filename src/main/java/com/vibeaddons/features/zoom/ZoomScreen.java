@@ -19,6 +19,7 @@ public class ZoomScreen extends VibeScreen {
       this.rows.add(new Toggle("Scroll to zoom", () -> c.scrollZoom, v -> c.scrollZoom = v));
       this.rows.add(new Toggle("Smooth zoom", () -> c.smooth, v -> c.smooth = v));
       this.rows.add(new Toggle("Lower mouse sensitivity", () -> c.lowerSensitivity, v -> c.lowerSensitivity = v));
+      this.rows.add(new Toggle("Hide hand while zoomed", () -> c.hideHand, v -> c.hideHand = v));
    }
 
    @Override

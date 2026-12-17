@@ -16,17 +16,6 @@ import org.slf4j.LoggerFactory;
 
 public final class KippyHatLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("vibeaddons", "textures/entity/kippy_hat.png");
-   private static final int SEGMENTS = 48;
-   private static final float BRIM_RADIUS = 0.64F;
-   private static final float BRIM_Y = -0.36F;
-   private static final float APEX_Y = -0.88F;
-   private static final float RIM = 0.05F;
-   private static final float U = 0.006F;
-   private static final float V_CONE = 0.8046875F;
-   private static final float V_RIM0 = 0.8125F;
-   private static final float V_RIM1 = 0.9609375F;
-   private static final float V_STR0 = 0.97265625F;
-   private static final float V_STR1 = 0.99609375F;
    private static boolean failed;
 
    public KippyHatLayer(RenderLayerParent<AvatarRenderState, PlayerModel> var1) {
@@ -46,7 +35,7 @@ public final class KippyHatLayer extends RenderLayer<AvatarRenderState, PlayerMo
             }
 
             var1.pushPose();
-            ((PlayerModel)this.getParentModel()).head.translateAndRotate(var1);
+            this.getParentModel().head.translateAndRotate(var1);
             var2.submitCustomGeometry(var1, RenderTypes.entityCutout(TEXTURE), (var1x, var2x) -> drawHat(var1x, var2x, var3));
             var1.popPose();
          } catch (Throwable var8) {
