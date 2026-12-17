@@ -1,6 +1,11 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.3
+- Storage Overlay: Normal view, pages and slots are clickable again with Item List on
+- Storage Overlay: faster (less drawing and copying every frame)
+- Custom Scoreboard: Corner Roundness now works on every HUD style and background
+
 ## 1.34.2
 - Command Shortcuts: much simpler menu. Your own entries are now just Name, Command and Key (press the key to run it); the confusing "Type" box is gone. Short commands like /d and /gt are a single on/off switch with an optional list
 - Command Shortcuts: fixed /warp <place> (and other real commands) going to the wrong place or saying "no permission" because of a typed shortcut

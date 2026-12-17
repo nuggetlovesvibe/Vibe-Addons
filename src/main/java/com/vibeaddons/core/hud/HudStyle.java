@@ -85,10 +85,15 @@ public final class HudStyle {
    }
 
    public static void box(GuiGraphicsExtractor g, int x, int y, int w, int h, int opacity, boolean outline) {
+      box(g, x, y, w, h, opacity, outline, -1);
+   }
+
+   /** {@code radius}: corner radius for the rounded styles (Wabi, Vibe), -1 for the style's default; e.g. a HUD's own Corner Roundness setting. */
+   public static void box(GuiGraphicsExtractor g, int x, int y, int w, int h, int opacity, boolean outline, int radius) {
       opacity = opacity(opacity);
       float a = Math.max(0, Math.min(100, opacity)) / 100.0F;
       if (wabi()) {
-         int r = Math.max(0, Math.min(10, Math.min(w, h) / 2));
+         int r = Math.max(0, Math.min(radius < 0 ? 10 : radius, Math.min(w, h) / 2));
          // Soft shadow: stacked rings fading outwards (~10px blur, peak alpha 0x50 scaled by opacity).
          for (int i = 5; i >= 1; i--) {
             int s = i * 2;
@@ -127,7 +132,7 @@ public final class HudStyle {
          }
          return;
       }
-      int rr = Theme.radius();
+      int rr = radius < 0 ? Theme.radius() : radius;
       Draw.roundFill(g, x, y, w, h, rr, Math.round(a * 200.0F) << 24 | 0x101014);
       if (outline) {
          Draw.roundOutline(g, x, y, w, h, rr, Math.round(40 + a * 100 * 0.6F) << 24 | 0xE6E6EE);

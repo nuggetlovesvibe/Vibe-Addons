@@ -58,7 +58,8 @@ final class ItemListOverlay {
                draw(acs, g, mx, my);
             }
          });
-         ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> !com.vibeaddons.features.invbuttons.InventoryButtons.click(s, e.x(), e.y(), com.vibeaddons.core.util.Keys.button(e)) && (!active() || !click(acs, e)));
+         // Storage Overlay's buttons, pages and slots win over the item list drawn on top of it.
+         ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> com.vibeaddons.features.storageoverlay.StorageOverlay.INSTANCE.ownsClick(s, e.x(), e.y()) || !com.vibeaddons.features.invbuttons.InventoryButtons.click(s, e.x(), e.y(), com.vibeaddons.core.util.Keys.button(e)) && (!active() || !click(acs, e)));
          ScreenMouseEvents.allowMouseScroll(screen).register((s, mx, my, sx, sy) -> !active() || !scroll(acs, mx, my, sy));
          ScreenKeyboardEvents.allowKeyPress(screen).register((s, e) -> !ItemList.INSTANCE.isEnabled() || !key(acs, e));
          ScreenKeyboardEvents.allowCharType(screen).register((s, e) -> !active() || !type(e));
