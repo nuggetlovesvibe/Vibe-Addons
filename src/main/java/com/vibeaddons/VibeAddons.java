@@ -91,6 +91,7 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.dwarven.PuzzlerFetchur.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dwarven.MetalDetector.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.experiments.ExperimentSolver.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.experiments.AutoExperiment.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.kuudra.KuudraWaypoints.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.diana.DianaGuesser.INSTANCE);
       FeatureManager.register(RenderOptimiser.INSTANCE);
