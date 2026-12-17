@@ -154,6 +154,13 @@ public final class Dojo extends Feature {
          }
          return false;
       });
+      // Start of tick: the attack key is handled later this same tick, so the sword is already swapped when the hit goes out.
+      ClientTickEvents.START_CLIENT_TICK.register(mc -> {
+         try {
+            this.lookSwap(mc);
+         } catch (Throwable ignored) {
+         }
+      });
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
          try {
             this.tick(mc);
@@ -285,6 +292,36 @@ public final class Dojo extends Feature {
    /** Force: a zombie worth minus points (leather helmet, or a "-" in its tag). */
    private static boolean negative(LivingEntity z) {
       return helmet(z) == Items.LEATHER_HELMET || tag(z).contains("-");
+   }
+
+   /** Discipline: hold the right sword for the zombie under the crosshair before the click lands. */
+   private void lookSwap(Minecraft mc) {
+      if (!c().disciplineSwap || !this.active(Test.DISCIPLINE) || mc.level == null || mc.gui.screen() != null) {
+         return;
+      }
+      LocalPlayer p = mc.player;
+      Vec3 eye = p.getEyePosition();
+      Vec3 end = eye.add(p.getViewVector(1.0F).scale(8.0));
+      HitResult block = mc.level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+      double max = block.getType() == HitResult.Type.MISS ? 64.0 : eye.distanceToSqr(block.getLocation());
+      Zombie best = null;
+      for (Zombie z : mc.level.getEntitiesOfClass(Zombie.class, new AABB(eye, end).inflate(1.0), Zombie::isAlive)) {
+         var at = z.getBoundingBox().inflate(0.3).clip(eye, end);
+         if (at.isPresent() && eye.distanceToSqr(at.get()) < max) {
+            max = eye.distanceToSqr(at.get());
+            best = z;
+         }
+      }
+      Item sword = best == null ? null : swordFor(best);
+      if (sword == null || p.getMainHandItem().is(sword)) {
+         return;
+      }
+      for (int i = 0; i < 9; i++) {
+         if (p.getInventory().getItem(i).is(sword)) {
+            p.getInventory().setSelectedSlot(i);
+            return;
+         }
+      }
    }
 
    /** Discipline: the sword this zombie needs, from its helmet or the last word of its tag (Wood/Iron/Gold/Diamond). */
@@ -707,7 +744,7 @@ public final class Dojo extends Feature {
          this.rows.add(new Header("Discipline"));
          this.rows.add(new Toggle("Highlight mobs for your sword", () -> c.disciplineHighlight, v -> c.disciplineHighlight = v));
          this.rows.add(new Toggle("Block wrong-sword hits", () -> c.disciplineBlock, v -> c.disciplineBlock = v));
-         this.rows.add(new Toggle("Swap to the right sword", () -> c.disciplineSwap, v -> c.disciplineSwap = v));
+         this.rows.add(new Toggle("Swap to the right sword on look", () -> c.disciplineSwap, v -> c.disciplineSwap = v));
          this.rows.add(new Header("Mastery"));
          this.rows.add(new Toggle("Lines to the next wool", () -> c.masteryTracers, v -> c.masteryTracers = v));
          this.rows.add(new Slider("How many", 1, 4, 1, () -> c.masteryAmount, v -> c.masteryAmount = (int)Math.round(v), v -> String.valueOf(Math.round(v))));
