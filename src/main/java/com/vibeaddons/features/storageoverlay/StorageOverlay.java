@@ -140,8 +140,30 @@ public final class StorageOverlay extends Feature {
       if (!this.isEnabled() || c().normalView || !(screen instanceof AbstractContainerScreen<?> s)) {
          return false;
       }
-      String t = title(s);
-      return t.equals("Storage") || c().keepOpen && pageKey(t) != null;
+      // Called many times a frame: only re-parse the title when the screen or its title changes.
+      net.minecraft.network.chat.Component tc = s.getTitle();
+      if (s != this.titleScreen || tc != this.titleComp) {
+         this.titleScreen = s;
+         this.titleComp = tc;
+         String t = title(s);
+         this.titleStorage = t.equals("Storage");
+         this.titlePage = pageKey(t) != null;
+      }
+      return this.titleStorage || c().keepOpen && this.titlePage;
+   }
+
+   private Object titleScreen;
+   private Object titleComp;
+   private boolean titleStorage;
+   private boolean titlePage;
+
+   /** True when the full-screen storage GUI has a button, page or slot at this point (other overlays let these clicks through). */
+   public boolean ownsClick(net.minecraft.client.gui.screens.Screen screen, double mx, double my) {
+      if (!this.takesOver(screen)) {
+         return false;
+      }
+      int[] b = this.vanillaBtn;
+      return mx >= b[0] && mx < b[0] + b[2] && my >= b[1] && my < b[1] + b[3] || this.liveAt(mx, my) != null || this.tileAt(mx, my) != null;
    }
 
    /** Storage, Ender Chest and Backpack menus: where the Normal / Custom view toggle applies. */
@@ -196,7 +218,7 @@ public final class StorageOverlay extends Feature {
          if (slot.container == mc.player.getInventory()) {
             continue;
          }
-         ItemStack st = slot.getItem().copy();
+         ItemStack st = slot.getItem();
          items.add(st);
          any |= !st.isEmpty();
       }
@@ -211,6 +233,8 @@ public final class StorageOverlay extends Feature {
       this.load();
       List<ItemStack> old = this.pages.get(key);
       if (old == null || !same(old, items)) {
+         // Copy only when something changed (this runs every 5 ticks while a page is open).
+         items.replaceAll(ItemStack::copy);
          this.pages.put(key, items);
          this.save();
       }
@@ -505,7 +529,9 @@ public final class StorageOverlay extends Feature {
    }
 
    private static void slotBox(GuiGraphicsExtractor g, Font font, ItemStack st, int sx, int sy, int bg) {
-      Draw.roundFill(g, sx + 1, sy + 1, SLOT - 2, SLOT - 2, 3, bg);
+      // Two flat fills (1px cut corners) instead of a rounded shape: hundreds of these are drawn a frame.
+      g.fill(sx + 2, sy + 1, sx + SLOT - 2, sy + SLOT - 1, bg);
+      g.fill(sx + 1, sy + 2, sx + SLOT - 1, sy + SLOT - 2, bg);
       if (!st.isEmpty()) {
          g.item(st, sx + 1, sy + 1);
          g.itemDecorations(font, st, sx + 1, sy + 1);
@@ -587,7 +613,18 @@ public final class StorageOverlay extends Feature {
       }
       // Lay out rows of `cols` pages; a row is as tall as its tallest page.
       int left = px + PAD + 2;
-      int y = 0;
+      int contentTotal = 0;
+      for (int i = 0; i < keys.size(); i += cols) {
+         int rowH = 0;
+         for (int j = i; j < Math.min(keys.size(), i + cols); j++) {
+            String key = keys.get(j);
+            rowH = Math.max(rowH, pageHeight(key.equals(this.liveKey) ? pageIdx.size() : this.pages.get(key).size()));
+         }
+         contentTotal += rowH + PAGE_GAP + 4;
+      }
+      this.contentH = contentTotal;
+      this.scroll = this.clampScroll(this.scroll);
+      int y = this.viewTop - (int)this.scroll;
       for (int i = 0; i < keys.size(); i += cols) {
          int rowH = 0;
          for (int j = i; j < Math.min(keys.size(), i + cols); j++) {
@@ -599,15 +636,6 @@ public final class StorageOverlay extends Feature {
          }
          y += rowH + PAGE_GAP + 4;
       }
-      this.contentH = y;
-      this.scroll = this.clampScroll(this.scroll);
-      int off = this.viewTop - (int)this.scroll;
-      List<Tile> placed = new ArrayList<>();
-      for (Tile t : this.tiles) {
-         placed.add(new Tile(t.key, t.x, t.y + off, t.w, t.h));
-      }
-      this.tiles.clear();
-      this.tiles.addAll(placed);
       g.enableScissor(px + 1, this.viewTop - 2, px + panelW - 1, this.viewBottom);
       String hoveredPage = null;
       boolean inView = my >= this.viewTop && my <= this.viewBottom;
@@ -648,6 +676,9 @@ public final class StorageOverlay extends Feature {
          for (int i = 0; i < items.size(); i++) {
             int sx = t.x + i % 9 * SLOT;
             int sy = t.y + HEADER + i / 9 * SLOT;
+            if (sy + SLOT < this.viewTop || sy > this.viewBottom) {
+               continue;
+            }
             ItemStack st = items.get(i);
             slotBox(g, font, st, sx, sy, 0xFF23232B);
             if (!st.isEmpty() && over && mx >= sx && mx < sx + SLOT && my >= sy && my < sy + SLOT) {

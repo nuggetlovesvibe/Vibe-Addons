@@ -256,14 +256,9 @@ public final class CustomScoreboard extends Feature {
       draw(g, lines, size(lines));
    }
 
-   /** Corner radius for the colour backgrounds, following the HUD style (Wabi 10, NA / SkyHanni square). */
+   /** Corner radius for the colour backgrounds: the scoreboard's own Corner Roundness setting, whatever the HUD style. */
    private static int styleRadius(Config c, int w, int h) {
-      int r = switch (com.vibeaddons.core.hud.HudStyle.style()) {
-         case com.vibeaddons.core.hud.HudStyle.WABI -> 10;
-         case com.vibeaddons.core.hud.HudStyle.NA, com.vibeaddons.core.hud.HudStyle.SKYHANNI -> 0;
-         default -> c.radius;
-      };
-      return Math.max(0, Math.min(r, Math.min(w, h) / 2));
+      return Math.max(0, Math.min(c.radius, Math.min(w, h) / 2));
    }
 
    /** Solid colour or gradient background, in the shape of the current HUD style. */
@@ -340,7 +335,7 @@ public final class CustomScoreboard extends Feature {
       } else if (c.bgMode == 2 || c.bgMode == 3) {
          colourBox(g, c, sz[0], sz[1]);
       } else if (com.vibeaddons.core.hud.HudStyle.themed()) {
-         com.vibeaddons.core.hud.HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
+         com.vibeaddons.core.hud.HudStyle.box(g, 0, 0, sz[0], sz[1], c.background ? c.opacity : 0, c.outline, c.radius);
       } else {
       if (c.background) {
          Draw.roundFill(g, 0, 0, sz[0], sz[1], c.radius, a << 24 | 0x0E0E12);
