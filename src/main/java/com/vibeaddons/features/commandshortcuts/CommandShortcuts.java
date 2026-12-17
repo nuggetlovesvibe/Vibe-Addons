@@ -114,6 +114,13 @@ public final class CommandShortcuts extends Feature {
          return cmd;
       }
       target = strip(target);
+      // A shortcut named after a real command (warp → warp hub) only applies when typed on its own, so
+      // "/warp garden" still goes to the garden.
+      int tsp = target.indexOf(' ');
+      String tHead = tsp < 0 ? target : target.substring(0, tsp);
+      if (!rest.isBlank() && tHead.equalsIgnoreCase(head)) {
+         return cmd;
+      }
       return target + rest;
    }
 

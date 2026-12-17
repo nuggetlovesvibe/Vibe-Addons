@@ -3,6 +3,7 @@
 
 ## 1.34.2
 - Command Shortcuts: simpler menu (one line per shortcut, click to edit; presets have one on/off switch and an optional list), names and folders removed
+- Command Shortcuts: a shortcut named after a real command (like /warp) no longer hijacks that command when you type more after it (/warp garden went to hub)
 - Command Shortcuts: faster lookup, and a key bound to "none" no longer fires
 
 ## 1.34.1
