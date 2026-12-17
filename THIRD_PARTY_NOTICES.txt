@@ -23,6 +23,10 @@ BSD-3-Clause (full text: features/*/LICENSE-BSD-3-Clause.txt, dungeons/qmap/LICE
 BSD-3-Clause (full text: licenses/LICENSE-wabisabi.txt)
   wabisabi: the "Wabi" HUD style.
 
+BSD-3-Clause (full text: licenses/LICENSE-Ionic-BSD-3.txt)
+  Ionic, Copyright (c) 2025, Starred (https://github.com/skies-starred/Ionic).
+  Used in: Auto Experiment.
+
 CC0-1.0 (public domain, no notice required; listed for reference)
   NoammAddons and PackDisabler by Noamm9 (https://github.com/Noamm9), MiningQOL (Commissions HUD and icons),
   Vibe Addons. Data from the SkyHanni-REPO, NotEnoughUpdates repo and SkyCofl.
