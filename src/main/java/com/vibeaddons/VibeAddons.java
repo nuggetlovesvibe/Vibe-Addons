@@ -105,6 +105,8 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(SlotBinding.INSTANCE);
       FeatureManager.register(ItemRarityFeature.INSTANCE);
       FeatureManager.register(ProtectItem.INSTANCE);
+      // Lost from this list in the 1.34.0 Fluffy merge (Fluffy had removed Auto Sell); Vibe keeps it.
+      FeatureManager.register(com.vibeaddons.features.autosell.AutoSell.INSTANCE);
       FeatureManager.register(DarkMode.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.playeresp.PlayerEspFeature.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.kippyhat.KippyHatFeature.INSTANCE);

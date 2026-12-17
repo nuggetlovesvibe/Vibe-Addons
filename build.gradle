@@ -47,6 +47,18 @@ dependencies {
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 	include implementation("org.brotli:dec:0.1.2")
+
+	// Unit and resource checks (src/test), run by `gradlew build` and CI. Test-only: not in the mod jar.
+	testImplementation platform("org.junit:junit-bom:5.13.4")
+	testImplementation "org.junit.jupiter:junit-jupiter"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+test {
+	useJUnitPlatform()
+	// Tests read the project's sources and resources (mixin configs, lang, changelog) relative to this folder.
+	workingDir = projectDir
+	systemProperty "vibe.mc", mc
 }
 
 processResources {

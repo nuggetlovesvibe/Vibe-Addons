@@ -126,6 +126,8 @@ public final class CapeLoader {
       return normalize(found);
    }
 
+   private static final java.util.concurrent.atomic.AtomicInteger UPLOADS = new java.util.concurrent.atomic.AtomicInteger();
+
    /** Starts loading url into img (download or disk cache, decode, upload). */
    public static void load(String url, CapeImage img) {
       POOL.execute(() -> {
@@ -142,6 +144,7 @@ public final class CapeLoader {
    }
 
    public static void release(CapeImage img) {
+      img.released = true;
       Identifier[] ids = img.ids;
       img.ids = new Identifier[0];
       img.state = CapeImage.State.FAILED;
@@ -154,8 +157,14 @@ public final class CapeLoader {
    }
 
    private static void upload(String url, Decoded d, CapeImage img) {
+      if (img.released) {
+         // Released while downloading (cache eviction): uploading now would register textures nobody frees.
+         return;
+      }
       TextureManager tm = Minecraft.getInstance().getTextureManager();
-      String hash = hash(url).substring(0, 16);
+      // A serial per upload keeps ids unique when two images share a URL (a cape and a chat preview), so releasing
+      // one never frees the other's textures.
+      String hash = hash(url).substring(0, 16) + "/" + UPLOADS.getAndIncrement();
       Identifier[] ids = new Identifier[d.frames.size()];
       for (int i = 0; i < ids.length; i++) {
          DynamicTexture tex = new DynamicTexture(() -> "vibeaddons cape", d.w, d.h, false);

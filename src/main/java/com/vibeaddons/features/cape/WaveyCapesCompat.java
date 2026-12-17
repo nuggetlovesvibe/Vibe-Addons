@@ -97,7 +97,15 @@ public final class WaveyCapesCompat {
       Identifier id = VibeAddons.id("wavey_cape_" + next++);
       mc.getTextureManager().register(id, out);
       if (CONVERTED.size() > 256) {
-         CONVERTED.clear(); // old frames get re-made if needed; textures are small
+         // Old frames get re-made if needed. Free their textures too (next tick, after this frame), or every clear
+         // leaked up to 256 textures.
+         Identifier[] old = CONVERTED.values().toArray(new Identifier[0]);
+         CONVERTED.clear();
+         mc.execute(() -> {
+            for (Identifier stale : old) {
+               mc.getTextureManager().release(stale);
+            }
+         });
       }
       CONVERTED.put(key, id);
       return id;
