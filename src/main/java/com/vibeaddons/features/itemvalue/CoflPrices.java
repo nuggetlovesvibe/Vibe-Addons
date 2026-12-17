@@ -36,7 +36,7 @@ import net.minecraft.world.item.ItemStack;
  */
 final class CoflPrices {
    private static final String API = "https://sky.coflnet.com/api";
-   private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+   private static final HttpClient HTTP = com.vibeaddons.core.util.Http.CLIENT;
    private static final Gson GSON = new Gson();
    private static final long AH_TTL = 300_000L;
    private static final long BZ_TTL = 60_000L;

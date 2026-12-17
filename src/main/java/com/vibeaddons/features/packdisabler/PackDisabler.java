@@ -70,7 +70,7 @@ public final class PackDisabler extends Feature {
    private static final String ITEMS_URL = "https://raw.githubusercontent.com/Noamm9/PackDisabler/master/src/main/resources/skyblock-items.json";
    private static final long MAX_PACK = 512L * 1024 * 1024;
    private static final long MAX_ITEMS = 32L * 1024 * 1024;
-   private static final HttpClient HTTP = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(10)).build();
+   private static final HttpClient HTTP = com.vibeaddons.core.util.Http.CLIENT;
 
    private static final Map<String, Identifier> MODELS = new ConcurrentHashMap<>();
    private static final Map<String, String> TEXTURES = new ConcurrentHashMap<>();

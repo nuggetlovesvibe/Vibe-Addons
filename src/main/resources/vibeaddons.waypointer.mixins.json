@@ -1,0 +1,17 @@
+{
+    "required": true,
+    "package": "com.vibeaddons.features.waypointer.mixin.client",
+    "compatibilityLevel": "JAVA_25",
+    "client": [
+        "ClientPacketListenerMixin",
+        "ConnectionMixin",
+        "GameRendererLevelMixin",
+        "GameRendererMixin",
+        "GuiRendererMixin",
+        "MinecraftMixin",
+        "MouseHandlerMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}

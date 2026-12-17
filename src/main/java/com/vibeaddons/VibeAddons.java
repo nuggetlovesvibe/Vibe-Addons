@@ -18,13 +18,11 @@ import com.vibeaddons.features.tunnelmaps.TunnelMapsFeature;
 import com.vibeaddons.core.ui.VibeMenuScreen;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import com.vibeaddons.core.ui.Draw;
 import com.vibeaddons.core.ui.HudMessage;
 import com.vibeaddons.core.update.UpdatePopup;
 import com.vibeaddons.core.update.Updater;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.network.chat.Component;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
@@ -82,6 +80,17 @@ public final class VibeAddons implements ClientModInitializer {
       // Register every feature here. Each one lives in its own package under features/.
       FeatureManager.register(GalaxyHandFeature.INSTANCE);
       FeatureManager.register(TunnelMapsFeature.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.profileviewer.ProfileViewer.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.skilloverflow.SkillOverflow.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemlist.ItemList.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.waypointer.WaypointsFeature.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.croesus.ChestProfit.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.mobhighlight.MobHighlight.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dwarven.PuzzlerFetchur.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dwarven.MetalDetector.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.experiments.ExperimentSolver.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.kuudra.KuudraWaypoints.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.diana.DianaGuesser.INSTANCE);
       FeatureManager.register(RenderOptimiser.INSTANCE);
       FeatureManager.register(ItemAnimations.INSTANCE);
       FeatureManager.register(PlayerDisplay.INSTANCE);
@@ -89,14 +98,16 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(CommandKeybinds.INSTANCE);
       FeatureManager.register(EtherwarpOverlay.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.gyro.GyroOverlay.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.etherwarp.LeftClickEtherwarp.INSTANCE);
       FeatureManager.register(CorpseEsp.INSTANCE);
       FeatureManager.register(SlotBinding.INSTANCE);
       FeatureManager.register(ItemRarityFeature.INSTANCE);
       FeatureManager.register(ProtectItem.INSTANCE);
-      FeatureManager.register(com.vibeaddons.features.autosell.AutoSell.INSTANCE);
       FeatureManager.register(DarkMode.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.playeresp.PlayerEspFeature.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.kippyhat.KippyHatFeature.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.catcosmetics.CatEars.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.catcosmetics.CatTail.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.cape.CapeFeature.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.customnames.CustomNames.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.customitems.CustomItems.INSTANCE);
@@ -107,6 +118,7 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.blockcoords.BlockCoords.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.zoom.Zoom.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.chatpeek.ChatPeek.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.chatextender.ChatExtender.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.chattweaks.ChatTweaks.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.packdisabler.PackDisabler.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.chatreplacements.ChatReplacements.INSTANCE);
@@ -127,6 +139,8 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.togglesprint.ToggleSprint.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.enchantcolors.EnchantColors.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.abilityalert.MiningAbilityAlert.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.lowhealth.LowHealthAlert.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.slayertimer.SlayerTimer.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.particlehider.ParticleHider.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.breaksounds.BreakSounds.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.deployables.DeployableTimer.INSTANCE);
@@ -139,13 +153,42 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.compactdamage.CompactDamage.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.breakticks.BreakTicks.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.profittracker.ProfitTracker.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.slayerprofit.SlayerProfit.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.partyslayer.PartySlayer.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.soundtoggles.SoundToggles.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.scrolltooltips.ScrollableTooltips.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.organdonor.OrganDonorMute.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.endermanferocity.EndermanFerocity.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.slayerbosses.SlayerBosses.Revenant.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.slayerbosses.SlayerBosses.Tarantula.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.slayerbosses.SlayerBosses.Sven.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.slayerbosses.SlayerBosses.Voidgloom.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.slayerbosses.SlayerBosses.Vampire.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.slayerbosses.SlayerBosses.HealthHud.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.keepcursor.KeepCursor.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.StarMobHighlight.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.BloodCampHelper.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.F7Helpers.Dragons.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.F7Helpers.Relics.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.F7Helpers.Melody.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.F7Helpers.Blessings.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.MoreHelpers.Mimic.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.MoreHelpers.Terracotta.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.MoreHelpers.SpringBoots.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.MoreHelpers.FireFreeze.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.MoreHelpers.FarmingHud.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.MoreHelpers.Jacob.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.MoreHelpers.SeaCreatures.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.PickedHelpers.Teammates.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.PickedHelpers.TrophyFish.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.PickedHelpers.SackValue.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.equipment.EquipmentDisplay.INSTANCE);
+
+
+      FeatureManager.register(com.vibeaddons.features.garden.VisitorHelper.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.garden.PestTracker.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.powder.Powder.Display.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.powder.Powder.Tracker.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.DoorEsp.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.LeapMenu.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.MageBeam.INSTANCE);
@@ -170,6 +213,37 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.timers.MaskTimers.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.partyfinder.PartyFinderHelper.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.timers.SkyblockKick.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.bobber.BobberTimer.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.chocolate.ChocolateFactory.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.crystalhollows.CrystalMap.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.crystalhollows.CrystalWaypoints.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.fancytab.FancyTabList.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.fullinv.FullInventory.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.signcalc.SignCalculator.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.wardrobekeys.WardrobeKeys.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.mirrorverse.Mirrorverse.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.rift.Rift.Time.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.rift.Rift.Motes.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.rift.Rift.Effigies.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.rift.Rift.Vampire.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.rift.Rift.Highlight.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.rift.RiftWaypoints.Souls.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.rift.RiftWaypoints.Effigies.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.rift.RiftWaypoints.Parkour.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.clock.Clock.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.carnival.Carnival.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.foraging.ForagingHelpers.Galatea.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.foraging.ForagingHelpers.Hotf.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.mininghelpers.MiningHelpers.Fossil.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.mininghelpers.MiningHelpers.Ghosts.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.mininghelpers.MiningHelpers.Events.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.bobber.HideBobbers.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.crimson.CrimsonHelper.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.garden.ComposterDisplay.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.minion.MinionHelper.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.invbuttons.InventoryButtons.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemrename.ItemRename.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.chatimage.ChatImagePreview.INSTANCE);
       com.vibeaddons.core.util.PartyTracker.register();
       com.vibeaddons.core.util.Ticks.register();
       com.vibeaddons.core.util.F7.register();
@@ -184,6 +258,7 @@ public final class VibeAddons implements ClientModInitializer {
       Updater.checkAsync();
       // Right Shift opens the main menu by default.
       menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.vibeaddons.menu", InputConstants.Type.KEYSYM, InputConstants.KEY_RSHIFT, KEY_CATEGORY));
+      net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(VibeAddons::fixBadKeys);
       ClientTickEvents.END_CLIENT_TICK.register(client -> {
          while (menuKey.consumeClick()) {
             openMenu = true;
@@ -205,8 +280,30 @@ public final class VibeAddons implements ClientModInitializer {
          }
          if (Updater.state() == Updater.State.AVAILABLE && !announced && client.player != null) {
             announced = true;
-            HudMessage.show(Draw.title("§dVibe Addons V" + Updater.latestVersion() + " is out §7- open any menu or /vibe update"), 8000L);
+            // Chat line instead of the on-screen text; the corner bubble (UpdatePopup) still shows in menus.
+            com.vibeaddons.core.util.Chat.mod("§fUpdate available: §dV" + Updater.latestVersion() + " §7(you have V" + Updater.currentVersion() + "). §fType §d/vibe update §for open any menu to install it.");
          }
       });
+   }
+
+   /**
+    * Older builds registered some unbound keys with code -1, which Minecraft saved to options.txt as
+    * "key.keyboard.-1". On 26.3 that index crashes key polling, so reset any keyboard binding with an
+    * impossible code to unbound and save the fixed options.
+    */
+   private static void fixBadKeys(net.minecraft.client.Minecraft mc) {
+      boolean changed = false;
+      for (KeyMapping m : mc.options.keyMappings) {
+         InputConstants.Key k = KeyMappingHelper.getBoundKeyOf(m);
+         if (k.getType() == InputConstants.Type.KEYSYM && (k.getValue() < 0 || k.getValue() > 511)) {
+            org.slf4j.LoggerFactory.getLogger("vibeaddons").warn("Resetting key {} with invalid code {} to unbound", m.getName(), k.getValue());
+            m.setKey(InputConstants.UNKNOWN);
+            changed = true;
+         }
+      }
+      if (changed) {
+         KeyMapping.resetMapping();
+         mc.options.save();
+      }
    }
 }

@@ -17,6 +17,8 @@ import net.minecraft.world.scores.Scoreboard;
  * with the tab list ("Area: ...") as a fallback. Reads the vanilla scoreboard only; needs no other mod.
  */
 public final class Area {
+   /** Compiled once instead of on every call (same regex as before). */
+   private static final java.util.regex.Pattern RX_SPACES = java.util.regex.Pattern.compile("\\s+");
    public static final Set<String> TUNNEL_AREAS = Set.of("Glacite Tunnels", "Dwarven Base Camp", "Great Glacite Lake", "Fossil Research Center");
    private static String cached = "";
    private static long cachedAt;
@@ -53,7 +55,7 @@ public final class Area {
             b.append(' ');
          }
       }
-      return b.toString().replaceAll("\\s+", " ").trim();
+      return RX_SPACES.matcher(b.toString()).replaceAll(" ").trim();
    }
 
    public static List<String> sidebarLines() {

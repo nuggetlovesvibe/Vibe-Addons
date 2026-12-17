@@ -19,10 +19,22 @@ public final class FeatureManager {
       FEATURES.add(feature);
    }
 
+   /** The feature whose init() is running, so things it registers (HUD elements) know their module. */
+   private static Feature initializing;
+
+   public static Feature initializing() {
+      return initializing;
+   }
+
    public static void init() {
       FeatureConfig.get().migrateDefaults(FEATURES);
       for (Feature f : FEATURES) {
-         f.init();
+         initializing = f;
+         try {
+            f.init();
+         } finally {
+            initializing = null;
+         }
       }
    }
 

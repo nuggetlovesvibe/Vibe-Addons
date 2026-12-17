@@ -42,6 +42,7 @@ dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	include implementation("org.brotli:dec:0.1.2")
 }
 
 processResources {
@@ -67,6 +68,15 @@ java {
 jar {
 	from("LICENSE") {
 		rename { "${it}_vibe-addons" }
+	}
+	// Third-party licence texts and notices, kept in the jar (not shown in game).
+	into("META-INF/licenses") {
+		from("THIRD_PARTY_NOTICES.txt")
+		from("licenses")
+		from("src/main/java/com/vibeaddons") {
+			include "**/LICENSE-*.txt"
+			includeEmptyDirs = false
+		}
 	}
 }
 

@@ -93,7 +93,7 @@ public final class InventoryOverlay {
    }
 
    static List<String> lore(ItemStack stack) {
-      ItemLore l = (ItemLore)stack.get(DataComponents.LORE);
+      ItemLore l = stack.get(DataComponents.LORE);
       if (l == null) {
          return List.of();
       } else {
@@ -302,6 +302,12 @@ public final class InventoryOverlay {
          for (InventoryOverlay.Entry e : this.sample()) {
             g.text(font, e.text, e.x, e.y, -1, true);
          }
+      }
+
+      /** Only in Edit GUI while Tunnel Maps is turned on. */
+      @Override
+      public boolean visible() {
+         return TunnelMapsFeature.INSTANCE.isEnabled();
       }
 
       @Override

@@ -30,9 +30,9 @@ public final class GalaxyHandFeature extends Feature {
       GalaxySettings.get();
       GalaxySync.init();
       this.whitelistKey = KeyMappingHelper.registerKeyMapping(
-         new KeyMapping("key.vibeaddons.galaxyhand.whitelist", InputConstants.Type.KEYSYM, -1, VibeAddons.KEY_CATEGORY));
+         new KeyMapping("key.vibeaddons.galaxyhand.whitelist", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), VibeAddons.KEY_CATEGORY));
       this.menuKey = KeyMappingHelper.registerKeyMapping(
-         new KeyMapping("key.vibeaddons.galaxyhand.menu", InputConstants.Type.KEYSYM, -1, VibeAddons.KEY_CATEGORY));
+         new KeyMapping("key.vibeaddons.galaxyhand.menu", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), VibeAddons.KEY_CATEGORY));
 
       ClientTickEvents.END_CLIENT_TICK.register(client -> {
          while (this.whitelistKey.consumeClick()) {

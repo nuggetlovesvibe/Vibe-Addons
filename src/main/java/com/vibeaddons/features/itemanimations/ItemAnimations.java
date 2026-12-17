@@ -135,16 +135,29 @@ public final class ItemAnimations extends Feature {
       if (p == null || mc.gui.screen() != null || p.isUsingItem()) {
          return false;
       }
-      // Held, or clicked in the last 200 ms: a quick click (Hyperion spam) can press and release between two frames.
-      boolean use = mc.options.keyUse.isDown() || System.currentTimeMillis() - lastUse < 200L;
-      return use && isSword(p.getMainHandItem());
+      return useHeld(mc) && isSword(p.getMainHandItem());
    }
 
-   private static long lastUse;
+   /**
+    * A click shorter than a frame or two would never be drawn, so every press shows for at least this long.
+    * Short enough that spam clicking shows each click separately instead of one held block.
+    */
+   private static final long MIN_SHOW_MS = 35L;
 
-   /** Called for every right-click the game handles. */
-   public static void onUseItem() {
-      lastUse = System.currentTimeMillis();
+   private static long pressedAt;
+
+   /** Read every frame straight from the key state: blocks exactly while right-click is down, like 1.8. */
+   private static boolean useHeld(Minecraft mc) {
+      return mc.options.keyUse.isDown() || System.currentTimeMillis() - pressedAt < MIN_SHOW_MS;
+   }
+
+   /** The use key went down (from the input event, not the game tick). */
+   public static void onUsePressed() {
+      pressedAt = System.currentTimeMillis();
+   }
+
+   /** The use key went up. */
+   public static void onUseReleased() {
    }
 
    public static boolean swordBlocking(InteractionHand hand) {
@@ -296,14 +309,30 @@ public final class ItemAnimations extends Feature {
       return INSTANCE.prevAttackAnim + d * pt;
    }
 
-   public static void onSwing() {
+   /** Starts the modded swing; returns false if the current swing is too early to restart (same rule as vanilla). */
+   public static boolean onSwing() {
       if (!active()) {
-         return;
+         return false;
       }
       if (INSTANCE.swinging && INSTANCE.swingTimeTick >= 0 && INSTANCE.swingTimeTick * speed() < currentSwingDuration() / 2) {
-         return;
+         return false;
       }
       INSTANCE.swingTimeTick = -1;
       INSTANCE.swinging = true;
+      return true;
+   }
+
+   /**
+    * True while the modded first-person swing is still on screen (including the last tick that eases it back to rest).
+    * Vanilla ends its own swing after its normal length, so with a slower swing speed the renderer would drop the
+    * swing pose half way through and the item flickers between the finished vanilla swing and the slowed one.
+    */
+   public static boolean ownSwingVisible() {
+      return active() && !c().noSwing && (INSTANCE.swinging || INSTANCE.prevAttackAnim > 0.0F);
+   }
+
+   /** True while another player's slowed third-person swing is still playing. */
+   public static boolean thirdPersonSwingActive(int playerId) {
+      return shouldApplyThirdPerson(playerId) && INSTANCE.thirdPersonSwings.containsKey(playerId);
    }
 }

@@ -105,6 +105,15 @@ public final class Zoom extends Feature {
       return current == 1.0F ? fov : fov / current;
    }
 
+   /** How far the first-person hand has faded out for the zoom: 0 = normal, 1 = gone (fully gone at 2x). */
+   public static float handHidden() {
+      if (!c().hideHand || current <= 1.0F) {
+         return 0.0F;
+      }
+      float full = Math.max(1.5F, Math.min(2.0F, active ? target : c().zoom));
+      return Math.max(0.0F, Math.min(1.0F, (current - 1.0F) / (full - 1.0F)));
+   }
+
    /** Mouse turn multiplier while zoomed. */
    public static double sensitivity() {
       return current > 1.0F && c().lowerSensitivity ? 1.0 / current : 1.0;

@@ -73,6 +73,8 @@ public final class MusicDisplay extends Feature {
          boolean on = this.isEnabled();
          NowPlaying.tick(on);
          Lyrics.tick(NowPlaying.track(), on && c().showLyrics);
+         AudioSync.tick(on && c().showLyrics && c().autoSync, NowPlaying.track());
+         LyricsTranslation.tick(on && c().showLyrics && c().translate, c().translateTo);
       });
       HudPos defMain = new HudPos();
       defMain.copy(new MusicDisplayConfig().pos);
@@ -158,7 +160,12 @@ public final class MusicDisplay extends Feature {
 
    static int lyricsHeight(MusicDisplayConfig c) {
       // Normal size fits one row per line; it grows when long lines wrap onto extra rows.
-      return Math.max(c.lyricsAround * 2 + 1, lastRows) * LINE + PAD * 2 - 2;
+      return Math.max(baseRows(c), lastRows) * LINE + PAD * 2 - 2;
+   }
+
+   /** Normal row count: one per line, two when translations go under each line. */
+   private static int baseRows(MusicDisplayConfig c) {
+      return (c.lyricsAround * 2 + 1) * (c.translate && c.translateUnder ? 2 : 1);
    }
 
    // ------------------------------------------------------------------ music HUD
@@ -301,11 +308,43 @@ public final class MusicDisplay extends Feature {
       }
    }
 
+   /** Current line index last frame, and when it last changed (for the slide between lines). */
+   private static int animIdx = Integer.MIN_VALUE;
+   private static long animAt;
+   private static float animFrom;
+   private static float shift;
+   private static final long SLIDE_MS = 320L;
+
+   /** Rows slide up smoothly (ease-out) when the current line moves on, instead of jumping. */
+   private static void animate(int idx, int rowsGone) {
+      long now = System.currentTimeMillis();
+      if (idx != animIdx) {
+         float left = shift;
+         // Next line: slide up. Going back a line (seeking back): slide down. Bigger jumps just appear.
+         animFrom = animIdx == Integer.MIN_VALUE ? 0.0F
+            : idx == animIdx + 1 ? left + rowsGone * LINE
+            : idx == animIdx - 1 ? left - LINE
+            : 0.0F;
+         animIdx = idx;
+         animAt = now;
+      }
+      float p = Math.min(1.0F, (now - animAt) / (float)SLIDE_MS);
+      float e = 1.0F - (1.0F - p) * (1.0F - p) * (1.0F - p);
+      shift = animFrom * (1.0F - e);
+   }
+
    private static void drawRows(GuiGraphicsExtractor g, MusicDisplayConfig c, List<Row> rows) {
-      int base = c.lyricsAround * 2 + 1;
+      drawRows(g, c, rows, 0.0F);
+   }
+
+   private static void drawRows(GuiGraphicsExtractor g, MusicDisplayConfig c, List<Row> rows, float slide) {
+      int base = baseRows(c);
       lyricsBox(g, c, rows.size());
       // Centre the rows in the box when there are fewer than its normal size.
-      int y = PAD + Math.max(0, base - rows.size()) * LINE / 2;
+      int y = PAD + Math.max(0, base - rows.size()) * LINE / 2 + Math.round(slide);
+      if (slide != 0.0F) {
+         g.enableScissor(0, 1, LYRICS_WIDTH, lyricsHeight(c) - 1);
+      }
       Font f = font();
       for (Row r : rows) {
          String s = r.text();
@@ -326,12 +365,46 @@ public final class MusicDisplay extends Feature {
          }
          y += LINE;
       }
+      if (slide != 0.0F) {
+         g.disableScissor();
+      }
    }
 
    private static void message(GuiGraphicsExtractor g, MusicDisplayConfig c, String text) {
       List<Row> rows = new ArrayList<>();
       addRows(rows, text, 0xFFAAAAAA, 0xFFAAAAAA, Float.MAX_VALUE);
       drawRows(g, c, rows);
+   }
+
+   private static double clock = -1.0;
+   private static long clockAt;
+   private static String clockKey = "";
+
+   /**
+    * Auto sync's lyric clock. It runs smoothly on its own and is pulled toward where the song says it should be:
+    * a big gap closes in big steps, and the steps get smaller as it gets closer, so it hones in instead of jumping
+    * past. Tiny gaps (under 15 ms) are left alone. Huge gaps (a seek or song change) snap straight there.
+    */
+   static long autoClock(NowPlaying.Track t) {
+      long now = System.nanoTime();
+      double target = t.position();
+      double dt = clock < 0.0 ? 0.0 : Math.min(0.25, (now - clockAt) / 1.0E9);
+      clockAt = now;
+      if (clock < 0.0 || !t.key().equals(clockKey) || Math.abs(target - clock) > 2500.0) {
+         clockKey = t.key();
+         clock = target;
+         return Math.round(clock);
+      }
+      if (t.playing()) {
+         clock += dt * 1000.0;
+      }
+      double err = target - clock;
+      if (Math.abs(err) > 15.0) {
+         // Close ~1/3 of the gap per second near the target, faster when far off.
+         double speed = Math.abs(err) > 500.0 ? 1.5 : 0.4;
+         clock += err * Math.min(1.0, dt * speed);
+      }
+      return Math.round(clock);
    }
 
    static void drawLyrics(GuiGraphicsExtractor g, NowPlaying.Track t) {
@@ -348,7 +421,10 @@ public final class MusicDisplay extends Feature {
                return;
             }
             int idx;
-            long pos = t.position() + Math.round(c.lyricsOffset * 1000.0F);
+            // Auto sync only shifts the lyrics (word timing untouched): a little ahead for the audio output delay, plus
+            // half the length difference when the lyrics were timed for a slightly longer or shorter cut.
+            long raw = c.autoSync ? autoClock(t) + AudioSync.offset() + Lyrics.autoOffset() : t.position();
+            long pos = c.autoSync ? raw : raw + Math.round(c.lyricsOffset * 1000.0F);
             if (Lyrics.state() == Lyrics.State.SYNCED) {
                idx = Lyrics.current(ls, pos);
             } else {
@@ -368,19 +444,42 @@ public final class MusicDisplay extends Feature {
    private static void drawLines(GuiGraphicsExtractor g, MusicDisplayConfig c, List<Lyrics.Line> ls, int idx, float sung) {
       int n = c.lyricsAround;
       List<Row> rows = new ArrayList<>();
+      int gone = 0;
       for (int r = -n; r <= n; r++) {
+         if (r == -n && n > 0 && idx - n - 1 >= 0) {
+            // Rows the line that just scrolled off used, so the slide starts exactly where it was.
+            List<Row> tmp = new ArrayList<>();
+            addRows(tmp, ls.get(idx - n - 1).text(), 0, 0, Float.MAX_VALUE);
+            gone = tmp.size();
+         }
          int i = idx + r;
          if (i < 0 || i >= ls.size()) {
             continue;
          }
+         String tr = !c.translate ? null : ls == SAMPLE_LYRICS ? "Translated line" : LyricsTranslation.get(ls, i);
+         // Not under the line: the translation takes the line's place (no karaoke sweep, the timing is the original's).
+         String text = tr != null && !c.translateUnder ? tr : ls.get(i).text();
+         float lineSung = tr != null && !c.translateUnder ? (sung > 0.0F ? Float.MAX_VALUE : 0.0F) : sung;
          if (r == 0) {
-            addRows(rows, ls.get(i).text(), Colors.argb(c.lyricsColor), 0xFFFFFFFF, sung);
+            addRows(rows, text, Colors.argb(c.lyricsColor), 0xFFFFFFFF, lineSung);
          } else {
             int a = Math.max(0x50, 0xC0 - (Math.abs(r) - 1) * 0x40);
-            addRows(rows, ls.get(i).text(), a << 24 | 0xAAAAAA, 0, Float.MAX_VALUE);
+            addRows(rows, text, a << 24 | 0xAAAAAA, 0, Float.MAX_VALUE);
+         }
+         if (tr != null && c.translateUnder) {
+            int a = r == 0 ? 0xE0 : Math.max(0x40, 0xA0 - (Math.abs(r) - 1) * 0x30);
+            addRows(rows, "(" + tr + ")", a << 24 | 0x88BBFF, 0, Float.MAX_VALUE);
          }
       }
-      drawRows(g, c, rows);
+      if (n == 0 || idx - n - 1 < 0) {
+         gone = 1;
+      }
+      if (ls == SAMPLE_LYRICS) {
+         drawRows(g, c, rows);
+         return;
+      }
+      animate(idx, gone);
+      drawRows(g, c, rows, shift);
    }
 
    private static final List<Lyrics.Line> SAMPLE_LYRICS = List.of(

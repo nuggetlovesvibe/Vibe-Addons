@@ -6,7 +6,6 @@ import com.google.gson.JsonParser;
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.License;
-import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -31,10 +30,9 @@ import org.slf4j.LoggerFactory;
 public final class CapeFeature extends Feature {
    public static final CapeFeature INSTANCE = new CapeFeature();
    private static final Logger LOG = LoggerFactory.getLogger("vibeaddons");
-   private static final String API = "https://api.vibeaddons.workers.dev/v1/";
    private static final long REFRESH_MS = 300000L;
    private static final long UNUSED_MS = 120000L;
-   private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+   private static final HttpClient HTTP = com.vibeaddons.core.util.Http.CLIENT;
 
    private final Map<String, CapeImage> images = new ConcurrentHashMap<>();
    /** Another player's synced link, split once: viewFor() runs for every player every frame (URI parse + crop parse). */
@@ -196,7 +194,7 @@ public final class CapeFeature extends Feature {
          return;
       }
       this.fetching = true;
-      HttpRequest req = HttpRequest.newBuilder(URI.create(API + "capes")).timeout(Duration.ofSeconds(10)).GET().build();
+      HttpRequest req = HttpRequest.newBuilder(com.vibeaddons.core.Api.uri("/v1/capes")).timeout(Duration.ofSeconds(10)).GET().build();
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          this.fetching = false;
          if (err != null || res.statusCode() != 200) {
@@ -337,7 +335,7 @@ public final class CapeFeature extends Feature {
    private void upload(String url) {
       Minecraft mc = Minecraft.getInstance();
       String key = License.key();
-      if (mc.player == null || key.isEmpty()) {
+      if (mc.player == null || !License.canSync()) {
          this.syncStatus = "Not shared (no key)";
          return;
       }
@@ -347,7 +345,7 @@ public final class CapeFeature extends Feature {
       body.addProperty("uuid", mc.player.getUUID().toString());
       CapeCrop crop = CapeConfig.get().crop();
       body.addProperty("url", url.isEmpty() || crop == null ? url : url + crop.suffix());
-      HttpRequest req = HttpRequest.newBuilder(URI.create(API + "cape")).timeout(Duration.ofSeconds(10))
+      HttpRequest req = HttpRequest.newBuilder(com.vibeaddons.core.Api.uri("/v1/cape")).timeout(Duration.ofSeconds(10))
          .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          if (err != null) {

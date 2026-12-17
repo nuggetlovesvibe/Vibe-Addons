@@ -88,7 +88,6 @@ public final class BreakTicks extends Feature {
    private int tabSpeed = -1;
    private String blockName;
    private int strength;
-   private BlockPos lastPos;
 
    private BreakTicks() {
       super("breakticks", "Break Ticks", "How many ticks the block you look at takes to break, for ping gliding", Category.MINING, false);
@@ -174,13 +173,16 @@ public final class BreakTicks extends Feature {
          }
          tickCountdown(mc);
          this.blockName = null;
+         if (!holdingMiningTool(mc.player.getMainHandItem())) {
+            countPos = null;
+            return;
+         }
          if (hit instanceof BlockHitResult bh && hit.getType() == HitResult.Type.BLOCK) {
             BlockState st = mc.level.getBlockState(bh.getBlockPos());
             Hard hd = hardness(st);
             if (hd != null) {
                this.blockName = hd.name;
                this.strength = hd.strength;
-               this.lastPos = bh.getBlockPos();
             } else if (c().showUnknown) {
                this.blockName = st.getBlock().getName().getString();
                this.strength = 0;
@@ -189,10 +191,51 @@ public final class BreakTicks extends Feature {
       });
    }
 
+   /**
+    * A real mining tool: pickaxe, drill, gauntlet or shovel. On SkyBlock the item's own type decides, not the vanilla item
+    * it is drawn as, so swords, staffs, wands and bows that happen to be shovels or pickaxes never count.
+    */
+   static boolean holdingMiningTool(net.minecraft.world.item.ItemStack st) {
+      if (st == null || st.isEmpty()) {
+         return false;
+      }
+      String id = com.vibeaddons.core.util.ItemData.id(st);
+      List<String> lore = com.vibeaddons.core.util.ItemData.lore(st);
+      if (id.isEmpty() && lore.isEmpty()) {
+         // Plain vanilla item (not a SkyBlock item): trust the item tags.
+         return st.is(net.minecraft.tags.ItemTags.PICKAXES) || st.is(net.minecraft.tags.ItemTags.SHOVELS);
+      }
+      // Rarity line at the bottom, e.g. "LEGENDARY DRILL" or "EPIC DUNGEON SWORD".
+      String type = lore.isEmpty() ? "" : Skyblock.strip(lore.get(lore.size() - 1)).toUpperCase(Locale.ROOT);
+      if (isWeaponWord(type)) {
+         return false;
+      }
+      for (String line : lore) {
+         if (Skyblock.strip(line).contains("Breaking Power")) {
+            return true;
+         }
+      }
+      return isToolWord(type) || isToolWord(id) && !isWeaponWord(id);
+   }
+
+   private static boolean isToolWord(String s) {
+      String u = s.toUpperCase(Locale.ROOT);
+      return u.contains("DRILL") || u.contains("PICKAXE") || u.contains("GAUNTLET") || u.contains("SHOVEL") || u.contains("SPADE");
+   }
+
+   private static boolean isWeaponWord(String s) {
+      String u = s.toUpperCase(Locale.ROOT);
+      return u.contains("SWORD") || u.contains("STAFF") || u.contains("WAND") || u.contains("SCEPTRE") || u.contains("BOW")
+         || u.contains("DAGGER") || u.contains("ROD") || u.contains("HOE") || u.contains("AXE") && !u.contains("PICKAXE");
+   }
+
    /** From the start-breaking hook: begins (or restarts) the countdown for this block. */
    public static void onStartBreaking(BlockPos pos) {
       Minecraft mc = Minecraft.getInstance();
-      if (!INSTANCE.isEnabled() || !c().countdown || mc.level == null || pos == null) {
+      if (!INSTANCE.isEnabled() || !c().countdown || mc.level == null || mc.player == null || pos == null) {
+         return;
+      }
+      if (!holdingMiningTool(mc.player.getMainHandItem())) {
          return;
       }
       BlockState st = mc.level.getBlockState(pos);
@@ -403,7 +446,7 @@ public final class BreakTicks extends Feature {
       Config c = c();
       Font f = Minecraft.getInstance().font;
       int[] sz = this.countSize(left);
-      if (c.background || HudStyle.wabi()) {
+      if (c.background || HudStyle.themed()) {
          HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
       }
       String t = countText(left);
@@ -436,7 +479,7 @@ public final class BreakTicks extends Feature {
       // Lines are built once per draw, not once for the size and again to draw.
       List<String[]> ls = this.lines(preview);
       int[] sz = size(ls);
-      if (c.background || HudStyle.wabi()) {
+      if (c.background || HudStyle.themed()) {
          HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
       }
       int y = HudStyle.textY(HudStyle.lineBoxH());
@@ -452,7 +495,7 @@ public final class BreakTicks extends Feature {
    }
 
    private static void text(GuiGraphicsExtractor g, Font f, String s, int x, int y, int color, boolean shadow) {
-      if (HudStyle.wabi()) {
+      if (HudStyle.themed()) {
          HudStyle.text(g, f, s, x, y, color);
       } else {
          Fonts.text(g, f, s, x, y, color, shadow);

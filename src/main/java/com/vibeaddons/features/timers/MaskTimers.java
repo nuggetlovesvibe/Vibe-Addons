@@ -20,6 +20,8 @@ import net.minecraft.client.gui.screens.Screen;
  * timers. Written from scratch: starts each timer from the item's "saved your life" message.
  */
 public final class MaskTimers extends Feature {
+   /** Compiled once instead of on every call (same regex as before). */
+   private static final java.util.regex.Pattern RX_BONZO_SAVED = java.util.regex.Pattern.compile("^Your (?:⚚ )?Bonzo's Mask saved your life!$");
    public static final MaskTimers INSTANCE = new MaskTimers();
    private final Bubble bubble = new Bubble("☃", () -> c().bubble, () -> c().bubblePos);
    /** Ready-at times in ms: Bonzo, Spirit, Phoenix. */
@@ -109,7 +111,7 @@ public final class MaskTimers extends Feature {
             return;
          }
          String s = Skyblock.strip(msg.getString()).trim();
-         if (s.matches("^Your (?:⚚ )?Bonzo's Mask saved your life!$")) {
+         if (RX_BONZO_SAVED.matcher(s).matches()) {
             this.proc(0, s.contains("⚚") ? c().bonzoStarCd : c().bonzoCd, 3);
          } else if (s.equals("Second Wind Activated! Your Spirit Mask saved your life!")) {
             this.proc(1, 30, 3);

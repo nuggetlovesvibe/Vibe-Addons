@@ -71,7 +71,6 @@ public final class WaveyCapesCompat {
       }
       NativeImage in = dyn.getPixels();
       int sw = in.getWidth();
-      int sh = in.getHeight();
       // Crop size in source pixels decides the resolution: 10 px of cape face per k.
       int cropW = Math.max(1, Math.round((uv[1] - uv[0]) * sw));
       int k = Math.max(1, Math.min(16, Math.round(cropW / 10.0F)));

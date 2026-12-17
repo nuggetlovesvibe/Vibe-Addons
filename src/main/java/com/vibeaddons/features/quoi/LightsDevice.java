@@ -75,10 +75,6 @@ public final class LightsDevice extends Feature {
       return new SettingsScreen(parent);
    }
 
-   private static boolean offLever(BlockState st) {
-      return st.is(Blocks.LEVER) && !st.getValue(LeverBlock.POWERED);
-   }
-
    /** A lever still to flip: its lamp is off (Hypixel lights the lamp), or with no lamp, the lever is off. */
    private static boolean needsClick(net.minecraft.world.level.Level lvl, BlockPos pos) {
       BlockState st = lvl.getBlockState(pos);

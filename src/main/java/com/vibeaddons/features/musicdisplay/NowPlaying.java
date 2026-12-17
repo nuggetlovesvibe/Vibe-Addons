@@ -65,7 +65,7 @@ public final class NowPlaying {
    /** Track key the app sent cover art for, and the key we already asked iTunes about. */
    private static volatile String artKey = "";
    private static volatile String lookupKey = "";
-   private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).followRedirects(HttpClient.Redirect.NORMAL).build();
+   private static final HttpClient HTTP = com.vibeaddons.core.util.Http.CLIENT;
 
    private NowPlaying() {
    }

@@ -1,0 +1,65 @@
+package com.vibeaddons.features.waypointer.api;
+
+import com.vibeaddons.features.waypointer.core.Zone;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Objects;
+
+public record RouteOverlaySpec(
+        String name,
+        String zoneId,
+        RouteLoadMode loadMode,
+        List<WaypointSpec> waypoints) {
+
+    public RouteOverlaySpec {
+        name = name == null ? "" : name;
+        zoneId = zoneId == null || zoneId.isBlank() ? Zone.UNKNOWN.id() : zoneId;
+        loadMode = loadMode == null ? RouteLoadMode.STATIC : loadMode;
+        waypoints = List.copyOf(Objects.requireNonNull(waypoints, "waypoints"));
+    }
+
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    public static final class Builder {
+        private String name = "";
+        private String zoneId = Zone.UNKNOWN.id();
+        private RouteLoadMode loadMode = RouteLoadMode.STATIC;
+        private final List<WaypointSpec> waypoints = new ArrayList<>();
+
+        private Builder() {
+        }
+
+        public Builder name(String name) {
+            this.name = name;
+            return this;
+        }
+
+        public Builder zoneId(String zoneId) {
+            this.zoneId = zoneId;
+            return this;
+        }
+
+        public Builder loadMode(RouteLoadMode loadMode) {
+            this.loadMode = loadMode;
+            return this;
+        }
+
+        public Builder waypoint(WaypointSpec waypoint) {
+            waypoints.add(Objects.requireNonNull(waypoint, "waypoint"));
+            return this;
+        }
+
+        public Builder waypoints(Collection<WaypointSpec> waypoints) {
+            for (WaypointSpec waypoint : waypoints) waypoint(waypoint);
+            return this;
+        }
+
+        public RouteOverlaySpec build() {
+            return new RouteOverlaySpec(name, zoneId, loadMode, waypoints);
+        }
+    }
+}

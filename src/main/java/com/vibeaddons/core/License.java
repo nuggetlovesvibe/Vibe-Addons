@@ -25,7 +25,7 @@ public final class License {
    private static final URI CHECK = URI.create("https://api.vibeaddons.workers.dev/v1/license/check");
    private static final long RECHECK_MS = 30L * 60000L;
    private static final long GRACE_S = 72L * 3600L;
-   private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+   private static final HttpClient HTTP = com.vibeaddons.core.util.Http.CLIENT;
 
    private static volatile State state = State.NO_KEY;
    private static volatile String reason = "";
@@ -60,6 +60,21 @@ public final class License {
    /** The saved key ("" if none). Used by modules that prove account ownership to the Vibe API. */
    public static String key() {
       return key;
+   }
+
+   /** Whether this client may upload its cosmetics and name (it has a key). */
+   public static boolean canSync() {
+      return !key.isEmpty();
+   }
+
+   /** The Vibe server always needs a key. */
+   public static boolean keysOff() {
+      return false;
+   }
+
+   /** Whether the server wants a name key for custom names. */
+   public static boolean nameKeysRequired() {
+      return true;
    }
 
    public static State state() {

@@ -186,6 +186,9 @@ public final class RenderOptimiser extends Feature {
 
    /** Whether to skip rendering this entity (dungeon healer orbs, healer fairy, soul weaver skulls). */
    public static boolean hideEntity(Entity entity) {
+      if (com.vibeaddons.features.bobber.HideBobbers.hide(entity)) {
+         return true;
+      }
       if (!(entity instanceof ArmorStand stand) || !INSTANCE.isEnabled()) {
          return false;
       }

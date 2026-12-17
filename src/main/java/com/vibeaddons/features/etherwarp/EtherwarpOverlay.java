@@ -123,7 +123,7 @@ public final class EtherwarpOverlay extends Feature {
    }
 
    /** Custom data of an Etherwarp-capable item, or null. */
-   private static CompoundTag etherwarpData(ItemStack stack) {
+   static CompoundTag etherwarpData(ItemStack stack) {
       CustomData data = stack.get(DataComponents.CUSTOM_DATA);
       if (data == null) {
          return null;

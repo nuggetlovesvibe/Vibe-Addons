@@ -10,6 +10,7 @@ public enum Category {
    FARMING("Farming", 0xFFFFFF55, "✿"),
    COMBAT("Combat", 0xFFFFAA00, "⚔"),
    SLAYERS("Slayers", 0xFFAA55FF, "☣"),
+   RIFT("Rift", 0xFFAA00AA, "♒"),
    VISUAL("Visual", 0xFFFF77FF, "✦"),
    COSMETICS("Cosmetics", 0xFFFFAAD4, "❀"),
    MISC("Misc", 0xFFAAAAAA, "⚙");

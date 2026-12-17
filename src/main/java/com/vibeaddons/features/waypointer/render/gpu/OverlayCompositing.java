@@ -1,0 +1,14 @@
+package com.vibeaddons.features.waypointer.render.gpu;
+
+public enum OverlayCompositing {
+
+    IN_WORLD,
+
+    POST_WORLD,
+
+    LEGACY_SUBMIT;
+
+    public boolean usesGpuRenderer() {
+        return this != LEGACY_SUBMIT;
+    }
+}

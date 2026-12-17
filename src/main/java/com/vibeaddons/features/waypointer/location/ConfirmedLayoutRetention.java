@@ -1,0 +1,27 @@
+package com.vibeaddons.features.waypointer.location;
+
+import com.vibeaddons.features.waypointer.core.Zone;
+
+public final class ConfirmedLayoutRetention {
+
+    private ConfirmedLayoutRetention() {}
+
+    public static Zone retain(Zone previous, Zone next, String sidebarText) {
+        if (previous == null || next == null || previous.equals(next)) return next;
+        String previousId = previous.id();
+        String nextId = next.id();
+        if (Zone.isSpecificMineshaftZone(previousId) && "mineshaft_unknown".equals(nextId)
+                && Zone.tryResolveMineshaftTypeFromSidebarBlob(sidebarText) == null) {
+            return previous;
+        }
+        if (Zone.isSpecificCatacombsFloor(previousId) && isBroadCatacombs(nextId)
+                && CatacombsFloorRefiner.tryResolveFromSidebarBlob(sidebarText) == null) {
+            return previous;
+        }
+        return next;
+    }
+
+    private static boolean isBroadCatacombs(String id) {
+        return "dungeon".equals(id) || "the_catacombs".equals(id);
+    }
+}

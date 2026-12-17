@@ -43,11 +43,11 @@ public final class TunnelMapsFeature extends Feature {
       InventoryOverlay.register();
       com.vibeaddons.core.hud.HudLayout.register(new InventoryOverlay.ListElement());
       this.campfireKey = KeyMappingHelper.registerKeyMapping(
-         new KeyMapping("key.vibeaddons.tunnelmaps.campfire", InputConstants.Type.KEYSYM, -1, VibeAddons.KEY_CATEGORY));
+         new KeyMapping("key.vibeaddons.tunnelmaps.campfire", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), VibeAddons.KEY_CATEGORY));
       this.nextSpotKey = KeyMappingHelper.registerKeyMapping(
-         new KeyMapping("key.vibeaddons.tunnelmaps.next_spot", InputConstants.Type.KEYSYM, -1, VibeAddons.KEY_CATEGORY));
+         new KeyMapping("key.vibeaddons.tunnelmaps.next_spot", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), VibeAddons.KEY_CATEGORY));
       this.menuKey = KeyMappingHelper.registerKeyMapping(
-         new KeyMapping("key.vibeaddons.tunnelmaps.menu", InputConstants.Type.KEYSYM, -1, VibeAddons.KEY_CATEGORY));
+         new KeyMapping("key.vibeaddons.tunnelmaps.menu", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), VibeAddons.KEY_CATEGORY));
 
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
          TunnelMaps.tick();

@@ -68,7 +68,7 @@ public final class ChatCopier {
    private static java.lang.reflect.Field chatField;
 
    /** The HUD's chat component, found by type so it survives renames. */
-   private static ChatComponent chat(Minecraft mc) throws Exception {
+   public static ChatComponent chat(Minecraft mc) throws Exception {
       Object hud = mc.gui.hud;
       if (chatField == null) {
          for (Class<?> k = hud.getClass(); k != null && chatField == null; k = k.getSuperclass()) {
@@ -85,7 +85,7 @@ public final class ChatCopier {
    }
 
    /** First no-argument method on o's class returning the given type (record accessors). */
-   private static Object call(Object o, Class<?> type) throws Exception {
+   public static Object call(Object o, Class<?> type) throws Exception {
       for (java.lang.reflect.Method m : o.getClass().getMethods()) {
          if (m.getParameterCount() == 0 && type.isAssignableFrom(m.getReturnType()) && m.getDeclaringClass() != Object.class) {
             return m.invoke(o);
@@ -125,7 +125,12 @@ public final class ChatCopier {
             return null;
          }
          Object content = call(all.get(msg), net.minecraft.network.chat.Component.class);
-         return content == null ? null : ChatFormatting.stripFormatting(((net.minecraft.network.chat.Component)content).getString());
+         if (content == null) {
+            return null;
+         }
+         String text = ChatFormatting.stripFormatting(((net.minecraft.network.chat.Component)content).getString());
+         // Chat Tweaks' compact counter is not part of the real message.
+         return com.vibeaddons.features.chattweaks.ChatTweaks.INSTANCE.isEnabled() ? text.replaceFirst(" \\(\\d+\\)$", "") : text;
       } catch (Throwable t) {
          return null;
       }
