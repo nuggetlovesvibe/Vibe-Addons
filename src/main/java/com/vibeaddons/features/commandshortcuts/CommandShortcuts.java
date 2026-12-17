@@ -122,19 +122,32 @@ public final class CommandShortcuts extends Feature {
       return s.startsWith("/") ? s.substring(1) : s;
    }
 
-   /** Custom shortcuts win over presets. */
+   /** Lower-case shortcut → command, custom ones over presets. Rebuilt after the config changes. */
+   private static Map<String, String> table;
+
+   static void invalidate() {
+      table = null;
+   }
+
    private static String lookup(String head) {
-      Config c = c();
-      for (Shortcut s : c.custom) {
-         if (s.enabled && s.alias != null && !s.alias.isBlank() && s.command != null && !s.command.isBlank()
-            && strip(s.alias).equalsIgnoreCase(head)) {
-            return s.command;
+      Map<String, String> t = table;
+      if (t == null) {
+         Config c = c();
+         t = new HashMap<>();
+         for (Map.Entry<String, String> e : PRESETS.entrySet()) {
+            if (c.presets && !c.disabledPresets.contains(e.getKey())) {
+               t.put(e.getKey(), e.getValue());
+            }
          }
+         for (Shortcut s : c.custom) {
+            String a = s.alias == null ? "" : strip(s.alias).toLowerCase(Locale.ROOT);
+            if (s.enabled && !a.isEmpty() && s.command != null && !strip(s.command).isEmpty()) {
+               t.put(a, s.command);
+            }
+         }
+         table = t;
       }
-      if (PRESETS.containsKey(head) && !c.disabledPresets.contains(head)) {
-         return PRESETS.get(head);
-      }
-      return null;
+      return t.get(head);
    }
 
    private void tickKeys(Minecraft mc) {
@@ -144,7 +157,7 @@ public final class CommandShortcuts extends Feature {
       }
       boolean free = mc.gui.screen() == null;
       for (Shortcut s : c().custom) {
-         if (!s.enabled || s.key < 0 || s.command == null || s.command.isBlank()) {
+         if (!s.enabled || s.key <= 0 || s.command == null || s.command.isBlank()) {
             continue;
          }
          //#if MC >= 26.3
@@ -161,10 +174,6 @@ public final class CommandShortcuts extends Feature {
    }
 
    public static final class Shortcut {
-      /** Name shown in the menu; blank = shown as its /shortcut. */
-      public String name = "";
-      /** Id of the {@link Folder} it sits in, 0 = no folder. */
-      public int folder = 0;
       public String alias = "";
       public String command = "";
       /** GLFW key code, -1 = no key. */
@@ -172,47 +181,24 @@ public final class CommandShortcuts extends Feature {
       public boolean enabled = true;
    }
 
-   /** A folder for grouping your own shortcuts in the menu. Shortcuts point at it by id, so renaming keeps them in. */
-   public static final class Folder {
-      public int id;
-      public String name = "";
-      public boolean open = true;
-   }
-
    public static final class Config {
       private static Config instance;
       public List<Shortcut> custom = new ArrayList<>();
-      public List<Folder> folders = new ArrayList<>();
-      public int nextFolderId = 1;
       public List<String> disabledPresets = new ArrayList<>();
+      /** All SkyBlock presets on or off at once. */
+      public boolean presets = true;
 
       public static Config get() {
          if (instance == null) {
             instance = JsonConfig.load("commandshortcuts", Config.class, Config::new);
             if (instance.custom == null) instance.custom = new ArrayList<>();
             if (instance.disabledPresets == null) instance.disabledPresets = new ArrayList<>();
-            if (instance.folders == null) instance.folders = new ArrayList<>();
-            for (Folder f : instance.folders) {
-               instance.nextFolderId = Math.max(instance.nextFolderId, f.id + 1);
-            }
-            for (Shortcut s : instance.custom) {
-               if (s.name == null) s.name = "";
-               if (s.folder != 0 && instance.folder(s.folder) == null) s.folder = 0;
-            }
          }
          return instance;
       }
 
-      public Folder folder(int id) {
-         for (Folder f : this.folders) {
-            if (f.id == id) {
-               return f;
-            }
-         }
-         return null;
-      }
-
       public void save() {
+         invalidate();
          JsonConfig.save("commandshortcuts", this);
       }
    }
