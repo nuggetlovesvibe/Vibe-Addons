@@ -1,6 +1,10 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.15
+- New Storage Value (Misc, on by default): opening a backpack or Ender Chest page shows the combined worth of everything in it, then each item's value, most valuable first.
+- Sack Value now also lists each item's value under the total, works on sacks whose items have no SkyBlock id, and counts Gemstone Sack gems. On by default.
+
 ## 1.34.14
 - New Pet Rule Notification (Misc): bubble or title with the pet name, in its rarity colour, when an Autopet rule swaps your pet.
 

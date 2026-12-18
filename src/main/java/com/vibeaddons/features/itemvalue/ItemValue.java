@@ -54,6 +54,8 @@ public final class ItemValue extends Feature {
    private static final String ITEMS = "https://api.hypixel.net/v2/resources/skyblock/items";
    /** id → motes sell price (Rift and Rift-transferable items). */
    private static volatile Map<String, Double> motes = Map.of();
+   /** lowercase plain item name → SkyBlock id (for menu items without an id, like sack contents). */
+   private static volatile Map<String, String> names = Map.of();
    private static long motesAt;
    private static boolean motesBusy;
 
@@ -155,16 +157,31 @@ public final class ItemValue extends Feature {
             return;
          }
          Map<String, Double> out = new HashMap<>();
+         Map<String, String> byName = new HashMap<>();
          for (JsonElement e : GSON.fromJson(body, JsonObject.class).getAsJsonArray("items")) {
             JsonObject o = e.getAsJsonObject();
-            if (o.has("id") && o.has("motes_sell_price")) {
-               out.put(o.get("id").getAsString(), o.get("motes_sell_price").getAsDouble());
+            if (!o.has("id")) {
+               continue;
+            }
+            String id = o.get("id").getAsString();
+            if (o.has("motes_sell_price")) {
+               out.put(id, o.get("motes_sell_price").getAsDouble());
+            }
+            if (o.has("name")) {
+               byName.putIfAbsent(com.vibeaddons.core.util.Skyblock.strip(o.get("name").getAsString()).toLowerCase(Locale.ROOT), id);
             }
          }
          motes = out;
+         names = byName;
       } catch (Exception ignored) {
          motesAt = System.currentTimeMillis() - 3_540_000L; // retry in a minute
       }
+   }
+
+   /** SkyBlock id for a plain item name ("Enchanted Diamond" → ENCHANTED_DIAMOND), or null while unknown / not loaded. */
+   public static String idByName(String plainName) {
+      refreshMotes();
+      return plainName == null ? null : names.get(plainName.trim().toLowerCase(Locale.ROOT));
    }
 
    /** "Motes: 1.2K" line for Rift and Rift-transferable items, or null. */
