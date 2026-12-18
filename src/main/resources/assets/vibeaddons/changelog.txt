@@ -1,6 +1,11 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.18
+- Fossil Excavator Solver rewritten (SkyHanni port): marks the best tile to dig, shows its chance to hit a fossil, and lists possible fossils, charges left and fossil types.
+- New: Excavator Profit Tracker. Tracks excavator drops, scrap used, Fossil Dust and Glacite Powder, and shows total and per-excavation profit (total or session).
+- New: Get Scrap from Sacks. Panel beside the Fossil Excavator to pull Suspicious Scrap from sacks with an adjustable amount, plus a Bazaar button.
+
 ## 1.34.17
 - Fixed Organ Donor Mute not muting anything: Glacite Mineshaft detection missed the sidebar line (Hypixel splits it with hidden glyphs). Also fixes Corpse ESP's "Only in Glacite Mineshafts".
 

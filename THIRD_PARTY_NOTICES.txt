@@ -13,6 +13,7 @@ GPL-3.0 (full text: features/quoi/LICENSE-GPL-3.0.txt and the other LICENSE-GPL-
 
 LGPL-2.1 (full text: features/tunnelmaps/LICENSE-LGPL-2.1.txt)
   Used in: Tunnel Maps, and the Revenant, Tarantula, Sven, Voidgloom and Vampire Slayer modules (based on SkyHanni slayer features).
+  Fossil Excavator Solver, Excavator Profit Tracker and Get Scrap from Sacks (features/fossil, based on SkyHanni's fossil excavator features).
   Used in: Tunnel Maps.
 
 BSD-3-Clause (full text: features/*/LICENSE-BSD-3-Clause.txt, dungeons/qmap/LICENSE-Odin-BSD-3.txt)

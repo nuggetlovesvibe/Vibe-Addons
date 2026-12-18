@@ -39,69 +39,6 @@ public final class MiningHelpers {
       }
    }
 
-   /** Fossil Excavator: marks the best squares to dig next. */
-   public static final class Fossil extends Feature {
-      public static final Fossil INSTANCE = new Fossil();
-
-      private Fossil() {
-         super("fossilsolver", "Fossil Excavator Solver", "In the Fossil Excavator, marks the squares most likely to hold the rest of the fossil (green = dig here)", Category.MINING, false);
-      }
-
-      @Override
-      public String icon() {
-         return "☠";
-      }
-
-      static boolean isFossil(ItemStack s) {
-         String n = Skyblock.strip(s.getHoverName().getString()).toLowerCase();
-         return n.contains("fossil") && !n.contains("excavator") || s.is(net.minecraft.world.item.Items.BONE_BLOCK) || s.is(net.minecraft.world.item.Items.BONE);
-      }
-
-      static boolean isDirt(ItemStack s) {
-         String n = Skyblock.strip(s.getHoverName().getString()).toLowerCase();
-         return n.contains("dirt");
-      }
-
-      @Override
-      public void init() {
-         ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
-            if (!(screen instanceof AbstractContainerScreen<?> cs)) return;
-            ScreenEvents.afterExtract(screen).register((s, g, mx, my, d) -> {
-               if (!this.isEnabled() || !cs.getTitle().getString().contains("Fossil Excavator")) return;
-               List<Slot> slots = cs.getMenu().slots;
-               int n = Math.min(54, slots.size());
-               int[] score = new int[n];
-               boolean anyFossil = false;
-               for (int i = 0; i < n; i++) if (isFossil(slots.get(i).getItem())) anyFossil = true;
-               int best = 0;
-               for (int i = 0; i < n; i++) {
-                  if (!isDirt(slots.get(i).getItem())) continue;
-                  int r = i / 9, c = i % 9, sc = 0;
-                  if (anyFossil) {
-                     for (int dr = -1; dr <= 1; dr++) for (int dc = -1; dc <= 1; dc++) {
-                        int rr = r + dr, cc = c + dc;
-                        if ((dr | dc) == 0 || rr < 0 || rr > 5 || cc < 0 || cc > 8) continue;
-                        if (isFossil(slots.get(rr * 9 + cc).getItem())) sc += dr == 0 || dc == 0 ? 3 : 1;
-                     }
-                  } else {
-                     // Nothing found yet: fossils are big, so a checkerboard near the middle finds one fastest.
-                     sc = (r + c) % 2 == 0 ? 4 - Math.abs(r - 2) / 2 - Math.abs(c - 4) / 2 : 0;
-                  }
-                  score[i] = sc;
-                  best = Math.max(best, sc);
-               }
-               if (best <= 0) return;
-               for (int i = 0; i < n; i++) {
-                  if (score[i] <= 0) continue;
-                  Slot sl = slots.get(i);
-                  int x = cs.leftPos + sl.x, y = cs.topPos + sl.y;
-                  g.fill(x, y, x + 16, y + 16, score[i] == best ? 0x8855FF55 : 0x44FFFF55);
-               }
-            });
-         });
-      }
-   }
-
    /** Ghost + Creeper Highlight in the Dwarven Mines. */
    public static final class Ghosts extends Feature {
       public static final Ghosts INSTANCE = new Ghosts();
