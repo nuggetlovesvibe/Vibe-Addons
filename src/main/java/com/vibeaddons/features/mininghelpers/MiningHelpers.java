@@ -81,7 +81,7 @@ public final class MiningHelpers {
       public static final Events INSTANCE = new Events();
 
       private Events() {
-         super("miningevents", "Mining Event Display", "Shows the current mining event (2x Powder, Gone with the Wind, Goblin Raid...) and its time left on screen", Category.MINING, false);
+         super("miningevents", "Mining Event Display", "Shows the live Dwarven Mines / Crystal Hollows event (2x Powder, Gone with the Wind, Goblin Raid...) from the sidebar, with its time left, kills and zone", Category.MINING, false);
       }
 
       @Override
@@ -92,7 +92,8 @@ public final class MiningHelpers {
       @Override
       public void init() {
          TextHud.register("Mining Events", "miningevents", () -> Cfg.get().events, new HudPos(0.01F, 0.55F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 140, preview -> {
-            List<String> out = new ArrayList<>(TabLines.widget("Event:"));
+            List<String> out = sidebarEvent();
+            if (out.isEmpty()) out.addAll(TabLines.widget("Event:"));
             if (out.isEmpty()) out.addAll(TabLines.widget("Events:"));
             if (out.isEmpty()) {
                for (String l : TabLines.lines()) {
@@ -103,6 +104,39 @@ public final class MiningHelpers {
             if (out.isEmpty() && preview) return List.of("§6Event: §b2x Powder", "§7Ends In: §e12m 30s");
             return out;
          });
+      }
+
+      private static final java.util.regex.Pattern NON_ASCII = java.util.regex.Pattern.compile("[^\\x21-\\x7E]");
+
+      /** Event block of the sidebar: the "Event:" line plus the info lines Hypixel puts under it (time left, zone, kills...). */
+      private static List<String> sidebarEvent() {
+         List<String> out = new ArrayList<>();
+         try {
+            List<String> lines = com.vibeaddons.features.tunnelmaps.Area.sidebarLines();
+            for (int i = 0; i < lines.size(); i++) {
+               if (!squash(lines.get(i)).startsWith("event:")) continue;
+               out.add(lines.get(i).trim());
+               for (int j = i + 1; j < lines.size() && out.size() < 6; j++) {
+                  String sq = squash(lines.get(j));
+                  if (sq.isEmpty() || !isEventInfo(sq)) break;
+                  out.add(lines.get(j).trim());
+               }
+               break;
+            }
+         } catch (Throwable ignored) {
+         }
+         return out;
+      }
+
+      private static boolean isEventInfo(String sq) {
+         return sq.startsWith("remaining") || sq.startsWith("endsin") || sq.startsWith("startsin") || sq.startsWith("zone")
+               || sq.startsWith("your") || sq.startsWith("kills") || sq.startsWith("goblins") || sq.startsWith("progress")
+               || sq.startsWith("rank") || sq.startsWith("participants") || sq.startsWith("time") || Character.isDigit(sq.charAt(0));
+      }
+
+      /** Lowercase, colour codes and every non-ASCII filler glyph / space removed (Hypixel splits sidebar words with hidden glyphs). */
+      private static String squash(String line) {
+         return NON_ASCII.matcher(Skyblock.strip(line)).replaceAll("").toLowerCase(java.util.Locale.ROOT);
       }
    }
 }
