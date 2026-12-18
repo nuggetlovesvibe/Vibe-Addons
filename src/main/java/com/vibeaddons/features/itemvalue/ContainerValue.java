@@ -78,7 +78,8 @@ public final class ContainerValue {
       if (sack ? !SackValue.INSTANCE.isEnabled() : !storage || !StorageValue.INSTANCE.isEnabled()) {
          return;
       }
-      if (StorageOverlay.INSTANCE.takesOver(s)) {
+      boolean overlay = StorageOverlay.INSTANCE.takesOver(s);
+      if (overlay && StorageOverlay.INSTANCE.panelX < 0) {
          return;
       }
       long now = System.currentTimeMillis();
@@ -94,7 +95,12 @@ public final class ContainerValue {
       if (sn.lines.isEmpty()) {
          return;
       }
-      render(s, g, sn, sack);
+      if (overlay) {
+         // Full-screen Storage Overlay: to the left of its panel.
+         render(s, g, sn, sack, StorageOverlay.INSTANCE.panelX, StorageOverlay.INSTANCE.panelY, -1);
+      } else {
+         render(s, g, sn, sack, ContainerHooks.left(s), ContainerHooks.top(s), ContainerHooks.left(s) + s.imageWidth);
+      }
    }
 
    // ---- collecting ----
@@ -205,11 +211,13 @@ public final class ContainerValue {
 
    // ---- drawing ----
 
-   private static void render(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, Snapshot sn, boolean sack) {
+   /** Draws the panel left of {@code leftEdge} (or right of {@code rightEdge} when the left has no room and rightEdge >= 0). */
+   private static void render(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, Snapshot sn, boolean sack, int leftEdge, int top, int rightEdge) {
       Font font = Minecraft.getInstance().font;
       String head = "§6§l" + (sack ? "Sack Value" : "Storage Value");
       String total = "§eTotal: §6" + coins(sn.total);
-      int top = ContainerHooks.top(s);
+      // Names shrink to fit when the space left of the GUI is narrow (Storage Overlay).
+      int nameMax = rightEdge >= 0 ? 130 : Math.max(40, Math.min(130, leftEdge - 8 - 12 - 10 - 40 - 30));
       int maxRows = Math.max(1, Math.min(Cfg.get().maxRows, (s.height - top - 34) / 10));
       List<Line> lines = sn.lines;
       int shown = Math.min(lines.size(), lines.size() > maxRows ? maxRows - 1 : maxRows);
@@ -218,10 +226,10 @@ public final class ContainerValue {
       for (int i = 0; i < shown; i++) {
          Line l = lines.get(i);
          String name = l.name;
-         if (Fonts.width(font, name) > 130) {
+         if (Fonts.width(font, name) > nameMax) {
             String plain = Skyblock.strip(name);
             String color = name.startsWith("§") && name.length() > 1 ? name.substring(0, 2) : "§f";
-            while (plain.length() > 3 && Fonts.width(font, color + plain + "…") > 130) {
+            while (plain.length() > 3 && Fonts.width(font, color + plain + "…") > nameMax) {
                plain = plain.substring(0, plain.length() - 1);
             }
             name = color + plain + "…";
@@ -245,9 +253,9 @@ public final class ContainerValue {
       }
       int w = Math.max(Math.max(Fonts.width(font, head), Fonts.width(font, total)), lw + 10 + rw) + 12;
       int h = 28 + left.size() * 10 + 4;
-      int x = ContainerHooks.left(s) - w - 6;
+      int x = leftEdge - w - 6;
       if (x < 2) {
-         x = ContainerHooks.left(s) + s.imageWidth + 6;
+         x = rightEdge >= 0 ? rightEdge + 6 : 2;
       }
       int y = top;
       Theme.panel(g, x, y, w, h);
