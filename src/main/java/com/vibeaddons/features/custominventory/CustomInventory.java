@@ -94,11 +94,7 @@ public final class CustomInventory extends Feature {
       int y = s.topPos;
       int w = s.imageWidth;
       int h = s.imageHeight;
-      int a = Math.round(Math.max(0, Math.min(100, c.opacity)) * 2.55F);
-      Draw.roundFill(g, x, y, w, h, c.radius, a << 24 | 0x0E0E12);
-      if (c.outline) {
-         Draw.roundOutline(g, x, y, w, h, c.radius, 0x30FFFFFF);
-      }
+      com.vibeaddons.core.ui.PanelBackground.draw(g, x, y, w, h, c.background, c.gradientTop, c.gradientBottom, c.opacity, c.radius, c.outline, c.accentOutline);
       if (s instanceof InventoryScreen && c.playerFrame) {
          // Where vanilla's black character box is.
          Draw.roundFill(g, x + 26, y + 8, 49, 70, 4, 0xFF08080B);
@@ -136,6 +132,12 @@ public final class CustomInventory extends Feature {
       public int slotBrightness = 35;
       public int labelColor = 7;
       public boolean playerFrame = true;
+      /** PanelBackground type: Dark, Gradient, Galaxy, Menu theme. */
+      public int background = 0;
+      /** Gradient colours (Palette values). */
+      public int gradientTop = 17;
+      public int gradientBottom = 0;
+      public boolean accentOutline = false;
 
       public static Config get() {
          if (instance == null) {
@@ -160,9 +162,18 @@ public final class CustomInventory extends Feature {
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Toggle("Every menu (chests, Pets, Storage...)", () -> c.allMenus, v -> c.allMenus = v));
          this.rows.add(new Header("Panel"));
+         this.rows.add(new Dropdown("Background", com.vibeaddons.core.ui.PanelBackground.NAMES, () -> c.background, v -> {
+            c.background = v;
+            this.rebuild();
+         }));
+         if (c.background == com.vibeaddons.core.ui.PanelBackground.GRADIENT) {
+            this.rows.add(new ColorPicker("Gradient top color", () -> c.gradientTop, v -> c.gradientTop = v));
+            this.rows.add(new ColorPicker("Gradient bottom color", () -> c.gradientBottom, v -> c.gradientBottom = v));
+         }
          this.rows.add(new Slider("Opacity", 20.0, 100.0, 2.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Slider("Corner roundness", 0.0, 10.0, 1.0, () -> c.radius, v -> c.radius = (int)Math.round(v), v -> String.valueOf(Math.round(v))));
          this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));
+         this.rows.add(new Toggle("Outline in accent color", () -> c.accentOutline, v -> c.accentOutline = v));
          this.rows.add(new ColorPicker("Title colour", () -> c.labelColor, v -> c.labelColor = v));
          this.rows.add(new Toggle("Character frame", () -> c.playerFrame, v -> c.playerFrame = v));
          this.rows.add(new Header("Slots"));
