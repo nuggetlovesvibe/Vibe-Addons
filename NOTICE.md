@@ -23,10 +23,22 @@ Under section 7(c) and 7(e) of the GPL-3.0:
    itself as Vibe Addons or as made or endorsed by nug.
 2. **Origin.** A modified version must be marked as different from the original Vibe Addons.
 
+## AI and machine learning
+
+nug does not consent to Vibe Addons' code, assets or documentation being used to train,
+fine-tune or evaluate AI models, or being given to AI tools to copy or recreate the mod.
+
+Code that an AI tool (or a person) produces by copying or closely reproducing Vibe Addons is a
+modified version of it, so everything above applies to it: it must stay open source under
+GPL-3.0, credit Vibe Addons and nug, and use a different name.
+
+Because Vibe Addons includes third-party GPL-3.0 code, the first paragraph of this section is a
+statement of the author's wishes. It is not an extra restriction under the GPL-3.0.
+
 ## Earlier versions
 
 Versions released before this notice were published under CC0-1.0. This notice applies to
-version 1.34.18 and later and to all code added from that point.
+every version after 1.34.19 and to all code added from that point.
 
 ## Third-party code
 
