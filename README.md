@@ -111,3 +111,6 @@ Keybinds for all modules are in Controls > Vibe Addons.
 - `com.vibeaddons.mixin.<id>` - that feature's mixins (listed in `vibeaddons.mixins.json`).
 
 Adding a feature: make a `Feature` subclass in its own package, register it in `VibeAddons.onInitializeClient`, check `isEnabled()` in its hooks, and give it a settings screen that extends `VibeScreen`. It shows up in `/vibe` automatically.
+
+## License
+Copyright (C) 2025-2026 nug. Licensed under the GNU GPL v3.0 only, with extra terms reserving the Vibe Addons name and branding: see [NOTICE.md](NOTICE.md) and [LICENSE](LICENSE). Forks and copies must stay open source under GPL-3.0, credit Vibe Addons, and use a different name. Versions before 1.34.18 were CC0-1.0. Third-party code keeps its own licenses: see [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).

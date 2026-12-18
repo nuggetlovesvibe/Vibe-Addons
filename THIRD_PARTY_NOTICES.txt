@@ -29,8 +29,7 @@ BSD-3-Clause (full text: licenses/LICENSE-Ionic-BSD-3.txt)
   Used in: Auto Experiment.
 
 CC0-1.0 (public domain, no notice required; listed for reference)
-  NoammAddons and PackDisabler by Noamm9 (https://github.com/Noamm9), MiningQOL (Commissions HUD and icons),
-  Vibe Addons. Data from the SkyHanni-REPO, NotEnoughUpdates repo and SkyCofl.
+  NoammAddons and PackDisabler by Noamm9 (https://github.com/Noamm9), MiningQOL (Commissions HUD and icons). Data from the SkyHanni-REPO, NotEnoughUpdates repo and SkyCofl.
 
 Fonts: SIL Open Font License, texts in src/main/resources/licenses/fonts/.
   Some fonts without a Reserved Font Name are cut down to the characters the mod uses (and variable
