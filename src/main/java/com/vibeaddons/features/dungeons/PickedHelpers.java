@@ -29,7 +29,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 
-/** Teammate highlight, Trophy Fish tracker, Sack value. */
+/** Teammate highlight, Trophy Fish tracker. */
 public final class PickedHelpers {
    private PickedHelpers() {
    }
@@ -127,58 +127,6 @@ public final class PickedHelpers {
                out.add("§f" + e.getKey() + " §8" + c[0] + " §7" + c[1] + " §6" + c[2] + " §b" + c[3]);
             }
             return out;
-         });
-      }
-   }
-
-   /** Sack Value: shows what the items in an open sack are worth. */
-   public static final class SackValue extends Feature {
-      public static final SackValue INSTANCE = new SackValue();
-      private static final Pattern STORED = Pattern.compile("Stored:\\s*([0-9,]+)");
-
-      private SackValue() {
-         super("sackvalue", "Sack Value", "Shows the total coin value of the items in an open sack (bazaar sell price)", Category.MISC, false);
-      }
-
-      @Override
-      public String icon() {
-         return "$";
-      }
-
-      static String coins(double v) {
-         if (v >= 1e9) return String.format(Locale.ROOT, "%.2fb", v / 1e9);
-         if (v >= 1e6) return String.format(Locale.ROOT, "%.2fm", v / 1e6);
-         if (v >= 1e3) return String.format(Locale.ROOT, "%.1fk", v / 1e3);
-         return String.format(Locale.ROOT, "%.0f", v);
-      }
-
-      @Override
-      public void init() {
-         ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
-            if (!(screen instanceof AbstractContainerScreen<?> cs)) return;
-            ScreenEvents.afterExtract(screen).register((s, g, mx, my, d) -> {
-               if (!this.isEnabled() || !cs.getTitle().getString().contains("Sack")) return;
-               double total = 0;
-               for (Slot slot : cs.getMenu().slots) {
-                  if (slot.container instanceof net.minecraft.world.entity.player.Inventory) continue;
-                  ItemStack st = slot.getItem();
-                  if (st.isEmpty()) continue;
-                  for (String l : ItemData.lore(st)) {
-                     Matcher m = STORED.matcher(Skyblock.strip(l));
-                     if (m.find()) {
-                        long n = Long.parseLong(m.group(1).replace(",", ""));
-                        total += n * ItemValue.unitPrice(ItemValue.priceKey(st), false);
-                        break;
-                     }
-                  }
-               }
-               if (total <= 0) return;
-               String t = "§6Sack value: §e" + coins(total) + " coins";
-               int tw = Minecraft.getInstance().font.width(t) + 12;
-               int x = (w - tw) / 2;
-               Theme.panel(g, x, 4, tw, 16);
-               g.text(Minecraft.getInstance().font, t, x + 6, 8, 0xFFFFFFFF, true);
-            });
          });
       }
    }
