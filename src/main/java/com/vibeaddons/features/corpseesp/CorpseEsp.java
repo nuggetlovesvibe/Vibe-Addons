@@ -122,7 +122,7 @@ public final class CorpseEsp extends Feature {
          return;
       }
       CorpseEspConfig c = c();
-      if (c.onlyInMineshafts && !Skyblock.area().contains("Mineshaft")) {
+      if (c.onlyInMineshafts && !Skyblock.inMineshaft()) {
          this.clearAll();
          return;
       }

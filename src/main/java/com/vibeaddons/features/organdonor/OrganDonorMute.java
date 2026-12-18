@@ -9,7 +9,6 @@ import com.vibeaddons.core.util.SoundLog;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -54,7 +53,7 @@ public final class OrganDonorMute extends Feature {
    }
 
    private static boolean inMineshaft() {
-      return Skyblock.area().toLowerCase(Locale.ROOT).contains("mineshaft");
+      return Skyblock.inMineshaft();
    }
 
    /** True when this sound is the Organ Donor ding (one of the chosen sounds, from the world, in a Mineshaft). */
