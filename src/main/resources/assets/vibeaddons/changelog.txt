@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.22
+- Chronomatron and Ultrasequencer: only the one slot to click now is highlighted (green); it moves on after each click. Chronomatron no longer marks every slot of that colour. The orange "next one" highlight is off by default (setting: Also show the one after). Highlights are lighter so you can still see what's underneath.
+
 ## 1.34.21
 - Fancy Tab List: no longer hides repeated lines in a section, so two Frozen Corpses of the same type both show
 - Fancy Tab List: new Horizontal layout setting spreads the panels in a wide strip across the top so the middle of the screen stays clear

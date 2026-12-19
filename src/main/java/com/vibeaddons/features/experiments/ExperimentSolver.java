@@ -51,9 +51,9 @@ public final class ExperimentSolver extends Feature {
    private int rounds;
    private int announced;
 
-   private static final int FIRST = 0xB000FF00;
+   private static final int FIRST = 0x6000FF00;
    private static final int FIRST_EDGE = 0xFF00FF00;
-   private static final int SECOND = 0x90FFAA00;
+   private static final int SECOND = 0x50FFAA00;
    private static final int SECOND_EDGE = 0xFFFFAA00;
    private static final int MATCHED = 0xA055FF55;
    private static final int MATCH = 0xA0AA55FF;
@@ -67,7 +67,8 @@ public final class ExperimentSolver extends Feature {
    public static final class Config {
       private static Config instance;
       public boolean chronomatron = true;
-      public boolean chronoShowNext = true;
+      /** Also mark the slot after the next one (orange). Off: only the slot to click now. */
+      public boolean showNext = false;
       public boolean ultrasequencer = true;
       public boolean ultraNumbers = true;
       public boolean superpairs = true;
@@ -115,7 +116,7 @@ public final class ExperimentSolver extends Feature {
             this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
             this.rows.add(new Header("Chronomatron"));
             this.rows.add(new Toggle("Solve Chronomatron", () -> c.chronomatron, v -> c.chronomatron = v));
-            this.rows.add(new Toggle("Show the colour after next", () -> c.chronoShowNext, v -> c.chronoShowNext = v));
+            this.rows.add(new Toggle("Also show the one after (orange)", () -> c.showNext, v -> c.showNext = v));
             this.rows.add(new Header("Ultrasequencer"));
             this.rows.add(new Toggle("Solve Ultrasequencer", () -> c.ultrasequencer, v -> c.ultrasequencer = v));
             this.rows.add(new Toggle("Show numbers on slots", () -> c.ultraNumbers, v -> c.ultraNumbers = v));
@@ -466,15 +467,22 @@ public final class ExperimentSolver extends Feature {
       this.chronoLit = lit;
    }
 
+   /** One slot of a lit note (a colour lights several slots): the top-left one, so only one slot is marked per click. */
+   private static int pick(List<Integer> note) {
+      int best = Integer.MAX_VALUE;
+      for (int i : note) best = Math.min(best, i);
+      return best;
+   }
+
    private int colorFor(int idx) {
-      boolean next2 = c().chronoShowNext;
+      boolean next2 = c().showNext;
       return switch (this.game) {
          case CHRONO -> this.remember ? 0
-            : this.chronoPos < this.chrono.size() && this.chrono.get(this.chronoPos).contains(idx) ? FIRST
-            : next2 && this.chronoPos + 1 < this.chrono.size() && this.chrono.get(this.chronoPos + 1).contains(idx) ? SECOND : 0;
+            : this.chronoPos < this.chrono.size() && pick(this.chrono.get(this.chronoPos)) == idx ? FIRST
+            : next2 && this.chronoPos + 1 < this.chrono.size() && pick(this.chrono.get(this.chronoPos + 1)) == idx ? SECOND : 0;
          case ULTRA -> this.remember ? 0
             : !this.ultra.isEmpty() && this.ultra.get(0)[1] == idx ? FIRST
-            : this.ultra.size() > 1 && this.ultra.get(1)[1] == idx ? SECOND : 0;
+            : next2 && this.ultra.size() > 1 && this.ultra.get(1)[1] == idx ? SECOND : 0;
          case PAIRS -> this.pairColor.getOrDefault(idx, 0);
          default -> 0;
       };
