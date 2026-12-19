@@ -2,7 +2,7 @@
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
 ## 1.34.26
-- New: Auto Excavator (Mining). Clicks random undug tiles in the Fossil Excavator with a random delay. Optional: click the Solver's best tile instead.
+- New: Auto Excavator (Mining). Puts Suspicious Scrap in and starts the Fossil Excavator, then clicks random undug tiles with a random delay. Optional: click the Solver's best tile instead.
 
 ## 1.34.25
 - Chest Profit fixed: a panel now shows next to the chest (same style as Storage Value). In an opened dungeon chest it lists every item with its price plus Profit / Value / Cost; on a Croesus run page it lists each chest's profit and the best one.
