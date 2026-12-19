@@ -51,7 +51,7 @@ public final class CrystalMap extends Feature {
          g -> this.draw(g, true), () -> Cfg.get().save(), this::isEnabled));
       HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("crystalmap"), (g, d) -> {
          Minecraft mc = Minecraft.getInstance();
-         if (!this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen || !Skyblock.area().contains("Crystal Hollows")) return;
+         if (!this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen || !Skyblock.inIsland("Crystal Hollows")) return;
          HudPos p = Cfg.get().pos;
          int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
          g.pose().pushMatrix();

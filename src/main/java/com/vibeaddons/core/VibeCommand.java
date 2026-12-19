@@ -88,6 +88,11 @@ public final class VibeCommand {
                com.vibeaddons.features.partyslayer.PartySlayer.dump();
                return 1;
             }))
+            .then(ClientCommands.literal("requeue").then(ClientCommands.literal("cancel").executes(ctx -> {
+               boolean was = com.vibeaddons.features.dungeons.AutoRequeue.INSTANCE.cancel();
+               ctx.getSource().sendFeedback(Component.literal(was ? "§dAuto Requeue cancelled." : "§7No requeue pending."));
+               return 1;
+            })))
             .then(ClientCommands.literal("update").executes(ctx -> update(ctx.getSource())))
             .then(ClientCommands.literal("disableall").executes(ctx -> disableAll(ctx.getSource())))
             .then(ClientCommands.literal("toggle")

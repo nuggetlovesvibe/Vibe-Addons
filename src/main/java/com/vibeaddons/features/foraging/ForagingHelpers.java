@@ -46,9 +46,7 @@ public final class ForagingHelpers {
    }
 
    static boolean inForest() {
-      String a = Skyblock.area();
-      String tab = TabLines.find("Area:");
-      return a.contains("Galatea") || a.contains("Forest") || a.contains("Moonglade") || a.contains("Westbound") || tab != null && tab.contains("Galatea");
+      return Skyblock.inArea("Galatea", "Forest", "Moonglade", "Westbound");
    }
 
    /** Galatea Helper: your own named waypoints on Galatea, plus the forest's tab info. */

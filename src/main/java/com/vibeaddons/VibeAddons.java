@@ -175,6 +175,7 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.keepcursor.KeepCursor.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.StarMobHighlight.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.BloodCampHelper.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.AutoRequeue.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.F7Helpers.Dragons.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.F7Helpers.Relics.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.F7Helpers.Melody.INSTANCE);
@@ -190,6 +191,9 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.dungeons.PickedHelpers.TrophyFish.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.itemvalue.ContainerValue.SackValue.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.itemvalue.ContainerValue.StorageValue.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemvalue.TradeHelpers.Value.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemvalue.TradeHelpers.Protection.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemvalue.AuctionPriceInput.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.equipment.EquipmentDisplay.INSTANCE);
 
 
@@ -247,6 +251,7 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.fossil.ScrapFromSacks.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.mininghelpers.MiningHelpers.Ghosts.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.mininghelpers.MiningHelpers.Events.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.mininghelpers.MiningHelpers.Calendar.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.itemquality.ItemQuality.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.bobber.HideBobbers.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.crimson.CrimsonHelper.INSTANCE);

@@ -134,7 +134,7 @@ public final class PartySlayer extends Feature {
       this.bubble.register("Party Slayer Bubble", "party_slayer_bubble", () -> this.isEnabled() && c().bubbleOn, () -> c().save(),
          "Steve's boss spawned!", "Revenant Horror V", bdef);
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-         PartyTracker.wanted = this.isEnabled() && c().whose != WHOSE_EVERYONE;
+         PartyTracker.wanted = this.isEnabled() && c().whose != WHOSE_EVERYONE || com.vibeaddons.features.dungeons.AutoRequeue.INSTANCE.isEnabled();
          if (!this.isEnabled() || mc.player == null || mc.level == null) {
             this.bosses.clear();
             this.remote.clear();
