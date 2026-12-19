@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.21
+- Fancy Tab List: no longer hides repeated lines in a section, so two Frozen Corpses of the same type both show
+
 ## 1.34.19
 - New: Item Quality (Dungeons, on by default). Dungeon drops show their quality (stat boost out of 50, gold when perfect) and the floor they dropped on at the bottom of the tooltip.
 - Mining Event Display now reads the live event from the sidebar (event, time left, zone, kills), falling back to the tab list.

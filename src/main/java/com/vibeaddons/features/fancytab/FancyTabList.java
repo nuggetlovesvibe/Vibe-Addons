@@ -60,7 +60,10 @@ public final class FancyTabList extends Feature {
       infos.removeIf(i -> !i.getProfile().name().startsWith("!"));
       infos.sort(Comparator.comparing(i -> i.getProfile().name()));
       java.util.LinkedHashMap<String, List<Component>> out = new java.util.LinkedHashMap<>();
+      // A line is only dropped as a duplicate when an EARLIER run of the same header already had it (Hypixel repeats
+      // headers per column). Repeats inside one run are real, e.g. two "Tungsten: NOT LOOTED" Frozen Corpses.
       java.util.Set<String> seen = new java.util.HashSet<>();
+      java.util.List<String> run = new ArrayList<>();
       List<Component> cur = null;
       String curKey = null;
       for (PlayerInfo info : infos) {
@@ -71,11 +74,16 @@ public final class FancyTabList extends Feature {
          boolean known = plain.matches("^(Info|Players \\(\\d+\\)|Account Info|Area|Server Info)$");
          boolean bold = (c.getString().contains("§l") || c.getStyle().isBold()) && !plain.startsWith("[");
          if (known || bold || cur == null) {
+            seen.addAll(run);
+            run.clear();
             curKey = plain;
             cur = out.computeIfAbsent(curKey, k -> new ArrayList<>(List.of(c)));
             continue;
          }
-         if (seen.add(curKey + "\u0000" + plain)) cur.add(c);
+         String key = curKey + "\u0000" + plain;
+         if (seen.contains(key)) continue;
+         run.add(key);
+         cur.add(c);
       }
       return new ArrayList<>(out.values());
    }
