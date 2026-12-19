@@ -2,7 +2,7 @@ package com.vibeaddons.features.croesus;
 
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
-import com.vibeaddons.core.ui.Draw;
+import com.vibeaddons.core.ui.Fonts;
 import com.vibeaddons.core.ui.Theme;
 import com.vibeaddons.core.util.ContainerHooks;
 import com.vibeaddons.core.util.ItemData;
@@ -15,10 +15,12 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -52,7 +54,17 @@ public final class ChestProfit extends Feature {
    @Override
    public void init() {
       ContainerHooks.SLOT_POST.add(this::slotLabel);
-      ContainerHooks.OVERLAYS.add(this::chestPanel);
+      // Same hook as Storage Value: drawn after the whole screen, beside the GUI.
+      ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+         if (screen instanceof AbstractContainerScreen<?> cs) {
+            ScreenEvents.afterExtract(screen).register((sc, g, mx, my, d) -> {
+               try {
+                  this.panel(cs, g);
+               } catch (Throwable ignored) {
+               }
+            });
+         }
+      });
    }
 
    private record Cached(Value value, long at) {
@@ -127,17 +139,62 @@ public final class ChestProfit extends Feature {
       return new Value(value, c, unknown);
    }
 
-   // ----- an opened reward chest: list what's inside with prices -----
-   private void chestPanel(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, int mx, int my) {
-      if (!this.isEnabled() || !CHEST.matcher(strip(s.getTitle().getString())).matches()) return;
+   // ----- panel beside the GUI (like Storage Value) -----
+   private record Row(String left, String right) {
+   }
+
+   private record Panel(String title, String sum, List<Row> rows) {
+   }
+
+   private Object panelScreen;
+   private long panelAt;
+   private Panel panelCache;
+
+   private void panel(AbstractContainerScreen<?> s, GuiGraphicsExtractor g) {
+      if (!this.isEnabled()) return;
+      long now = System.currentTimeMillis();
+      if (this.panelScreen != s || now - this.panelAt > 500L) {
+         String title = strip(s.getTitle().getString());
+         this.panelCache = CHEST.matcher(title).matches() ? opened(s, title) : croesus(s);
+         this.panelScreen = s;
+         this.panelAt = now;
+      }
+      Panel p = this.panelCache;
+      if (p == null || p.rows().isEmpty()) return;
       Font font = Minecraft.getInstance().font;
-      List<String> lines = new ArrayList<>();
+      String head = "§6§l" + p.title();
+      String sum = p.sum();
+      int lw = 0, rw = 0;
+      for (Row r : p.rows()) {
+         lw = Math.max(lw, Fonts.width(font, r.left()));
+         rw = Math.max(rw, Fonts.width(font, r.right()));
+      }
+      int w = Math.max(Math.max(Fonts.width(font, head), Fonts.width(font, sum)), lw + 10 + rw) + 12;
+      int h = 28 + p.rows().size() * 10 + 4;
+      int left = ContainerHooks.left(s), top = ContainerHooks.top(s);
+      int x = left - w - 6;
+      if (x < 2) x = left + s.imageWidth + 6;
+      Theme.panel(g, x, top, w, h);
+      Fonts.text(g, font, head, x + 6, top + 5, 0xFFFFFFFF, true);
+      Fonts.text(g, font, sum, x + 6, top + 16, 0xFFFFFFFF, true);
+      g.fill(x + 6, top + 27, x + w - 6, top + 28, 0x30FFFFFF);
+      for (int i = 0; i < p.rows().size(); i++) {
+         Row r = p.rows().get(i);
+         int ly = top + 31 + i * 10;
+         Fonts.text(g, font, r.left(), x + 6, ly, 0xFFFFFFFF, true);
+         Fonts.text(g, font, r.right(), x + w - 6 - Fonts.width(font, r.right()), ly, 0xFFFFFFFF, true);
+      }
+   }
+
+   /** An opened reward chest: each item with its price. */
+   private static Panel opened(AbstractContainerScreen<?> s, String title) {
+      List<Row> rows = new ArrayList<>();
       double value = 0, cost = 0;
       for (Slot slot : s.getMenu().slots) {
-         if (slot.container == Minecraft.getInstance().player.getInventory() || !slot.hasItem()) continue;
+         if (slot.container instanceof Inventory || !slot.hasItem()) continue;
          ItemStack st = slot.getItem();
          String name = strip(st.getHoverName().getString());
-         if (name.isEmpty() || name.equals(" ") || st.getItem().toString().contains("glass_pane")) continue;
+         if (name.isEmpty() || st.getItem().toString().contains("glass_pane")) continue;
          if (name.equals("Open Reward Chest")) {
             Value v = fromLore(prependContents(ItemData.lore(st)));
             if (v != null) cost = v.cost();
@@ -153,25 +210,37 @@ public final class ChestProfit extends Feature {
          }
          if (p == null) p = price(line);
          if (p != null) value += p;
-         lines.add("§f" + name + (st.getCount() > 1 ? " §8x" + st.getCount() : "") + " §6" + (p == null ? "§8?" : short_(p)));
+         String shown = ItemData.formatted(st.getHoverName());
+         List<String> lore = ItemData.lore(st);
+         if (name.equals("Enchanted Book") && !lore.isEmpty()) shown = lore.get(0); // name the enchant
+         rows.add(new Row(shown + (st.getCount() > 1 ? " §8x" + st.getCount() : ""), p == null ? "§8?" : "§6" + short_(p)));
       }
-      if (lines.isEmpty()) return;
       double profit = value - cost;
-      lines.add("");
-      lines.add("§7Value §6" + short_(value));
-      lines.add("§7Cost §c" + short_(cost));
-      lines.add("§7Profit " + (profit >= 0 ? "§a" : "§c") + short_(profit));
-      int w = 0;
-      for (String l : lines) w = Math.max(w, font.width(l));
-      int x = ContainerHooks.left(s) - w - 18, y = ContainerHooks.top(s);
-      if (x < 4) x = 4;
-      Draw.roundFill(g, x, y, w + 12, lines.size() * 10 + 10, 5, 0xE0101016);
-      Draw.roundOutline(g, x, y, w + 12, lines.size() * 10 + 10, 5, Theme.accent() | 0xFF000000);
-      int ly = y + 6;
-      for (String l : lines) {
-         g.text(font, l, x + 6, ly, 0xFFFFFFFF, false);
-         ly += 10;
+      String sum = "§7Profit " + (profit >= 0 ? "§a" : "§c") + short_(profit) + "  §7Value §6" + short_(value) + "  §7Cost §c" + short_(cost);
+      return new Panel(title, sum, rows);
+   }
+
+   /** Croesus run page: one row per chest with its profit. */
+   private static Panel croesus(AbstractContainerScreen<?> s) {
+      List<Row> rows = new ArrayList<>();
+      double best = Double.NEGATIVE_INFINITY;
+      String bestName = null;
+      for (Slot slot : s.getMenu().slots) {
+         if (slot.container instanceof Inventory || !slot.hasItem()) continue;
+         ItemStack st = slot.getItem();
+         String name = strip(st.getHoverName().getString());
+         if (!CHEST.matcher(name).matches()) continue;
+         Value v = fromLore(ItemData.lore(st));
+         if (v == null) continue;
+         double pr = v.profit();
+         if (pr > best) {
+            best = pr;
+            bestName = ItemData.formatted(st.getHoverName());
+         }
+         rows.add(new Row(ItemData.formatted(st.getHoverName()), (pr >= 0 ? "§a" : "§c") + short_(pr) + (v.unknown() > 0 ? "§8?" : "")));
       }
+      if (rows.isEmpty()) return null;
+      return new Panel("Chest Profit", "§7Best: " + bestName + " §7(" + (best >= 0 ? "§a" : "§c") + short_(best) + "§7)", rows);
    }
 
    private static List<String> prependContents(List<String> lore) {
