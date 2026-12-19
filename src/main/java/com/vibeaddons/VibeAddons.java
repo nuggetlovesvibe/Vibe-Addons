@@ -247,6 +247,7 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.foraging.ForagingHelpers.Galatea.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.foraging.ForagingHelpers.Hotf.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.fossil.FossilExcavatorSolver.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.fossil.AutoExcavator.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.fossil.ExcavatorProfitTracker.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.fossil.ScrapFromSacks.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.mininghelpers.MiningHelpers.Ghosts.INSTANCE);

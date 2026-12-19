@@ -59,6 +59,11 @@ public final class FossilExcavatorSolver extends Feature {
       }
    }
 
+   /** Slot of the solver's current hint on the dig board, or -1. */
+   public int hintSlot() {
+      return this.isEnabled() ? this.hint : -1;
+   }
+
    @Override
    public String icon() {
       return "☠";
