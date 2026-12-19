@@ -5,6 +5,7 @@ import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.JsonConfig;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.ContainerHooks;
+import com.vibeaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -37,12 +38,18 @@ public final class ExperimentSolver extends Feature {
    private boolean remember = true;
    /** Last seen item per slot, to react only to slots that changed. */
    private final Map<Integer, ItemStack> prev = new HashMap<>();
-   /** Chronomatron: each flash as the group of slots that lit up (a colour fills a whole column). */
-   private final List<List<Integer>> chrono = new ArrayList<>();
+   /** Chronomatron: the pattern as colours ("red", "lime"...), kept across rounds (each round adds one). */
+   private final List<String> chrono = new ArrayList<>();
    /** Chronomatron: how many notes of this round you have clicked. */
    private int chronoPos;
-   /** Chronomatron: slots lit on the board last tick. */
-   private java.util.Set<Integer> chronoLit = new java.util.HashSet<>();
+   /** Chronomatron: how many notes of the pattern have been replayed so far this round. */
+   private int chronoReplayed;
+   /** Chronomatron: slot currently flashing (glinting terracotta), -1 when none. */
+   private int chronoShowing = -1;
+   /** Chronomatron: colour of each board slot this tick. */
+   private final Map<Integer, String> chronoBoard = new HashMap<>();
+   /** Chronomatron: slots still glinting from your last click when the replay started; ignored until they stop. */
+   private final java.util.Set<Integer> chronoStale = new java.util.HashSet<>();
    /** Ultrasequencer: (number, slot), sorted by number when the clock appears. */
    private final List<int[]> ultra = new ArrayList<>();
    private final Map<Integer, ItemStack> pairsSeen = new LinkedHashMap<>();
@@ -311,13 +318,13 @@ public final class ExperimentSolver extends Feature {
 
    /** null = no solution known, else whether this slot is the next correct one. */
    private Boolean isRight(int idx) {
-      if (this.game == Game.CHRONO) return this.chronoPos >= this.chrono.size() ? null : this.chrono.get(this.chronoPos).contains(idx);
+      if (this.game == Game.CHRONO) return this.chronoPos >= this.chrono.size() ? null : this.chrono.get(this.chronoPos).equals(this.chronoBoard.get(idx));
       if (this.game == Game.ULTRA) return this.ultra.isEmpty() ? null : this.ultra.get(0)[1] == idx;
       return null;
    }
 
    private void onSlotClicked(int idx) {
-      if (this.game == Game.CHRONO && this.chronoPos < this.chrono.size() && this.chrono.get(this.chronoPos).contains(idx)) this.chronoPos++;
+      if (this.game == Game.CHRONO && this.chronoPos < this.chrono.size() && this.chrono.get(this.chronoPos).equals(this.chronoBoard.get(idx))) this.chronoPos++;
       if (this.game == Game.ULTRA && !this.ultra.isEmpty() && this.ultra.get(0)[1] == idx) this.ultra.remove(0);
    }
 
@@ -342,7 +349,10 @@ public final class ExperimentSolver extends Feature {
       this.prev.clear();
       this.chrono.clear();
       this.chronoPos = 0;
-      this.chronoLit = new java.util.HashSet<>();
+      this.chronoReplayed = 0;
+      this.chronoShowing = -1;
+      this.chronoBoard.clear();
+      this.chronoStale.clear();
       this.ultra.clear();
       this.pairsSeen.clear();
       this.lastRevealed = -1;
@@ -422,55 +432,82 @@ public final class ExperimentSolver extends Feature {
       }
    }
 
+   /** "red" for red_stained_glass / red_terracotta, null for anything that isn't a board colour. */
+   private static String colour(ItemStack st) {
+      if (st.isEmpty()) return null;
+      String p = id(st);
+      if (p.endsWith("_stained_glass")) return p.substring(0, p.length() - "_stained_glass".length());
+      if (p.endsWith("_terracotta") && !p.endsWith("glazed_terracotta")) return p.substring(0, p.length() - "_terracotta".length());
+      return null;
+   }
+
    /**
-    * Chronomatron, read from the whole board every tick. While the status item is glowstone ("Remember the pattern!")
-    * each flash is recorded as the set of slots lit at once (terracotta or glinting); a dark gap ends a note, so the same
-    * colour twice in a row counts twice. Each round replays the whole pattern, so the recording restarts every round.
-    * Once the clock shows it's your turn and the highlights follow your clicks.
+    * Chronomatron. A note flashes as its colour turning into glinting terracotta. Every round replays the whole pattern
+    * and adds one note at the end, so the pattern is kept between rounds: replayed flashes are counted, and the first
+    * flash past the end of what we know is the new note. Status item (slot 49): glowstone "Remember the pattern!" while
+    * it plays, clock "Timer: ..." while you click.
     */
    private void chronoTick(AbstractContainerScreen<?> screen) {
-      boolean clock = false;
-      boolean glow = false;
-      java.util.Set<Integer> lit = new java.util.HashSet<>();
+      ItemStack status = ItemStack.EMPTY;
+      this.chronoBoard.clear();
       for (Slot slot : screen.getMenu().slots) {
          if (!top(slot)) continue;
-         ItemStack st = slot.getItem();
-         if (st.isEmpty()) continue;
-         if (st.is(Items.CLOCK)) clock = true;
-         else if (st.is(Items.GLOWSTONE)) glow = true;
-         else if (slot.index < 45 && (isTerracotta(st) || st.get(DataComponents.ENCHANTMENT_GLINT_OVERRIDE) != null && !isStatus(st))) lit.add(slot.index);
+         if (slot.index == 49) status = slot.getItem();
+         else if (slot.index >= 9 && slot.index < 45) {
+            String c = colour(slot.getItem());
+            if (c != null) this.chronoBoard.put(slot.index, c);
+         }
       }
-      if (glow && !this.remember) {
-         // new round: the game replays the full pattern, record it from scratch (whatever is still lit from your last click is stale)
+      String sName = Skyblock.strip(status.getHoverName().getString());
+      boolean timer = status.is(Items.CLOCK) || sName.startsWith("Timer");
+      boolean replay = status.is(Items.GLOWSTONE) || sName.contains("Remember");
+      if (replay && !this.remember) {
+         // next round: the game replays the pattern from the start
          this.remember = true;
-         this.chrono.clear();
+         this.chronoReplayed = 0;
+         this.chronoShowing = -1;
          this.chronoPos = 0;
-         this.chronoLit = lit;
-         return;
+         this.chronoStale.clear();
+         for (Slot slot : screen.getMenu().slots) {
+            if (top(slot) && this.chronoBoard.containsKey(slot.index) && slot.getItem().hasFoil()) this.chronoStale.add(slot.index);
+         }
       }
-      if (clock && this.remember) {
+      if (timer && this.remember) {
          this.remember = false;
          this.chronoPos = 0;
          this.roundDone();
          return;
       }
       if (!this.remember) return;
-      if (!lit.isEmpty() && !lit.equals(this.chronoLit)) {
-         if (this.chronoLit.isEmpty() || this.chrono.isEmpty()) {
-            this.chrono.add(new ArrayList<>(lit));
-         } else {
-            // the same flash still filling in (slots update over a couple of ticks)
-            List<Integer> last = this.chrono.get(this.chrono.size() - 1);
-            for (int i : lit) if (!last.contains(i)) last.add(i);
-         }
+      if (this.chronoShowing >= 0) {
+         Slot s = screen.getMenu().slots.get(this.chronoShowing);
+         if (!s.getItem().hasFoil()) this.chronoShowing = -1;
+         return;
       }
-      this.chronoLit = lit;
+      for (Slot slot : screen.getMenu().slots) {
+         if (!top(slot) || slot.index < 9 || slot.index >= 45) continue;
+         ItemStack st = slot.getItem();
+         String c = colour(st);
+         if (c == null || !st.hasFoil()) {
+            this.chronoStale.remove(slot.index);
+            continue;
+         }
+         if (this.chronoStale.contains(slot.index)) continue;
+         if (this.chrono.size() <= this.chronoReplayed) this.chrono.add(c);
+         this.chronoReplayed++;
+         this.chronoShowing = slot.index;
+         break;
+      }
    }
 
-   /** One slot of a lit note (a colour lights several slots): the top-left one, so only one slot is marked per click. */
-   private static int pick(List<Integer> note) {
-      int best = Integer.MAX_VALUE;
-      for (int i : note) best = Math.min(best, i);
+   /** The slot to mark for the pattern's note at {@code pos}: the first board slot of that colour, or -1. */
+   private int chronoSlot(int pos) {
+      if (pos < 0 || pos >= this.chrono.size()) return -1;
+      String want = this.chrono.get(pos);
+      int best = -1;
+      for (Map.Entry<Integer, String> e : this.chronoBoard.entrySet()) {
+         if (want.equals(e.getValue()) && (best < 0 || e.getKey() < best)) best = e.getKey();
+      }
       return best;
    }
 
@@ -478,8 +515,8 @@ public final class ExperimentSolver extends Feature {
       boolean next2 = c().showNext;
       return switch (this.game) {
          case CHRONO -> this.remember ? 0
-            : this.chronoPos < this.chrono.size() && pick(this.chrono.get(this.chronoPos)) == idx ? FIRST
-            : next2 && this.chronoPos + 1 < this.chrono.size() && pick(this.chrono.get(this.chronoPos + 1)) == idx ? SECOND : 0;
+            : this.chronoSlot(this.chronoPos) == idx ? FIRST
+            : next2 && this.chronoSlot(this.chronoPos + 1) == idx ? SECOND : 0;
          case ULTRA -> this.remember ? 0
             : !this.ultra.isEmpty() && this.ultra.get(0)[1] == idx ? FIRST
             : next2 && this.ultra.size() > 1 && this.ultra.get(1)[1] == idx ? SECOND : 0;
