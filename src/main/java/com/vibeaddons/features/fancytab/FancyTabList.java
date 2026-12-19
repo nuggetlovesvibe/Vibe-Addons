@@ -39,7 +39,13 @@ public final class FancyTabList extends Feature {
    }
 
    @Override
+   public net.minecraft.client.gui.screens.Screen createSettingsScreen(net.minecraft.client.gui.screens.Screen parent) {
+      return new FancyTabScreen(parent);
+   }
+
+   @Override
    public void init() {
+      FancyTabConfig.get();
       HudElementRegistry.replaceElement(VanillaHudElements.PLAYER_LIST, old -> (HudElement) (g, d) -> {
          Minecraft mc = Minecraft.getInstance();
          if (this.isEnabled() && Skyblock.inSkyblock() && mc.options.keyPlayerList.isDown() && mc.getConnection() != null) {
@@ -118,6 +124,7 @@ public final class FancyTabList extends Feature {
       List<List<Component>> secs = sections(mc);
       int sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();
       final int gap = 4, line = 10;
+      boolean wide = FancyTabConfig.get().horizontal;
       List<Component> players = null;
       List<List<Component>> blocks = new ArrayList<>();
       for (List<Component> s : secs) {
@@ -143,9 +150,9 @@ public final class FancyTabList extends Feature {
       if (players != null) {
          for (int i = 1; i < players.size(); i++) nameW = Math.max(nameW, f.width(players.get(i)) + 10);
          int n = players.size() - 1;
-         int maxRows = Math.max(5, (sh - 60) / line - 2);
+         int maxRows = wide ? 8 : Math.max(5, (sh - 60) / line - 2);
          pCols = n > 20 ? 2 : 1;
-         while (pCols < 4 && (n + pCols - 1) / pCols > maxRows) pCols++;
+         while (pCols < (wide ? 8 : 4) && (n + pCols - 1) / pCols > maxRows) pCols++;
          pRows = n == 0 ? 0 : (n + pCols - 1) / pCols;
          pW = Math.max(pCols * nameW + 8, f.width(players.get(0)) + 16);
          pH = (pRows + 1) * line + 10;
@@ -154,6 +161,7 @@ public final class FancyTabList extends Feature {
       int area = 0;
       for (List<Component> b : blocks) area += (b.size() * line + 8 + gap) * (colW + gap);
       int side = Math.max(1, (int) Math.round((Math.sqrt(area + (double) pW * pH) - pW) / (colW + gap)));
+      if (wide) side = Integer.MAX_VALUE; // as many columns as fit across: short strip along the top
       side = Math.min(side, Math.max(1, blocks.size()));
       while (side > 1 && pW + gap + side * (colW + gap) > sw - 16) side--;
       int totalW = (players == null ? -gap : pW) + gap + side * (colW + gap) - gap;
