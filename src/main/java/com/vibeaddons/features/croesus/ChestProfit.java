@@ -6,8 +6,8 @@ import com.vibeaddons.core.ui.Draw;
 import com.vibeaddons.core.ui.Theme;
 import com.vibeaddons.core.util.ContainerHooks;
 import com.vibeaddons.core.util.ItemData;
-import com.vibeaddons.features.itemlist.ItemListCalc;
 import com.vibeaddons.features.itemlist.ItemRepo;
+import com.vibeaddons.features.itemvalue.ItemValue;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -70,13 +70,13 @@ public final class ChestProfit extends Feature {
    private void slotLabel(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, Slot slot) {
       if (!this.isEnabled() || !slot.hasItem() || slot.container == Minecraft.getInstance().player.getInventory()) return;
       ItemStack st = slot.getItem();
-      String name = st.getHoverName().getString();
+      String name = strip(st.getHoverName().getString());
       if (!CHEST.matcher(name).matches()) return;
       List<String> lore = ItemData.lore(st);
       long now = System.currentTimeMillis();
       Cached hit = CACHE.get(lore);
       Value v;
-      if (hit != null && now - hit.at() < 2000L) {
+      if (hit != null && now - hit.at() < (hit.value() != null && hit.value().unknown() == 0 ? 10000L : 1000L)) {
          v = hit.value();
       } else {
          v = fromLore(lore);
@@ -85,7 +85,7 @@ public final class ChestProfit extends Feature {
       }
       if (v == null) return;
       Font font = Minecraft.getInstance().font;
-      String t = short_(v.profit());
+      String t = short_(v.profit()) + (v.unknown() > 0 ? "?" : "");
       int color = v.profit() >= 0 ? 0xFF6BFF8A : 0xFFFF6B6B;
       g.pose().pushMatrix();
       g.pose().translate(slot.x + 8, slot.y + 17);
@@ -129,7 +129,7 @@ public final class ChestProfit extends Feature {
 
    // ----- an opened reward chest: list what's inside with prices -----
    private void chestPanel(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, int mx, int my) {
-      if (!this.isEnabled() || !CHEST.matcher(s.getTitle().getString()).matches()) return;
+      if (!this.isEnabled() || !CHEST.matcher(strip(s.getTitle().getString())).matches()) return;
       Font font = Minecraft.getInstance().font;
       List<String> lines = new ArrayList<>();
       double value = 0, cost = 0;
@@ -145,7 +145,13 @@ public final class ChestProfit extends Feature {
          }
          if (name.equals("Close") || name.equals("Go Back")) continue;
          String line = name + (st.getCount() > 1 ? " x" + st.getCount() : "");
-         Double p = price(line);
+         Double p = null;
+         String key = ItemValue.priceKey(st);
+         if (key != null) {
+            double each = ItemValue.unitPrice(key, false);
+            if (each > 0) p = each * st.getCount();
+         }
+         if (p == null) p = price(line);
          if (p != null) value += p;
          lines.add("§f" + name + (st.getCount() > 1 ? " §8x" + st.getCount() : "") + " §6" + (p == null ? "§8?" : short_(p)));
       }
@@ -175,7 +181,7 @@ public final class ChestProfit extends Feature {
       return l;
    }
 
-   // ----- prices -----
+   // ----- prices (same lists as Item Value: Bazaar instant-sell, else lowest BIN) -----
    static Double price(String line) {
       String l = line.trim();
       double qty = 1;
@@ -185,8 +191,8 @@ public final class ChestProfit extends Feature {
          qty = Double.parseDouble(am.group(2).replace(",", ""));
       }
       if (l.endsWith(" Essence")) {
-         String type = l.substring(0, l.length() - 8).toUpperCase(Locale.ROOT);
-         Double p = ItemListCalc.priceOrNull("bzs", "ESSENCE_" + type);
+         String type = l.substring(0, l.length() - 8).trim().toUpperCase(Locale.ROOT).replace(' ', '_');
+         Double p = known("ESSENCE_" + type);
          return p == null ? null : p * qty;
       }
       if (l.startsWith("Enchanted Book (") && l.endsWith(")")) {
@@ -194,24 +200,28 @@ public final class ChestProfit extends Feature {
       }
       Matcher rm = ROMAN.matcher(l);
       if (rm.matches()) {
-         String ench = rm.group(1).toUpperCase(Locale.ROOT).replace(' ', '_').replace("'", "");
+         String ench = rm.group(1).toUpperCase(Locale.ROOT).replace(' ', '_').replace("'", "").replace("-", "_");
          int lvl = roman(rm.group(2));
-         Double p = ItemListCalc.priceOrNull("bzs", "ENCHANTMENT_" + ench + "_" + lvl);
+         Double p = known(ench + ";" + lvl);
+         if (p == null) p = known("ULTIMATE_" + ench + ";" + lvl);
          if (p != null) return p * qty;
       }
-      String id = idFor(l);
+      String id = ItemValue.idByName(l);
+      if (id == null) id = idFor(l);
       if (id == null) return null;
-      Double p = ItemListCalc.priceOrNull("bzs", id);
-      if (p == null) p = ItemListCalc.priceOrNull("lb", id);
+      Double p = known(id);
       return p == null ? null : p * qty;
    }
 
+   private static Double known(String key) {
+      double p = ItemValue.unitPrice(key, false);
+      return p > 0 ? p : null;
+   }
+
+   /** Fallback name lookup through the NEU item repo, only when it is already loaded (Item List). */
    private static String idFor(String name) {
       List<ItemRepo.Entry> all = ItemRepo.all();
-      if (all.isEmpty()) {
-         ItemRepo.load(false);
-         return null;
-      }
+      if (all.isEmpty()) return null;
       if (byName == null || byNameSize != all.size()) {
          Map<String, String> m = new HashMap<>();
          for (ItemRepo.Entry e : all) {
