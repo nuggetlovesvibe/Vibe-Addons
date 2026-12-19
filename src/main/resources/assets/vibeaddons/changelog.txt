@@ -1,6 +1,10 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.25
+- Chest Profit fixed: a panel now shows next to the chest (same style as Storage Value). In an opened dungeon chest it lists every item with its price plus Profit / Value / Cost; on a Croesus run page it lists each chest's profit and the best one.
+- Prices come from the same Bazaar / lowest BIN lists as Item Value (the old price source was dead). A "?" means an item had no price.
+
 ## 1.34.24
 - Mining Calendar now shows the upcoming events after the running one for each island (like SkyHanni), with when each starts. Settings: how many to show, and an option to show the event that just ended. Dwarven-only events (Raffle, Goblin Raid, Gourmand) no longer show for the Crystal Hollows.
 
