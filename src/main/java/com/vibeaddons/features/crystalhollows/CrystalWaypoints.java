@@ -78,7 +78,7 @@ public final class CrystalWaypoints extends Feature {
    }
 
    private void onChat(String s) {
-      if (!Skyblock.area().contains("Crystal Hollows")) return;
+      if (!Skyblock.inIsland("Crystal Hollows")) return;
       Matcher f = FOUND.matcher(s);
       if (f.find()) {
          String name = f.group(1).trim();

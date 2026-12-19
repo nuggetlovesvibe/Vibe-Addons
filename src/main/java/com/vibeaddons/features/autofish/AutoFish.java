@@ -91,7 +91,7 @@ public final class AutoFish extends Feature {
       LocalPlayer p = mc.player;
       return mc.gui.screen() == null && p.isAlive() && !p.isSpectator() && !p.isUsingItem()
          && p.getMainHandItem().getItem() instanceof FishingRodItem && !NOT_RODS.contains(ItemData.id(p.getMainHandItem()))
-         && !Dungeon.inDungeon() && !Skyblock.area().contains("Kuudra");
+         && !Dungeon.inDungeon() && !Skyblock.inArea("Kuudra");
    }
 
    private void tick(Minecraft mc) {

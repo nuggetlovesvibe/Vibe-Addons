@@ -39,6 +39,10 @@ public final class ExperimentSolver extends Feature {
    private final Map<Integer, ItemStack> prev = new HashMap<>();
    /** Chronomatron: each flash as the group of slots that lit up (a colour fills a whole column). */
    private final List<List<Integer>> chrono = new ArrayList<>();
+   /** Chronomatron: how many notes of this round you have clicked. */
+   private int chronoPos;
+   /** Chronomatron: slots lit on the board last tick. */
+   private java.util.Set<Integer> chronoLit = new java.util.HashSet<>();
    /** Ultrasequencer: (number, slot), sorted by number when the clock appears. */
    private final List<int[]> ultra = new ArrayList<>();
    private final Map<Integer, ItemStack> pairsSeen = new LinkedHashMap<>();
@@ -47,8 +51,10 @@ public final class ExperimentSolver extends Feature {
    private int rounds;
    private int announced;
 
-   private static final int FIRST = 0x9900FF00;
-   private static final int SECOND = 0x66FFFF00;
+   private static final int FIRST = 0xB000FF00;
+   private static final int FIRST_EDGE = 0xFF00FF00;
+   private static final int SECOND = 0x90FFAA00;
+   private static final int SECOND_EDGE = 0xFFFFAA00;
    private static final int MATCHED = 0xA055FF55;
    private static final int MATCH = 0xA0AA55FF;
    private static final int SINGLE = 0xA0FFFF55;
@@ -213,10 +219,8 @@ public final class ExperimentSolver extends Feature {
       ContainerHooks.SLOT_PRE.add((screen, g, slot) -> {
          if (!this.active() || !top(slot)) return;
          if (this.game != Game.PAIRS) {
-            // Chronomatron / Ultrasequencer: fill the next slot to click (and the one after)
-            int col = this.colorFor(slot.index);
-            if (col != 0) g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, col);
-            return;
+            return; // Chronomatron / Ultrasequencer are drawn over the item in SLOT_POST
+
          }
          if (isGlass(slot.getItem()) || isPane(slot.getItem())) return;
          int fill = this.pairFill(slot.index);
@@ -248,6 +252,16 @@ public final class ExperimentSolver extends Feature {
                g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, fill);
             }
             return;
+         }
+         // Chronomatron / Ultrasequencer: strong fill + border over the slot to click next (and the one after)
+         int col = this.colorFor(slot.index);
+         if (col != 0) {
+            int edge = col == FIRST ? FIRST_EDGE : SECOND_EDGE;
+            g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, col);
+            g.fill(slot.x - 1, slot.y - 1, slot.x + 17, slot.y, edge);
+            g.fill(slot.x - 1, slot.y + 16, slot.x + 17, slot.y + 17, edge);
+            g.fill(slot.x - 1, slot.y, slot.x, slot.y + 16, edge);
+            g.fill(slot.x + 16, slot.y, slot.x + 17, slot.y + 16, edge);
          }
          if (this.game == Game.ULTRA && !this.remember && c.ultraNumbers) {
             for (int[] u : this.ultra) {
@@ -296,13 +310,13 @@ public final class ExperimentSolver extends Feature {
 
    /** null = no solution known, else whether this slot is the next correct one. */
    private Boolean isRight(int idx) {
-      if (this.game == Game.CHRONO) return this.chrono.isEmpty() ? null : this.chrono.get(0).contains(idx);
+      if (this.game == Game.CHRONO) return this.chronoPos >= this.chrono.size() ? null : this.chrono.get(this.chronoPos).contains(idx);
       if (this.game == Game.ULTRA) return this.ultra.isEmpty() ? null : this.ultra.get(0)[1] == idx;
       return null;
    }
 
    private void onSlotClicked(int idx) {
-      if (this.game == Game.CHRONO && !this.chrono.isEmpty() && this.chrono.get(0).contains(idx)) this.chrono.remove(0);
+      if (this.game == Game.CHRONO && this.chronoPos < this.chrono.size() && this.chrono.get(this.chronoPos).contains(idx)) this.chronoPos++;
       if (this.game == Game.ULTRA && !this.ultra.isEmpty() && this.ultra.get(0)[1] == idx) this.ultra.remove(0);
    }
 
@@ -326,6 +340,8 @@ public final class ExperimentSolver extends Feature {
       this.remember = true;
       this.prev.clear();
       this.chrono.clear();
+      this.chronoPos = 0;
+      this.chronoLit = new java.util.HashSet<>();
       this.ultra.clear();
       this.pairsSeen.clear();
       this.lastRevealed = -1;
@@ -346,6 +362,10 @@ public final class ExperimentSolver extends Feature {
          else this.game = Game.NONE;
       }
       if (screen == null || !this.active()) return;
+      if (this.game == Game.CHRONO) {
+         this.chronoTick(screen);
+         return;
+      }
       for (Slot slot : screen.getMenu().slots) {
          if (!top(slot)) continue;
          ItemStack st = slot.getItem();
@@ -363,15 +383,6 @@ public final class ExperimentSolver extends Feature {
          if (this.game != Game.PAIRS) this.roundDone();
       }
       switch (this.game) {
-         case CHRONO -> {
-            if (!this.remember) return;
-            if (slot.index >= 10 && slot.index <= 43 && (isTerracotta(st) || st.get(DataComponents.ENCHANTMENT_GLINT_OVERRIDE) != null)) {
-               if (this.chrono.isEmpty()) this.chrono.add(new ArrayList<>());
-               this.chrono.get(this.chrono.size() - 1).add(slot.index);
-            } else if (isGlass(st) && !this.chrono.isEmpty() && this.chrono.get(this.chrono.size() - 1).contains(slot.index)) {
-               this.chrono.add(new ArrayList<>());
-            }
-         }
          case ULTRA -> {
             if (st.is(Items.CLOCK)) {
                this.ultra.sort((x, y) -> Integer.compare(x[0], y[0]));
@@ -410,12 +421,57 @@ public final class ExperimentSolver extends Feature {
       }
    }
 
+   /**
+    * Chronomatron, read from the whole board every tick. While the status item is glowstone ("Remember the pattern!")
+    * each flash is recorded as the set of slots lit at once (terracotta or glinting); a dark gap ends a note, so the same
+    * colour twice in a row counts twice. Each round replays the whole pattern, so the recording restarts every round.
+    * Once the clock shows it's your turn and the highlights follow your clicks.
+    */
+   private void chronoTick(AbstractContainerScreen<?> screen) {
+      boolean clock = false;
+      boolean glow = false;
+      java.util.Set<Integer> lit = new java.util.HashSet<>();
+      for (Slot slot : screen.getMenu().slots) {
+         if (!top(slot)) continue;
+         ItemStack st = slot.getItem();
+         if (st.isEmpty()) continue;
+         if (st.is(Items.CLOCK)) clock = true;
+         else if (st.is(Items.GLOWSTONE)) glow = true;
+         else if (slot.index < 45 && (isTerracotta(st) || st.get(DataComponents.ENCHANTMENT_GLINT_OVERRIDE) != null && !isStatus(st))) lit.add(slot.index);
+      }
+      if (glow && !this.remember) {
+         // new round: the game replays the full pattern, record it from scratch (whatever is still lit from your last click is stale)
+         this.remember = true;
+         this.chrono.clear();
+         this.chronoPos = 0;
+         this.chronoLit = lit;
+         return;
+      }
+      if (clock && this.remember) {
+         this.remember = false;
+         this.chronoPos = 0;
+         this.roundDone();
+         return;
+      }
+      if (!this.remember) return;
+      if (!lit.isEmpty() && !lit.equals(this.chronoLit)) {
+         if (this.chronoLit.isEmpty() || this.chrono.isEmpty()) {
+            this.chrono.add(new ArrayList<>(lit));
+         } else {
+            // the same flash still filling in (slots update over a couple of ticks)
+            List<Integer> last = this.chrono.get(this.chrono.size() - 1);
+            for (int i : lit) if (!last.contains(i)) last.add(i);
+         }
+      }
+      this.chronoLit = lit;
+   }
+
    private int colorFor(int idx) {
       boolean next2 = c().chronoShowNext;
       return switch (this.game) {
          case CHRONO -> this.remember ? 0
-            : !this.chrono.isEmpty() && this.chrono.get(0).contains(idx) ? FIRST
-            : next2 && this.chrono.size() > 1 && this.chrono.get(1).contains(idx) ? SECOND : 0;
+            : this.chronoPos < this.chrono.size() && this.chrono.get(this.chronoPos).contains(idx) ? FIRST
+            : next2 && this.chronoPos + 1 < this.chrono.size() && this.chrono.get(this.chronoPos + 1).contains(idx) ? SECOND : 0;
          case ULTRA -> this.remember ? 0
             : !this.ultra.isEmpty() && this.ultra.get(0)[1] == idx ? FIRST
             : this.ultra.size() > 1 && this.ultra.get(1)[1] == idx ? SECOND : 0;

@@ -40,7 +40,7 @@ public final class Mirrorverse extends Feature {
    }
 
    private void onTitle(String raw) {
-      if (!Skyblock.area().contains("Mirrorverse") && !Skyblock.area().contains("Dance")) return;
+      if (!Skyblock.inArea("Mirrorverse", "Dance")) return;
       String t = Skyblock.strip(raw).trim().toLowerCase(Locale.ROOT);
       StringBuilder out = new StringBuilder();
       for (int i = 0; i < MOVES.length; i++) {

@@ -308,6 +308,9 @@ public final class BreakTicks extends Feature {
    }
 
    private static boolean miningIsland() {
+      if (Skyblock.inIsland("Dwarven Mines", "Crystal Hollows", "Mineshaft", "Gold Mine", "Deep Caverns")) {
+         return true;
+      }
       String a = Skyblock.area().toLowerCase(Locale.ROOT);
       return a.contains("mines") || a.contains("crystal") || a.contains("glacite") || a.contains("mineshaft") || a.contains("dwarven")
          || a.contains("jungle") || a.contains("goblin") || a.contains("precursor") || a.contains("magma") || a.contains("nucleus")
@@ -330,7 +333,7 @@ public final class BreakTicks extends Feature {
       }
       boolean mines = miningIsland();
       String area = Skyblock.area().toLowerCase(Locale.ROOT);
-      boolean glacite = area.contains("glacite") || area.contains("mineshaft") || area.contains("tunnels") || area.contains("basecamp");
+      boolean glacite = Skyblock.inIsland("Mineshaft") || area.contains("glacite") || area.contains("mineshaft") || area.contains("tunnels") || area.contains("basecamp");
       switch (id) {
          case "stone", "stone_bricks", "infested_stone" -> {
             return mines ? new Hard("Hard Stone", 50) : new Hard("Stone", 15);

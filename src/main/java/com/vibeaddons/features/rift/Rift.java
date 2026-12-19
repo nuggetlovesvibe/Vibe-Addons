@@ -39,7 +39,7 @@ public final class Rift {
 
    static boolean inRift() {
       for (String l : Area.sidebarLines()) if (l.contains("ф")) return true;
-      return Skyblock.area().contains("Rift");
+      return Skyblock.inArea("Rift");
    }
 
    static String fmt(long n) {

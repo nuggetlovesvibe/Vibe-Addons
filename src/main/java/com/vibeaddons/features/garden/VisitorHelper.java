@@ -39,7 +39,7 @@ public final class VisitorHelper extends Feature {
 
    private static boolean onVisitor(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> s) {
       String t = s.getTitle().getString();
-      return Skyblock.area().contains("Garden") && t.length() > 0 && !t.equals("Chest");
+      return Skyblock.inArea("Garden") && t.length() > 0 && !t.equals("Chest");
    }
 
    @Override

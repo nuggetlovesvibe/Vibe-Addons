@@ -26,7 +26,7 @@ public final class SignCalculator extends Feature {
       return "∑";
    }
 
-   static String[] lines(AbstractSignEditScreen s) {
+   public static String[] lines(AbstractSignEditScreen s) {
       try {
          if (lines == null) {
             for (Field f : AbstractSignEditScreen.class.getDeclaredFields()) {

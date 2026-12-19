@@ -5,6 +5,18 @@
 - Fancy Tab List: no longer hides repeated lines in a section, so two Frozen Corpses of the same type both show
 - Fancy Tab List: new Horizontal layout setting spreads the panels in a wide strip across the top so the middle of the screen stays clear
 
+## 1.34.20
+- New: Auto Requeue (Dungeons). When a run ends and you're the party leader (or solo), joins the same floor again after a delay you pick (1-15s). Skips when someone asked for downtime; click [Cancel] in chat or /vibe requeue cancel to stop it.
+- New: Trade Value (Misc, on by default). In player trades, panels show what you give and what you get, each item's value, the totals and your profit or loss.
+- New: Sell Protection (Misc, on by default). You can't accept a trade until both you and the other player have put something in.
+- New: Auction Price Input (Misc). The auction price sign gets a panel with the item's lowest BIN and one-click Lowest BIN / Undercut buttons (percent or fixed undercut). Typing 10m or 2.5k works.
+- New: Mining Calendar (Mining). Shows the running and next mining event for the Dwarven Mines and Crystal Hollows from the shared community schedule.
+- Chronomatron: reads the whole board every tick, so round 1 is highlighted too, and the highlights are much stronger (filled with a border, drawn over the glass).
+- Skill Overflow: maxed skills show their overflow level in the title, and every skill shows Total XP. Now read straight from the Your Skills menu (no server needed).
+- Powder Tracker only shows while you're gaining powder, and its timer pauses when you're AFK (both adjustable).
+- Mining Ability Alert only fires while you hold a mining tool. If the ability gets ready while you hold something else, it alerts when you pick your tool back up.
+- Better area detection: reads the island from the tab list and ignores Hypixel's hidden glyphs, fixing Crystal Hollows, Garden, Rift, Crimson Isle, Kuudra and mining checks.
+
 ## 1.34.19
 - New: Item Quality (Dungeons, on by default). Dungeon drops show their quality (stat boost out of 50, gold when perfect) and the floor they dropped on at the bottom of the tooltip.
 - Mining Event Display now reads the live event from the sidebar (event, time left, zone, kills), falling back to the tab list.

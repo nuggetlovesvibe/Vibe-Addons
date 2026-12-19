@@ -40,8 +40,7 @@ public final class CrimsonHelper extends Feature {
    }
 
    static boolean onIsle() {
-      String tab = TabLines.find("Area:");
-      return tab != null && tab.contains("Crimson Isle");
+      return com.vibeaddons.core.util.Skyblock.inIsland("Crimson Isle");
    }
 
    @Override

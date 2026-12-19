@@ -130,6 +130,11 @@ public final class ChatCommands extends Feature {
       return changed ? String.join(" ", words) : msg;
    }
 
+   /** Someone in the party asked for downtime (!dt) at the end of this run. */
+   public boolean downtimeRequested() {
+      return this.isEnabled() && c().downtime && !this.dtReasons.isEmpty();
+   }
+
    private void onChat(String message) {
       if (END_RUN.matcher(message).find()) {
          if (c().downtime && !this.dtReasons.isEmpty()) {
