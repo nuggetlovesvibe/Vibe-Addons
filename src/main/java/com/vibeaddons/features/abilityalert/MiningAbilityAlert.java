@@ -87,6 +87,8 @@ public final class MiningAbilityAlert extends Feature {
    private long lastAlertAt;
    /** Tab widget showed a cooldown last read, so its flip to "Available" means the ability just came back. */
    private boolean tabCooling;
+   /** Ability that became ready while no mining tool was held. */
+   private String pendingAlert;
 
    private MiningAbilityAlert() {
       super("abilityalert", "Mining Ability Alert", "Bubble popup or title, sound and an optional cooldown HUD when your mining ability is ready", Category.MINING, false);
@@ -171,6 +173,13 @@ public final class MiningAbilityAlert extends Feature {
          g.pose().popMatrix();
       });
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         if (this.isEnabled() && mc.player != null && this.pendingAlert != null && isMiningTool(mc.player.getMainHandItem())) {
+            if (this.remaining() == 0) {
+               this.alert(this.pendingAlert);
+            } else {
+               this.pendingAlert = null;
+            }
+         }
          if (this.isEnabled() && mc.player != null && mc.player.tickCount % 10 == 0) {
             if (mc.player.tickCount % 20 == 0) {
                this.readTool(mc.player);
@@ -214,6 +223,13 @@ public final class MiningAbilityAlert extends Feature {
 
    /** Title or bubble + sound, once per ready event (chat and the tab widget can both report it). */
    private void alert(String name) {
+      Minecraft mc0 = Minecraft.getInstance();
+      if (c().toolOnly && (mc0.player == null || !isMiningTool(mc0.player.getMainHandItem()))) {
+         // Ready while holding something else: alert the moment a mining tool is back in hand.
+         this.pendingAlert = name;
+         return;
+      }
+      this.pendingAlert = null;
       long now = System.currentTimeMillis();
       if (now - this.lastAlertAt < 5000L) {
          return;
@@ -354,6 +370,28 @@ public final class MiningAbilityAlert extends Feature {
       return true;
    }
 
+   /** Pickaxe, drill or gauntlet: anything with Breaking Power or a pickaxe ability in its lore, or a vanilla pickaxe. */
+   static boolean isMiningTool(ItemStack st) {
+      if (st == null || st.isEmpty()) {
+         return false;
+      }
+      String path = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(st.getItem()).getPath();
+      if (path.endsWith("_pickaxe")) {
+         return true;
+      }
+      String id = ItemData.id(st);
+      if (id != null && (id.contains("DRILL") || id.contains("GAUNTLET") || id.contains("PICKAXE") || id.contains("PICKONIMBUS"))) {
+         return true;
+      }
+      for (String line : ItemData.lore(st)) {
+         String l = Skyblock.strip(line);
+         if (l.contains("Breaking Power") || LORE_ABILITY.matcher(l).find() && l.contains("Pickaxe")) {
+            return true;
+         }
+      }
+      return false;
+   }
+
    private int remaining() {
       long left = this.readyAt - System.currentTimeMillis();
       return left <= 0 ? 0 : (int)Math.ceil(left / 1000.0);
@@ -369,6 +407,9 @@ public final class MiningAbilityAlert extends Feature {
 
    /** Dwarven Mines (incl. Base Camp and Glacite Tunnels), Crystal Hollows and every Mineshaft. */
    private static boolean inMiningArea() {
+      if (Skyblock.inIsland(MINING_ISLANDS.toArray(new String[0]))) {
+         return true;
+      }
       if (!tabIsland.isEmpty()) {
          String lower = tabIsland.toLowerCase(Locale.ROOT);
          for (String island : MINING_ISLANDS_LOWER) {
@@ -510,6 +551,8 @@ public final class MiningAbilityAlert extends Feature {
       public boolean showName = true;
       public boolean hideWhenReady = false;
       public boolean miningOnly = true;
+      /** Only alert while a pickaxe / drill / gauntlet is in hand (otherwise waits until you hold one). */
+      public boolean toolOnly = true;
       public int nameColor = 6;
       public int cooldownColor = 12;
       public int readyColor = 10;
@@ -559,6 +602,7 @@ public final class MiningAbilityAlert extends Feature {
          this.rows.add(new Toggle("Alert when ready", () -> c.title, v -> c.title = v));
          this.rows.add(new Dropdown("Alert style", Config.STYLES, () -> c.alertStyle, v -> c.alertStyle = v));
          this.rows.add(new Toggle("Sound", () -> c.sound, v -> c.sound = v));
+         this.rows.add(new Toggle("Only while holding a mining tool", () -> c.toolOnly, v -> c.toolOnly = v));
          this.rows.add(new Header("Bubble"));
          this.rows.add(new Link("Move / resize bubble", () -> "Edit GUI", () -> new HudEditorScreen(this)));
          this.rows.add(new Dropdown("Slide in from", Config.SLIDES, () -> c.slideFrom, v -> c.slideFrom = v));

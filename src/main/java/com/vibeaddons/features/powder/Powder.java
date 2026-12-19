@@ -24,6 +24,9 @@ public final class Powder {
    static final Map<String, Long> start = new LinkedHashMap<>();
    static long startAt;
    static long lastChange;
+   /** Time spent actually gaining powder (AFK stretches are left out), for the per-hour rate. */
+   static long activeMs;
+   private static long lastRead;
 
    private Powder() {
    }
@@ -44,6 +47,11 @@ public final class Powder {
       }
    }
 
+   static String time(long ms) {
+      long s = ms / 1000;
+      return s >= 3600 ? s / 3600 + "h " + s % 3600 / 60 + "m" : s / 60 + "m " + s % 60 + "s";
+   }
+
    static String fmt(long n) {
       return String.format(java.util.Locale.ROOT, "%,d", n);
    }
@@ -61,8 +69,11 @@ public final class Powder {
             start.put(m.group(1), v);
             if (startAt == 0) startAt = System.currentTimeMillis();
          }
-         if (old != null && old != v) lastChange = System.currentTimeMillis();
+         if (old != null && v > old) lastChange = System.currentTimeMillis();
       }
+      long t = System.currentTimeMillis();
+      if (lastRead > 0 && lastChange > 0 && t - lastChange < Tracker.afkMs()) activeMs += t - lastRead;
+      lastRead = t;
    }
 
    /** Powder Display: your current Mithril, Gemstone and Glacite powder. */
@@ -94,12 +105,12 @@ public final class Powder {
       }
    }
 
-   /** Powder Tracker: powder gained this session and per hour (pauses after 2 idle minutes). */
+   /** Powder Tracker: powder gained and per hour of active mining; hidden when not gaining, timer pauses when AFK. */
    public static final class Tracker extends Feature {
       public static final Tracker INSTANCE = new Tracker();
 
       private Tracker() {
-         super("powdertracker", "Powder Tracker", "Tracks powder gained this session and per hour while mining", Category.MINING, false);
+         super("powdertracker", "Powder Tracker", "Tracks powder gained and per hour while mining. Only shows while you are gaining powder and pauses when you go AFK", Category.MINING, false);
       }
 
       @Override
@@ -111,14 +122,34 @@ public final class Powder {
       protected void onToggle(boolean enabled) {
          start.clear();
          startAt = 0;
+         activeMs = 0;
+         lastChange = 0;
+      }
+
+      /** Seconds without powder gain before the timer pauses (AFK). */
+      static long afkMs() {
+         return (long) (com.vibeaddons.core.opts.Opts.n("powdertracker", "afk", 30) * 1000);
+      }
+
+      @Override
+      public net.minecraft.client.gui.screens.Screen createSettingsScreen(net.minecraft.client.gui.screens.Screen parent) {
+         return new com.vibeaddons.core.opts.OptsScreen(parent, this, s -> s
+            .toggle("onlyGaining", "Only show while gaining powder", true)
+            .slider("hide", "Hide after no gain for", 10, 600, 10, 60, v -> (int) v + "s")
+            .slider("afk", "Pause timer (AFK) after", 10, 300, 5, 30, v -> (int) v + "s"));
       }
 
       @Override
       public void init() {
          TextHud.register("Powder Tracker", "powdertracker", () -> Cfg.get().tracker, new HudPos(0.01F, 0.50F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 60, preview -> {
             List<String> l = new ArrayList<>();
-            l.add("§6Powder gained");
-            double hours = Math.max(1.0 / 60, (System.currentTimeMillis() - startAt) / 3_600_000.0);
+            long t = System.currentTimeMillis();
+            boolean gaining = lastChange > 0 && t - lastChange < com.vibeaddons.core.opts.Opts.n("powdertracker", "hide", 60) * 1000;
+            if (!preview && com.vibeaddons.core.opts.Opts.b("powdertracker", "onlyGaining", true) && !gaining) return l;
+            boolean afk = !preview && t - lastChange >= afkMs();
+            l.add("§6Powder gained" + (afk ? " §7(paused)" : ""));
+            l.add("§7Time: §f" + time(preview ? 1_800_000L : activeMs));
+            double hours = Math.max(1.0 / 60, activeMs / 3_600_000.0);
             for (int i = 0; i < KINDS.length; i++) {
                long gained;
                if (preview) gained = 5000L * (i + 1);

@@ -181,7 +181,7 @@ public final class ProtectItem extends Feature {
       if (mc.player == null || mc.gui.screen() != null || !mc.options.keyDrop.matches(e)) {
          return false;
       }
-      if (Skyblock.area().contains("Catacombs")) {
+      if (Skyblock.inArea("Catacombs")) {
          return false;
       }
       if (type(mc.player.getInventory().getSelectedItem()) != Type.NONE) {

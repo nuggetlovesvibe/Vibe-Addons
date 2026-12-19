@@ -174,7 +174,7 @@ public final class ContainerValue {
    }
 
    /** Price of one item: Bazaar sell, else SkyCofl lowest matching BIN, else raw lowest BIN of the id. */
-   private static double price(ItemStack st, String key, Cfg c) {
+   static double price(ItemStack st, String key, Cfg c) {
       if (c.coflAh && CoflPrices.tagsLoaded()) {
          String tag = ItemValue.coflTag(st);
          if (tag != null && !CoflPrices.onBazaar(tag)) {

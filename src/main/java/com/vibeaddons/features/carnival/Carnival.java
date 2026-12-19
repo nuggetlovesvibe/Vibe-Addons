@@ -27,7 +27,7 @@ public final class Carnival extends Feature {
    }
 
    static boolean atCarnival() {
-      if (Skyblock.area().contains("Carnival")) return true;
+      if (Skyblock.inArea("Carnival")) return true;
       for (String l : Area.sidebarLines()) {
          String p = Skyblock.strip(l);
          if (p.contains("Shootout") || p.contains("Carnival")) return true;

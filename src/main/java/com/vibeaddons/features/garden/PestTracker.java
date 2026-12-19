@@ -40,7 +40,7 @@ public final class PestTracker extends Feature {
    public void init() {
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
          if (!this.isEnabled() || mc.level == null || mc.player == null || mc.player.tickCount % 10 != 0) return;
-         if (!Skyblock.area().contains("Garden")) {
+         if (!Skyblock.inArea("Garden")) {
             this.pests = List.of();
             return;
          }

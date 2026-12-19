@@ -1,19 +1,11 @@
 package com.vibeaddons.features.skilloverflow;
 
-import com.vibeaddons.core.Api;
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
-import com.vibeaddons.core.util.Http;
+import com.vibeaddons.core.util.ItemData;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.features.profileviewer.PvLevels;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import java.net.URLEncoder;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
-import java.time.Duration;
+import java.util.List;
 import java.util.Locale;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.client.Minecraft;
@@ -21,20 +13,18 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 
 /**
- * Skill Overflow: in SkyBlock's "Your Skills" menu, maxed skills get their overflow level and overflow XP added to the
- * tooltip (every level past the cap costs the same XP as the last real level). XP comes from your own profile through
- * the Vibe Addons server, refreshed at most every 5 minutes.
+ * Skill Overflow: in SkyBlock's "Your Skills" menu, every skill shows its total XP, and maxed skills get their overflow
+ * level added to the title ("Mining LX (63)") plus overflow XP lines. Every level past the cap costs the same XP as the
+ * last real level. Everything is read from the menu itself: the progress line under each skill (maxed skills show their
+ * total XP there), so no API is needed.
  */
 public final class SkillOverflow extends Feature {
    public static final SkillOverflow INSTANCE = new SkillOverflow();
    private static final String[] SKILLS = {"farming", "mining", "combat", "foraging", "fishing", "enchanting", "alchemy", "taming",
       "carpentry", "runecrafting", "social", "hunting"};
-   private JsonObject member;
-   private long fetched;
-   private boolean loading;
 
    private SkillOverflow() {
-      super("skilloverflow", "Skill Overflow", "Shows overflow levels and XP past the skill cap in the SkyBlock Your Skills menu", Category.MISC, true);
+      super("skilloverflow", "Skill Overflow", "Your Skills menu: overflow level in the skill's title, plus Total XP and overflow XP lines", Category.MISC, true);
    }
 
    @Override
@@ -48,80 +38,148 @@ public final class SkillOverflow extends Feature {
          try {
             if (this.isEnabled() && Skyblock.inSkyblock() && Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?> s
                && Skyblock.strip(s.getTitle().getString()).contains("Skills")) {
-               this.add(Skyblock.strip(stack.getHoverName().getString()).trim(), lines);
+               add(Skyblock.strip(stack.getHoverName().getString()).trim(), ItemData.lore(stack), lines);
             }
          } catch (Throwable ignored) {
          }
       });
    }
 
-   private void add(String name, java.util.List<Component> lines) {
+   /** Parsed skill state from a Your Skills item. */
+   record Info(String skill, int level, boolean maxed, double totalXp) {
+   }
+
+   static Info parse(String name, List<String> lore) {
       String skill = null;
+      String lower = name.toLowerCase(Locale.ROOT);
       for (String s : SKILLS) {
-         if (name.toLowerCase(Locale.ROOT).startsWith(s + " ") || name.equalsIgnoreCase(s)) {
+         if (lower.startsWith(s + " ") || lower.equals(s)) {
             skill = s;
          }
       }
       if (skill == null) {
-         return;
+         return null;
       }
-      this.refresh();
-      if (this.member == null) {
-         lines.add(Component.literal("§8Overflow: loading..."));
-         return;
+      String[] parts = name.trim().split("\\s+");
+      int level = parts.length > 1 ? number(parts[parts.length - 1]) : 0;
+      if (level < 0) {
+         return null;
       }
-      double xp = num(this.member, "player_data.experience.SKILL_" + skill.toUpperCase(Locale.ROOT));
-      int cap = PvLevels.skillCap(skill);
+      boolean maxed = false;
+      String progress = null;
+      for (int i = 0; i < lore.size(); i++) {
+         String l = Skyblock.strip(lore.get(i));
+         if (l.contains("Max Skill level reached")) {
+            maxed = true;
+            // the progress bar line right under it ends with your total XP
+            if (i + 1 < lore.size()) {
+               progress = lastToken(Skyblock.strip(lore.get(i + 1)));
+            }
+            break;
+         }
+         if (progress == null && l.matches(".*\\s[0-9.,]+[kKmMbB]?/[0-9.,]+[kKmMbB]?\\s*$")) {
+            progress = lastToken(l);
+         }
+      }
+      if (progress == null) {
+         return null;
+      }
       long[] table = PvLevels.skillTable(skill);
-      double lvl = PvLevels.overflowLevel(xp, table, cap);
-      if (lvl < cap) {
+      double total;
+      if (maxed) {
+         total = amount(progress);
+      } else {
+         int slash = progress.indexOf('/');
+         if (slash < 0) {
+            return null;
+         }
+         total = cumulative(table, level) + amount(progress.substring(0, slash));
+      }
+      return total < 0 ? null : new Info(skill, level, maxed, total);
+   }
+
+   private static void add(String name, List<String> lore, List<Component> lines) {
+      Info info = parse(name, lore);
+      if (info == null) {
          return;
       }
-      double over = PvLevels.overflowXp(xp, table, cap);
-      double perLevel = table[Math.min(cap, table.length) - 1];
-      double into = over % perLevel;
+      long[] table = PvLevels.skillTable(info.skill);
+      int cap = info.maxed ? Math.max(info.level, 1) : PvLevels.skillCap(info.skill);
+      double lvl = PvLevels.overflowLevel(info.totalXp, table, cap);
+      boolean over = info.maxed && lvl >= cap;
+      if (over && !lines.isEmpty()) {
+         lines.set(0, lines.get(0).copy().append(Component.literal(" §d(" + (int) lvl + ")")));
+      }
       lines.add(Component.literal(""));
+      lines.add(Component.literal("§7Total XP: §e" + String.format(Locale.ROOT, "%,.0f", info.totalXp)));
+      if (!over) {
+         return;
+      }
+      double overXp = PvLevels.overflowXp(info.totalXp, table, cap);
+      double perLevel = table[Math.min(cap, table.length) - 1];
+      double into = overXp % perLevel;
       lines.add(Component.literal("§d§lOverflow"));
       lines.add(Component.literal("§7Overflow Level: §d" + String.format(Locale.ROOT, "%.2f", lvl) + " §8(+" + ((int) lvl - cap) + ")"));
-      lines.add(Component.literal("§7Overflow XP: §d" + String.format(Locale.ROOT, "%,.0f", over)));
-      lines.add(Component.literal("§7Next overflow level: §f" + String.format(Locale.ROOT, "%,.0f", into) + "§8/§f" + String.format(Locale.ROOT, "%,.0f", perLevel)));
+      lines.add(Component.literal("§7Overflow XP: §d" + String.format(Locale.ROOT, "%,.0f", overXp)));
+      lines.add(Component.literal("§7Next overflow level: §f" + String.format(Locale.ROOT, "%,.0f", into) + "§8/§f"
+         + String.format(Locale.ROOT, "%,.0f", perLevel) + " §8(" + String.format(Locale.ROOT, "%.1f", into * 100 / perLevel) + "%)"));
    }
 
-   private static double num(JsonObject o, String path) {
-      JsonElement e = o;
-      for (String k : path.split("\\.")) {
-         if (e == null || !e.isJsonObject()) {
-            return 0;
-         }
-         e = e.getAsJsonObject().get(k);
+   static double cumulative(long[] table, int level) {
+      double sum = 0;
+      for (int i = 0; i < level && i < table.length; i++) {
+         sum += table[i];
+      }
+      return sum;
+   }
+
+   private static String lastToken(String line) {
+      String t = line.trim();
+      int sp = t.lastIndexOf(' ');
+      return sp < 0 ? t : t.substring(sp + 1);
+   }
+
+   /** "1,234.5", "75k", "3.5M" to a number; -1 when unreadable. */
+   static double amount(String s) {
+      String t = s.replace(",", "").trim();
+      if (t.isEmpty()) {
+         return -1;
+      }
+      double mul = 1;
+      char last = Character.toLowerCase(t.charAt(t.length() - 1));
+      if (last == 'k' || last == 'm' || last == 'b') {
+         mul = last == 'k' ? 1e3 : last == 'm' ? 1e6 : 1e9;
+         t = t.substring(0, t.length() - 1);
       }
       try {
-         return e != null && e.isJsonPrimitive() ? e.getAsDouble() : 0;
-      } catch (Exception ex) {
-         return 0;
+         return Double.parseDouble(t) * mul;
+      } catch (NumberFormatException e) {
+         return -1;
       }
    }
 
-   private void refresh() {
-      if (this.loading || System.currentTimeMillis() - this.fetched < 300_000L) {
-         return;
+   /** Roman numeral or plain number; -1 when neither. */
+   static int number(String s) {
+      if (s.matches("\\d+")) {
+         return Integer.parseInt(s);
       }
-      this.loading = true;
-      String name = Minecraft.getInstance().getUser().getName();
-      HttpRequest req = HttpRequest.newBuilder(Api.uri("/v1/pv?name=" + URLEncoder.encode(name, StandardCharsets.UTF_8))).timeout(Duration.ofSeconds(20)).GET().build();
-      Http.CLIENT.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
-         try {
-            JsonObject o = JsonParser.parseString(res.body()).getAsJsonObject();
-            for (JsonElement p : o.getAsJsonArray("profiles")) {
-               JsonObject po = p.getAsJsonObject();
-               if (po.get("selected").getAsBoolean() && po.get("member").isJsonObject()) {
-                  this.member = po.getAsJsonObject("member");
-               }
-            }
-         } catch (Exception ignored) {
+      int total = 0;
+      int prev = 0;
+      for (int i = s.length() - 1; i >= 0; i--) {
+         int v = switch (s.charAt(i)) {
+            case 'I' -> 1;
+            case 'V' -> 5;
+            case 'X' -> 10;
+            case 'L' -> 50;
+            case 'C' -> 100;
+            default -> -1;
+         };
+         if (v < 0) {
+            return -1;
          }
-         this.fetched = System.currentTimeMillis();
-         this.loading = false;
-      });
+         total += v < prev ? -v : v;
+         prev = Math.max(prev, v);
+      }
+      return total;
    }
 }
