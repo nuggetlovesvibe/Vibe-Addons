@@ -1,6 +1,10 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.21
+- Fancy Tab List: no longer hides repeated lines in a section, so two Frozen Corpses of the same type both show
+- Fancy Tab List: new Horizontal layout setting spreads the panels in a wide strip across the top so the middle of the screen stays clear
+
 ## 1.34.20
 - New: Auto Requeue (Dungeons). When a run ends and you're the party leader (or solo), joins the same floor again after a delay you pick (1-15s). Skips when someone asked for downtime; click [Cancel] in chat or /vibe requeue cancel to stop it.
 - New: Trade Value (Misc, on by default). In player trades, panels show what you give and what you get, each item's value, the totals and your profit or loss.
