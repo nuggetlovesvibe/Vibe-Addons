@@ -166,7 +166,7 @@ public final class MiningHelpers {
       private volatile boolean failed;
 
       private Calendar() {
-         super("miningcalendar", "Mining Calendar", "Shows the running and next mining event (2x Powder, Gone with the Wind, Raffle...) in the Dwarven Mines and Crystal Hollows from the shared community schedule, with time left or time until it starts", Category.MINING, false);
+         super("miningcalendar", "Mining Calendar", "Shows the running mining event and the ones coming after it (2x Powder, Gone with the Wind, Raffle...) in the Dwarven Mines and Crystal Hollows from the shared community schedule, with time left or time until it starts", Category.MINING, false);
       }
 
       @Override
@@ -178,7 +178,9 @@ public final class MiningHelpers {
       public net.minecraft.client.gui.screens.Screen createSettingsScreen(net.minecraft.client.gui.screens.Screen parent) {
          return new com.vibeaddons.core.opts.OptsScreen(parent, this, s -> s
             .toggle("anywhere", "Show anywhere in SkyBlock (off = mining islands only)", true)
-            .toggle("next", "Show the event after the running one", true));
+            .toggle("next", "Show upcoming events after the running one", true)
+            .slider("count", "Upcoming events shown", 1, 8, 1, 4, v -> String.valueOf((int) v))
+            .toggle("last", "Show the event that just ended", false));
       }
 
       static long length(String id) {
@@ -247,13 +249,26 @@ public final class MiningHelpers {
          });
       }
 
+      /** Raffle, Goblin Raid and Mithril Gourmand only happen in the Dwarven Mines (SkyHanni filters them from the Hollows too). */
+      static boolean dwarvenOnly(String id) {
+         return id.equals("GOBLIN_RAID") || id.equals("RAFFLE") || id.equals("MITHRIL_GOURMAND");
+      }
+
+      private static String label(Ev e) {
+         return pretty(e.id) + (e.doubled ? " §7x2" : "");
+      }
+
+      /** Last event seen ending, per island (the API drops ended events). */
+      private final java.util.Map<String, Ev> lastEnded = new java.util.concurrent.ConcurrentHashMap<>();
+
       List<String> lines(boolean preview) {
          List<String> out = new ArrayList<>();
          if (preview) {
             out.add("§6§lMining Calendar");
             out.add("§2Dwarven Mines§7: §b2x Powder §7(§a4m 12s left§7)");
-            out.add("§8  next: §6Raffle §7in §e6m 30s");
+            out.add("§8  → §6Raffle §7(§e6m 30s§7) §8→ §cGoblin Raid §7(§e9m 10s§7) §8→ §9Gone with the Wind");
             out.add("§dCrystal Hollows§7: §9Gone with the Wind §7in §e2m 5s");
+            out.add("§8  → §b2x Powder §7(§e20m 5s§7)");
             return out;
          }
          if (!Skyblock.inSkyblock()) return out;
@@ -262,27 +277,46 @@ public final class MiningHelpers {
          this.fetch();
          long now = System.currentTimeMillis() + this.offset;
          boolean showNext = com.vibeaddons.core.opts.Opts.b(this.id, "next", true);
+         boolean showLast = com.vibeaddons.core.opts.Opts.b(this.id, "last", false);
+         int max = Math.max(1, com.vibeaddons.core.opts.Opts.i(this.id, "count", 4));
          out.add("§6§lMining Calendar");
          for (String[] isl : ISLANDS) {
+            boolean hollows = isl[0].equals("CRYSTAL_HOLLOWS");
             List<Ev> list = this.events.getOrDefault(isl[0], List.of());
             Ev run = null;
-            Ev next = null;
+            List<Ev> upcoming = new ArrayList<>();
             for (Ev e : list) {
-               if (e.endsAt <= now) continue;
-               if (e.startsAt() <= now) {
-                  if (run == null) run = e;
-               } else if (next == null) {
-                  next = e;
+               if (hollows && dwarvenOnly(e.id)) continue;
+               if (e.endsAt <= now) {
+                  Ev prev = this.lastEnded.get(isl[0]);
+                  if (prev == null || prev.endsAt < e.endsAt) this.lastEnded.put(isl[0], e);
+                  continue;
                }
+               if (e.startsAt() <= now && run == null) run = e;
+               else upcoming.add(e);
             }
             String head = isl[2] + isl[1] + "§7: ";
+            Ev last = this.lastEnded.get(isl[0]);
+            if (showLast && last != null && now - last.endsAt < 3_600_000L) out.add("§8  was: §7" + Skyblock.strip(pretty(last.id)) + " §8(" + dur(now - last.endsAt) + " ago)");
             if (run != null) {
-               out.add(head + pretty(run.id) + " §7(§a" + dur(run.endsAt - now) + " left§7)");
-               if (showNext && next != null) out.add("§8  next: " + pretty(next.id) + " §7in §e" + dur(next.startsAt() - now));
-            } else if (next != null) {
-               out.add(head + pretty(next.id) + " §7in §e" + dur(next.startsAt() - now));
+               out.add(head + label(run) + " §7(§a" + dur(run.endsAt - now) + " left§7)");
+            } else if (!upcoming.isEmpty()) {
+               Ev n = upcoming.remove(0);
+               out.add(head + label(n) + " §7in §e" + dur(n.startsAt() - now));
             } else {
                out.add(head + "§8unknown");
+            }
+            if (showNext && !upcoming.isEmpty()) {
+               StringBuilder sb = new StringBuilder("§8  ");
+               for (int i = 0; i < Math.min(max, upcoming.size()); i++) {
+                  Ev n = upcoming.get(i);
+                  sb.append("→ ").append(label(n));
+                  long in = n.startsAt() - now;
+                  if (in > 0) sb.append(" §7(§e").append(dur(in)).append("§7)");
+                  sb.append(" §8");
+               }
+               if (upcoming.size() > max) sb.append("→ §7+").append(upcoming.size() - max);
+               out.add(sb.toString().stripTrailing());
             }
          }
          if (this.failed && this.events.isEmpty()) out.add("§cSchedule unavailable, retrying...");
