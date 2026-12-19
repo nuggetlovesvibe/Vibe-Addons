@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.23
+- Chronomatron solver rewritten: it now remembers the pattern by colour across rounds (each round only adds the new note), so it shows from round 1 and keeps working past round 3. A flash is a glinting terracotta; leftover glints from your last click are ignored.
+
 ## 1.34.22
 - Chronomatron and Ultrasequencer: only the one slot to click now is highlighted (green); it moves on after each click. Chronomatron no longer marks every slot of that colour. The orange "next one" highlight is off by default (setting: Also show the one after). Highlights are lighter so you can still see what's underneath.
 
