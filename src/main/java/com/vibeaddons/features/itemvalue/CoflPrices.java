@@ -45,8 +45,11 @@ final class CoflPrices {
    private static final int MAX_PENDING = 64;
    private static final Set<String> SKIP_KEYS = Set.of("uuid", "uid", "timestamp", "originTag", "bossId", "spawnedFor");
 
-   /** Auction House estimate: lowest matching BIN, median of similar sales, 24h volume, full craft cost (-1 = unknown). */
-   record Ah(long lbin, long median, double volume, long craft) {
+   /**
+    * Auction House estimate: lowest matching BIN, median of similar sales, 24h volume, full craft cost (-1 = unknown) and
+    * the full value breakdown (clean lowest BIN + every modifier; null when unknown).
+    */
+   record Ah(long lbin, long median, double volume, long craft, ValueBreakdown breakdown) {
    }
 
    /** Bazaar prices per item: instant buy, instant sell, weekly buy / sell volume, craft cost per item (-1 = unknown). */
@@ -299,13 +302,15 @@ final class CoflPrices {
          Pending p = batch.get(i);
          AH_PENDING.remove(p.key);
          JsonElement e = est != null && i < est.size() ? est.get(i) : null;
-         long craftCost = craft != null && i < craft.size() ? craftCost(craft.get(i)) : -1L;
+         JsonElement ce = craft != null && i < craft.size() ? craft.get(i) : null;
+         long craftCost = craftCost(ce);
+         ValueBreakdown vb = ValueBreakdown.parse(ce);
          if (e == null || !e.isJsonObject()) {
-            AH.put(p.key, new Entry<>(null, now));
+            AH.put(p.key, new Entry<>(vb == null ? null : new Ah(0L, 0L, 0.0, craftCost, vb), now));
             continue;
          }
          JsonObject o = e.getAsJsonObject();
-         AH.put(p.key, new Entry<>(new Ah((long) num(o, "lbin"), (long) num(o, "median"), num(o, "volume"), craftCost), now));
+         AH.put(p.key, new Entry<>(new Ah((long) num(o, "lbin"), (long) num(o, "median"), num(o, "volume"), craftCost, vb), now));
       }
    }
 

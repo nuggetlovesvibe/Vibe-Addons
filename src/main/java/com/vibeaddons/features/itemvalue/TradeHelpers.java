@@ -16,12 +16,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -30,8 +32,9 @@ import net.minecraft.world.item.ItemStack;
  * Player trade helpers (the "You     Name" trade menu). Your offer is the 4x4 grid on the left (columns 0-3), theirs
  * the 4x4 grid on the right (columns 5-8); slot 39 is your accept button.
  * <ul>
- * <li>Trade Value: a panel on each side with the worth of what you give and what you get (same prices as Storage
- * Value, coins counted at face value), and the difference.</li>
+ * <li>Trade Value: a panel on each side with the worth of what you give and what you get, and the difference. Auction
+ * House items are valued by their full breakdown (clean item lowest BIN + stars, recombobulator, gemstones, enchants,
+ * books, scrolls, reforge, ...) from SkyCofl; Bazaar items at Bazaar price, coins at face value.</li>
  * <li>Sell Protection: you can't accept while either side of the trade is empty.</li>
  * </ul>
  */
@@ -47,7 +50,11 @@ public final class TradeHelpers {
    private static long warnedAt;
 
    /** One side of the trade: its items by value and the total. */
-   record Side(List<ContainerValue.Line> lines, double total, int stacks) {
+   record Side(List<Line> lines, double total, int stacks) {
+   }
+
+   /** Items of one kind on a side; breakdown is per item (null for coins, Bazaar items and items still loading). */
+   record Line(String name, long count, double value, ValueBreakdown breakdown) {
    }
 
    private TradeHelpers() {
@@ -68,7 +75,7 @@ public final class TradeHelpers {
    /** Items (and coins) placed on one side; glass panes and empty slots don't count. */
    private static Side side(AbstractContainerScreen<?> s, boolean me) {
       ContainerValue.Cfg c = ContainerValue.Cfg.get();
-      Map<String, ContainerValue.Line> merged = new LinkedHashMap<>();
+      Map<String, Line> merged = new LinkedHashMap<>();
       double total = 0;
       int stacks = 0;
       for (Slot slot : s.getMenu().slots) {
@@ -88,6 +95,7 @@ public final class TradeHelpers {
          String name = ItemData.formatted(st.getHoverName());
          double value;
          long count;
+         ValueBreakdown bd = null;
          if (coins >= 0) {
             value = coins;
             count = 1;
@@ -95,17 +103,49 @@ public final class TradeHelpers {
          } else {
             String key = ItemValue.priceKey(st);
             double each = key == null ? 0 : ContainerValue.price(st, key, c);
+            if (key != null && Opts.b(Value.ID, "breakdown", true)) {
+               bd = breakdown(st);
+               if (bd != null) {
+                  each = fullValue(bd, key, each);
+               }
+            }
             value = each * st.getCount();
             count = st.getCount();
          }
          total += value;
          String k = name + "|" + (coins >= 0 ? "c" : Math.round(count == 0 ? 0 : value / count));
-         ContainerValue.Line old = merged.get(k);
-         merged.put(k, old == null ? new ContainerValue.Line(name, count, value) : new ContainerValue.Line(name, old.count() + count, old.value() + value));
+         Line old = merged.get(k);
+         merged.put(k, old == null ? new Line(name, count, value, bd) : new Line(name, old.count() + count, old.value() + value, old.breakdown()));
       }
-      List<ContainerValue.Line> out = new ArrayList<>(merged.values());
+      List<Line> out = new ArrayList<>(merged.values());
       out.sort((a, b) -> Double.compare(b.value(), a.value()));
       return new Side(out, total, stacks);
+   }
+
+   /** SkyCofl breakdown of an Auction House item (null for Bazaar items or while loading). */
+   static ValueBreakdown breakdown(ItemStack st) {
+      if (!CoflPrices.tagsLoaded()) {
+         CoflPrices.start();
+         return null;
+      }
+      String tag = ItemValue.coflTag(st);
+      if (tag == null || CoflPrices.onBazaar(tag)) {
+         return null;
+      }
+      CoflPrices.Ah ah = CoflPrices.ah(st, tag);
+      return ah == null ? null : ah.breakdown();
+   }
+
+   /** Clean lowest BIN + every modifier. Falls back to the raw lowest BIN (or the other price) when Cofl has no base price. */
+   static double fullValue(ValueBreakdown bd, String key, double fallback) {
+      double base = bd.base();
+      if (base <= 0) {
+         base = ItemValue.unitPrice(key, false);
+      }
+      if (base <= 0) {
+         return Math.max(fallback, bd.modifiers());
+      }
+      return base + bd.modifiers();
    }
 
    private static boolean isFiller(ItemStack st) {
@@ -234,17 +274,43 @@ public final class TradeHelpers {
       Font font = Minecraft.getInstance().font;
       List<String> l = new ArrayList<>();
       List<String> r = new ArrayList<>();
-      int maxRows = Math.max(1, Math.min(ContainerValue.Cfg.get().maxRows, (s.height - top - 44) / 10));
-      int shown = Math.min(side.lines.size(), side.lines.size() > maxRows ? maxRows - 1 : maxRows);
-      for (int i = 0; i < shown; i++) {
-         ContainerValue.Line line = side.lines.get(i);
+      int maxRows = Math.max(1, Math.min(Math.max(ContainerValue.Cfg.get().maxRows, 12), (s.height - top - 44) / 10));
+      boolean subLines = Opts.b(Value.ID, "lines", true);
+      int shown = 0;
+      for (; shown < side.lines.size(); shown++) {
+         Line line = side.lines.get(shown);
+         List<String[]> rows = new ArrayList<>();
          String name = line.name();
          String plain = Skyblock.strip(name);
          if (plain.length() > 24) {
             name = (name.startsWith("§") && name.length() > 1 ? name.substring(0, 2) : "§f") + plain.substring(0, 23) + "…";
          }
-         l.add(name.equals("§6Coins") ? name : "§7" + line.count() + "x " + name);
-         r.add("§6" + ItemValue.shortNum(line.value()));
+         rows.add(new String[]{name.equals("§6Coins") ? name : "§7" + line.count() + "x " + name, "§6" + ItemValue.shortNum(line.value())});
+         ValueBreakdown bd = line.breakdown();
+         if (subLines && bd != null && !bd.groups().isEmpty()) {
+            long n = Math.max(1, line.count());
+            double base = line.value() / n - bd.modifiers();
+            rows.add(new String[]{"§8  ▪ §7Base (lbin)", "§7" + ItemValue.shortNum(base * n)});
+            for (ValueBreakdown.Part p : bd.groups()) {
+               rows.add(new String[]{"§8  ▪ §7" + p.label(), "§7" + ItemValue.shortNum(p.price() * (double) n)});
+            }
+         }
+         boolean last = shown == side.lines.size() - 1;
+         if (l.size() + rows.size() > (last ? maxRows : maxRows - 1)) {
+            if (shown == 0) {
+               // always show the first item, even if its breakdown has to be cut
+               for (int j = 0; j < rows.size() && l.size() < maxRows - 1; j++) {
+                  l.add(rows.get(j)[0]);
+                  r.add(rows.get(j)[1]);
+               }
+               shown = 1;
+            }
+            break;
+         }
+         for (String[] row : rows) {
+            l.add(row[0]);
+            r.add(row[1]);
+         }
       }
       if (shown < side.lines.size()) {
          double rest = 0;
@@ -296,9 +362,18 @@ public final class TradeHelpers {
    /** Trade Value: what each side of a player trade is worth. */
    public static final class Value extends Feature {
       public static final Value INSTANCE = new Value();
+      static final String ID = "tradevalue";
 
       private Value() {
-         super("tradevalue", "Trade Value", "In a player trade, shows the total value of what you give and what you get (like Storage Value) and your profit or loss", Category.MISC, true);
+         super(ID, "Trade Value", "In a player trade, shows the full value of what you give and what you get (lowest BIN + stars, recomb, gemstones, enchants, books...) and your profit or loss", Category.MISC, true);
+      }
+
+      @Override
+      public Screen createSettingsScreen(Screen parent) {
+         return new OptsScreen(parent, this, s -> s
+            .toggle("breakdown", "Value AH items by full breakdown (off = lowest BIN)", true)
+            .toggle("lines", "Show each item's breakdown in the panel", true)
+            .toggle("tooltip", "Full breakdown in item tooltips while trading", true));
       }
 
       @Override
@@ -315,7 +390,36 @@ public final class TradeHelpers {
       public void init() {
          ContainerValue.Cfg.get();
          hook();
+         ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
+            try {
+               if (this.isEnabled() && Opts.b(ID, "tooltip", true) && Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?> cs && isTrade(cs)) {
+                  tooltip(stack, lines);
+               }
+            } catch (Throwable ignored) {
+            }
+         });
       }
+   }
+
+   /** Every priced part of the item, one per line, under its tooltip. */
+   private static void tooltip(ItemStack stack, List<Component> lines) {
+      ValueBreakdown bd = breakdown(stack);
+      String key = ItemValue.priceKey(stack);
+      if (bd == null || key == null) {
+         return;
+      }
+      double total = fullValue(bd, key, 0);
+      if (total <= 0) {
+         return;
+      }
+      lines.add(Component.empty());
+      lines.add(Component.literal("§6§lValue Breakdown"));
+      lines.add(Component.literal("§7Base (lbin): §6" + ItemValue.shortNum(total - bd.modifiers())));
+      for (ValueBreakdown.Part p : bd.detail()) {
+         lines.add(Component.literal("§7" + p.label() + ": §6" + ItemValue.shortNum(p.price())));
+      }
+      int n = Math.max(1, stack.getCount());
+      lines.add(Component.literal("§eTotal: §6" + ItemValue.shortNum(total * n) + (n > 1 ? " §7(" + ItemValue.shortNum(total) + " each)" : "")));
    }
 
    /** Sell Protection: blocks accepting a trade unless both players have put something in. */

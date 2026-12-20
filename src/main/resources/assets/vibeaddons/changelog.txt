@@ -1,6 +1,11 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.28
+- Trade Value now values AH items at their full worth: clean lowest BIN plus stars, recombobulator, gemstones, enchants, potato books, scrolls, reforge and more (from SkyCofl).
+- The trade panel lists each item's breakdown, and hovering an item while trading shows every part with its price.
+- Trade Value settings: switch back to plain lowest BIN, hide the panel breakdown or the tooltip breakdown.
+
 ## 1.34.27
 - Auto Excavator: new Insta Next option (on by default). When your chisel charges run out it closes the excavator after 3s (adjustable) and right clicks to reopen it, skipping the slow board reveal. Look at the excavator.
 
