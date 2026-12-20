@@ -6,9 +6,14 @@ import com.vibeaddons.core.JsonConfig;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.ContainerHooks;
 import com.vibeaddons.core.util.ItemData;
+import com.vibeaddons.core.util.Skyblock;
+import com.vibeaddons.core.util.Ticks;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import net.minecraft.client.KeyMapping;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -21,11 +26,16 @@ public final class AutoExcavator extends Feature {
    public static final AutoExcavator INSTANCE = new AutoExcavator();
    /** Give up waiting for the board to update after a click after this long. */
    private static final long UPDATE_TIMEOUT = 1500;
+   private static final Pattern CHARGES = Pattern.compile("Chisel Charges Remaining: (\\d+)");
 
    private long lastClick;
    private long nextDelay;
    private List<String> clickedBoard;
    private int containerId = -1;
+   private int charges = -1;
+   private List<String> board;
+   /** When the charges ran out on this board, or 0. */
+   private long outAt;
 
    private AutoExcavator() {
       super("autoexcavator", "Auto Excavator", "Fossil Excavator: auto starts it with scrap, then clicks random undug tiles until your charges run out", Category.MINING, false);
@@ -37,6 +47,8 @@ public final class AutoExcavator extends Feature {
       public int maxDelay = 400;
       public boolean followSolver = false;
       public boolean autoStart = true;
+      public boolean instaNext = true;
+      public int instaNextDelay = 3000;
 
       public static Config get() {
          if (instance == null) instance = JsonConfig.load("autoexcavator", Config.class, Config::new);
@@ -63,6 +75,8 @@ public final class AutoExcavator extends Feature {
             this.rows.add(new Slider("Min click delay", 100, 1500, 10, () -> c.minDelay, v -> c.minDelay = (int) v, v -> (int) v + "ms"));
             this.rows.add(new Slider("Max click delay", 100, 1500, 10, () -> c.maxDelay, v -> c.maxDelay = (int) v, v -> (int) v + "ms"));
             this.rows.add(new Toggle("Auto start (puts in scrap, clicks Start)", () -> c.autoStart, v -> c.autoStart = v));
+            this.rows.add(new Toggle("Insta Next (close + reopen when out of charges)", () -> c.instaNext, v -> c.instaNext = v));
+            this.rows.add(new Slider("Insta Next delay", 500, 6000, 100, () -> c.instaNextDelay, v -> c.instaNextDelay = (int) v, v -> String.format(java.util.Locale.ROOT, "%.1fs", v / 1000)));
             this.rows.add(new Toggle("Click solver's tile (needs Solver on)", () -> c.followSolver, v -> c.followSolver = v));
          }
 
@@ -88,6 +102,9 @@ public final class AutoExcavator extends Feature {
    private void reset() {
       this.clickedBoard = null;
       this.containerId = -1;
+      this.charges = -1;
+      this.board = null;
+      this.outAt = 0;
    }
 
    private void tick(Minecraft mc) {
@@ -113,8 +130,9 @@ public final class AutoExcavator extends Feature {
          names.add(n);
          if (n.equals("Dirt")) dirt.add(slot.index);
       }
-      if (dirt.isEmpty()) return;
       long now = System.currentTimeMillis();
+      if (this.instaNext(mc, menu, names, now)) return;
+      if (dirt.isEmpty()) return;
       // wait for the last click to register so the same tile is never clicked twice
       if (this.clickedBoard != null && names.equals(this.clickedBoard) && now - this.lastClick < UPDATE_TIMEOUT) return;
       if (now - this.lastClick < this.nextDelay) return;
@@ -128,6 +146,42 @@ public final class AutoExcavator extends Feature {
       this.clickedBoard = names;
       this.lastClick = now;
       this.nextDelay = delay();
+   }
+
+   /**
+    * Insta Next: once the chisel charges hit 0 the board slowly reveals itself; close it after a delay and right click
+    * the excavator again. Returns true while out of charges (stop clicking tiles).
+    */
+   private boolean instaNext(Minecraft mc, net.minecraft.world.inventory.AbstractContainerMenu menu, List<String> names, long now) {
+      if (this.outAt == 0) {
+         int found = -1;
+         for (Slot slot : menu.slots) {
+            if (!Excavator.top(slot) || slot.index >= FossilSolver.W * FossilSolver.H || slot.getItem().isEmpty()) continue;
+            for (String line : ItemData.lore(slot.getItem())) {
+               Matcher m = CHARGES.matcher(Skyblock.strip(line));
+               if (m.find()) {
+                  found = Integer.parseInt(m.group(1));
+                  break;
+               }
+            }
+            if (found >= 0) break;
+         }
+         boolean changed = this.board != null && !names.equals(this.board);
+         // charges shown as 0, or the board changed after the last charge was used
+         if (found == 0 || changed && this.charges == 1 && found != 1) this.outAt = now;
+         if (found >= 0) this.charges = found;
+         this.board = names;
+         if (this.outAt == 0) return false;
+      }
+      if (!Config.get().instaNext) return true;
+      if (now - this.outAt < Config.get().instaNextDelay) return true;
+      this.outAt = Long.MAX_VALUE / 2; // fire once
+      mc.player.closeContainer();
+      Ticks.later(6, () -> {
+         Minecraft m = Minecraft.getInstance();
+         if (m.player != null && m.gui.screen() == null) KeyMapping.click(m.options.keyUse.key);
+      });
+      return true;
    }
 
    /** Start menu: move a Suspicious Scrap into the machine, then press "Start Excavator". */
