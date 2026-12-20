@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.29
+- Auto features keep running when you tab out: the game no longer opens the pause menu on lost focus while Auto Fish, Auto Excavator, Auto Claim Commission, Auto Experiment, Auto Sell, Auto Book Combine or Auto I4 is on.
+
 ## 1.34.28
 - Trade Value now values AH items at their full worth: clean lowest BIN plus stars, recombobulator, gemstones, enchants, potato books, scrolls, reforge and more (from SkyCofl).
 - The trade panel lists each item's breakdown, and hovering an item while trading shows every part with its price.

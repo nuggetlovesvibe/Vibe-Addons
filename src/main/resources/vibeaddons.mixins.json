@@ -35,6 +35,7 @@
 		"chatpeek.ChatHeightMixin",
 		"core.PacketProcessorMixin",
 		"core.PingMonitorMixin",
+		"core.PauseOnLostFocusMixin",
 		"fonts.StyleFontMixin",
 		"fonts.GuiFontMixin",
 		"fonts.TrueTypeLoadMixin",
