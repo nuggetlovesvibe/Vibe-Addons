@@ -33,6 +33,8 @@ public final class AutoExcavator extends Feature {
    private List<String> clickedBoard;
    private int containerId = -1;
    private int charges = -1;
+   /** Highlighted tiles already clicked on this board (never clicked twice). */
+   private final java.util.Set<Integer> clickedSpecial = new java.util.HashSet<>();
    private List<String> board;
    /** When the charges ran out on this board, or 0. */
    private long outAt;
@@ -101,6 +103,7 @@ public final class AutoExcavator extends Feature {
 
    private void reset() {
       this.clickedBoard = null;
+      this.clickedSpecial.clear();
       this.containerId = -1;
       this.charges = -1;
       this.board = null;
@@ -124,20 +127,29 @@ public final class AutoExcavator extends Feature {
       }
       List<String> names = new ArrayList<>();
       List<Integer> dirt = new ArrayList<>();
+      List<Integer> special = new ArrayList<>();
       for (Slot slot : menu.slots) {
          if (!Excavator.top(slot) || slot.index >= FossilSolver.W * FossilSolver.H) continue;
          String n = Excavator.name(slot.getItem());
          names.add(n);
-         if (n.equals("Dirt")) dirt.add(slot.index);
+         if (n.equals("Dirt")) {
+            if (slot.getItem().hasFoil() && !this.clickedSpecial.contains(slot.index)) special.add(slot.index);
+            else dirt.add(slot.index);
+         } else if (!n.isEmpty() && !n.equals("Fossil") && !this.clickedSpecial.contains(slot.index) && hasCharges(slot)) {
+            special.add(slot.index); // highlighted bonus tile
+         }
       }
       long now = System.currentTimeMillis();
       if (this.instaNext(mc, menu, names, now)) return;
-      if (dirt.isEmpty()) return;
+      if (dirt.isEmpty() && special.isEmpty()) return;
       // wait for the last click to register so the same tile is never clicked twice
       if (this.clickedBoard != null && names.equals(this.clickedBoard) && now - this.lastClick < UPDATE_TIMEOUT) return;
       if (now - this.lastClick < this.nextDelay) return;
       int target = -1;
-      if (Config.get().followSolver) {
+      if (!special.isEmpty()) {
+         target = special.get(0);
+         this.clickedSpecial.add(target);
+      } else if (Config.get().followSolver) {
          int h = FossilExcavatorSolver.INSTANCE.hintSlot();
          if (dirt.contains(h)) target = h;
       }
@@ -182,6 +194,14 @@ public final class AutoExcavator extends Feature {
          if (m.player != null && m.gui.screen() == null) KeyMapping.click(m.options.keyUse.key);
       });
       return true;
+   }
+
+   /** A diggable board tile: its lore shows the chisel charges. */
+   private static boolean hasCharges(Slot slot) {
+      for (String line : ItemData.lore(slot.getItem())) {
+         if (CHARGES.matcher(Skyblock.strip(line)).find()) return true;
+      }
+      return false;
    }
 
    /** Start menu: move a Suspicious Scrap into the machine, then press "Start Excavator". */
