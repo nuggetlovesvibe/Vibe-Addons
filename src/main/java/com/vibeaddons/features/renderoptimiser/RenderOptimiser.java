@@ -10,10 +10,8 @@ import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
-import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -89,6 +87,7 @@ public final class RenderOptimiser extends Feature {
    }
 
    private static long cachedAt;
+   private static boolean cachedDiana;
    private static boolean cachedGarden;
    private static boolean cachedDungeon;
    private static boolean cachedFloor7;
@@ -103,8 +102,9 @@ public final class RenderOptimiser extends Feature {
          cachedGarden = sidebarContains("The Garden") || sidebarContains("Plot -");
          cachedDungeon = sidebarContains("The Catacombs");
          cachedFloor7 = sidebarContains("The Catacombs (F7)") || sidebarContains("The Catacombs (M7)");
+         cachedDiana = dianaSpadeInHotbar();
       } catch (Throwable t) {
-         cachedGarden = cachedDungeon = cachedFloor7 = false;
+         cachedGarden = cachedDungeon = cachedFloor7 = cachedDiana = false;
       }
    }
 
@@ -113,13 +113,27 @@ public final class RenderOptimiser extends Feature {
       return cachedDungeon;
    }
 
+   /** A Diana spade (Ancestral/Archaic/Deific) in the hotbar: its guess trail and burrow particles must stay visible. */
+   private static boolean dianaSpadeInHotbar() {
+      var player = Minecraft.getInstance().player;
+      if (player == null) {
+         return false;
+      }
+      for (int i = 0; i < 9; i++) {
+         if (com.vibeaddons.core.util.ItemData.id(player.getInventory().getItem(i)).endsWith("_SPADE")) {
+            return true;
+         }
+      }
+      return false;
+   }
+
    /**
-    * Particles stay on in the Garden and in Floor 7 phase 5 (dragons), where they matter.
+    * Particles stay on in the Garden, while a Diana spade is in the hotbar, and in Floor 7 phase 5 (dragons), where they matter.
     * Phase 5 is taken as "in F7/M7 and below y=45", the dragon arena floor.
     */
    private static boolean particlesExempt() {
       refresh();
-      if (cachedGarden) {
+      if (cachedGarden || cachedDiana) {
          return true;
       }
       var player = Minecraft.getInstance().player;
@@ -161,13 +175,8 @@ public final class RenderOptimiser extends Feature {
          var player = Minecraft.getInstance().player;
          return c.hideBlindness && player != null && p.getEntityId() == player.getId() && p.getEffect().equals(MobEffects.BLINDNESS);
       }
-      if (packet instanceof ClientboundLevelParticlesPacket p) {
-         //#if MC >= 26.3
-         //$$ return hideParticle(p.particle().getType() == ParticleTypes.ENTITY_EFFECT);
-         //#else
-         return hideParticle(p.getParticle().getType() == ParticleTypes.ENTITY_EFFECT);
-         //#endif
-      }
+      // Particle packets are never dropped: other mods (SkyHanni's Diana guess, waypoint solvers) read them.
+      // Hidden particles are stopped client-side in ClientLevelParticlesMixin instead.
       return false;
    }
 
