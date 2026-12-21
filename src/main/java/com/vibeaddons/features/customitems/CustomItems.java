@@ -53,7 +53,7 @@ import net.minecraft.world.item.equipment.trim.TrimPattern;
 
 /**
  * Custom Items: give your own SkyBlock items (by UUID) a custom name, dye colour, animated dye, armor trim,
- * enchant glint, helmet texture, item model or armor model. Only you see it. Edit the held item with /customitem.
+ * enchant glint, helmet texture, item model or armor model. Only you see it. /customitem opens an inventory picker.
  */
 public final class CustomItems extends Feature {
    public static final CustomItems INSTANCE = new CustomItems();
@@ -280,24 +280,21 @@ public final class CustomItems extends Feature {
    }
 
    private static int openEditor() {
-      String problem = heldProblem();
-      if (problem != null) {
-         return bad(problem);
+      if (!INSTANCE.isEnabled()) {
+         return bad("§cEnable Custom Items in /vibe first.");
       }
       Minecraft mc = Minecraft.getInstance();
-      ItemStack stack = held().copy();
-      mc.execute(() -> mc.gui.setScreen(new CustomizeItemScreen(null, stack)));
+      mc.execute(() -> mc.gui.setScreen(new InventoryPickerScreen(null)));
       return 1;
    }
 
-   /** Opens the editor for the held item from a menu. Returns null (and explains in chat) if it can't. */
+   /** Opens the inventory picker from a menu. Returns null (and explains in chat) if it can't. */
    static Screen editorFor(Screen parent) {
-      String problem = heldProblem();
-      if (problem != null) {
-         Chat.mod(problem);
+      if (!INSTANCE.isEnabled()) {
+         Chat.mod("§cEnable Custom Items first.");
          return null;
       }
-      return new CustomizeItemScreen(parent, held().copy());
+      return new InventoryPickerScreen(parent);
    }
 
    static Integer hex(String s) {

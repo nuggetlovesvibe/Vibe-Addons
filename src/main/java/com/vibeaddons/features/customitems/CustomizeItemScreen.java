@@ -17,13 +17,34 @@ public class CustomizeItemScreen extends VibeScreen {
    private static final String[] GLINT = {"Default", "On", "Off"};
    private static final String[] ARMOR = {"", "minecraft:leather", "minecraft:chainmail", "minecraft:iron", "minecraft:gold", "minecraft:diamond", "minecraft:netherite", "minecraft:turtle_scute", "minecraft:elytra"};
    private static final String[] ARMOR_NAMES = {"Default", "Leather", "Chainmail", "Iron", "Gold", "Diamond", "Netherite", "Turtle", "Elytra"};
+   /** Which part of the editor to show. ALL shows everything. */
+   public enum Section {
+      ALL("Customize Item"), ITEMS("Item Look"), DYES("Dye"), HEADS("Head"), NAMES("Name");
+
+      final String title;
+
+      Section(String title) {
+         this.title = title;
+      }
+   }
+
    private final ItemStack stack;
    private final String uuid;
+   private final Section section;
 
    public CustomizeItemScreen(Screen parent, ItemStack stack) {
-      super("Customize Item", parent);
+      this(parent, stack, Section.ALL);
+   }
+
+   public CustomizeItemScreen(Screen parent, ItemStack stack, Section section) {
+      super(section.title, parent);
       this.stack = stack;
       this.uuid = ItemData.uuid(stack);
+      this.section = section;
+   }
+
+   private boolean show(Section s) {
+      return this.section == Section.ALL || this.section == s;
    }
 
    private static CustomItemsConfig c() {
@@ -38,33 +59,35 @@ public class CustomizeItemScreen extends VibeScreen {
    protected void buildRows() {
       CustomItemsConfig c = c();
       String id = this.uuid;
-      this.rows.add(new Header("Name"));
-      this.rows.add(new TextInput("Name", "&6My Item", 120, () -> c.customNames.getOrDefault(id, ""), v -> {
-         if (v.isEmpty()) c.customNames.remove(id); else c.customNames.put(id, v);
-         this.changed();
-      }));
-      this.rows.add(new Toggle("Name colour", () -> c.nameColors.containsKey(id), v -> {
-         if (v) c.nameColors.put(id, 0xFF55FF); else c.nameColors.remove(id);
-         this.changed();
-      }));
-      this.rows.add(new ColorPicker("Colour", false, () -> 0xFF000000 | c.nameColors.getOrDefault(id, 0xFF55FF), v -> {
-         c.nameColors.put(id, v & 0xFFFFFF);
-         this.changed();
-      }));
-      this.rows.add(new Toggle("Gradient", () -> c.nameGradients.containsKey(id), v -> {
-         if (v) c.nameGradients.put(id, 0x55FFFF); else c.nameGradients.remove(id);
-         this.changed();
-      }));
-      this.rows.add(new ColorPicker("Gradient end", false, () -> 0xFF000000 | c.nameGradients.getOrDefault(id, 0x55FFFF), v -> {
-         c.nameGradients.put(id, v & 0xFFFFFF);
-         this.changed();
-      }));
-      this.rows.add(new Toggle("Bold", () -> Boolean.TRUE.equals(c.nameBold.get(id)), v -> {
-         if (v) c.nameBold.put(id, true); else c.nameBold.remove(id);
-         this.changed();
-      }));
+      if (this.show(Section.NAMES)) {
+         this.rows.add(new Header("Name"));
+         this.rows.add(new TextInput("Name", "&6My Item", 120, () -> c.customNames.getOrDefault(id, ""), v -> {
+            if (v.isEmpty()) c.customNames.remove(id); else c.customNames.put(id, v);
+            this.changed();
+         }));
+         this.rows.add(new Toggle("Name colour", () -> c.nameColors.containsKey(id), v -> {
+            if (v) c.nameColors.put(id, 0xFF55FF); else c.nameColors.remove(id);
+            this.changed();
+         }));
+         this.rows.add(new ColorPicker("Colour", false, () -> 0xFF000000 | c.nameColors.getOrDefault(id, 0xFF55FF), v -> {
+            c.nameColors.put(id, v & 0xFFFFFF);
+            this.changed();
+         }));
+         this.rows.add(new Toggle("Gradient", () -> c.nameGradients.containsKey(id), v -> {
+            if (v) c.nameGradients.put(id, 0x55FFFF); else c.nameGradients.remove(id);
+            this.changed();
+         }));
+         this.rows.add(new ColorPicker("Gradient end", false, () -> 0xFF000000 | c.nameGradients.getOrDefault(id, 0x55FFFF), v -> {
+            c.nameGradients.put(id, v & 0xFFFFFF);
+            this.changed();
+         }));
+         this.rows.add(new Toggle("Bold", () -> Boolean.TRUE.equals(c.nameBold.get(id)), v -> {
+            if (v) c.nameBold.put(id, true); else c.nameBold.remove(id);
+            this.changed();
+         }));
+      }
 
-      if (CustomItems.dyeable(this.stack)) {
+      if (this.show(Section.DYES) && CustomItems.dyeable(this.stack)) {
          this.rows.add(new Header("Dye"));
          this.rows.add(new Toggle("Custom dye", () -> c.dyeColors.containsKey(id), v -> {
             if (v) c.dyeColors.put(id, 0xFF55AA); else c.dyeColors.remove(id);
@@ -104,7 +127,7 @@ public class CustomizeItemScreen extends VibeScreen {
          }, v -> String.format("%.1fs", v)));
       }
 
-      if (CustomItems.trimmable(this.stack)) {
+      if (this.show(Section.ITEMS) && CustomItems.trimmable(this.stack)) {
          List<String> materials = CustomItems.trimMaterials();
          List<String> patterns = CustomItems.trimPatterns();
          String[] matOpts = withNone(materials);
@@ -145,11 +168,16 @@ public class CustomizeItemScreen extends VibeScreen {
          }));
       }
 
-      if (this.stack.is(Items.PLAYER_HEAD)) {
+      if (this.show(Section.HEADS) && (this.stack.is(Items.PLAYER_HEAD) || this.section == Section.HEADS)) {
+         boolean realHead = this.stack.is(Items.PLAYER_HEAD);
          this.rows.add(new Header("Head Texture"));
          this.rows.add(new Link("Pick head", () -> c.helmetTextures.containsKey(id) ? "Set" : "None",
             () -> new ItemPickerScreen(this, "Pick a head", true, e -> {
                c.helmetTextures.put(id, e.texture());
+               if (!realHead) {
+                  // Not a head item: turn its model into a player head so the texture shows.
+                  c.itemModels.put(id, "minecraft:player_head");
+               }
                this.changed();
                c.save();
             })));
@@ -158,44 +186,54 @@ public class CustomizeItemScreen extends VibeScreen {
             String tex = clip == null ? null : CustomItems.headTexture(clip);
             if (tex != null) {
                c.helmetTextures.put(id, tex);
+               if (!realHead) {
+                  c.itemModels.put(id, "minecraft:player_head");
+               }
                this.changed();
             }
             return null;
          }));
          this.rows.add(new Link("Remove head texture", () -> "", () -> {
             c.helmetTextures.remove(id);
-               this.changed();
+            if (!realHead && "minecraft:player_head".equals(c.itemModels.get(id))) {
+               c.itemModels.remove(id);
+            }
+            this.changed();
             return null;
          }));
       }
 
-      this.rows.add(new Header("Look"));
-      this.rows.add(new Dropdown("Enchant glint", GLINT, () -> {
-         Boolean g = c.glints.get(id);
-         return g == null ? 0 : g ? 1 : 2;
-      }, i -> {
-         if (i == 1) c.glints.put(id, true); else if (i == 2) c.glints.put(id, false); else c.glints.remove(id);
-         this.changed();
-      }));
-      this.rows.add(new Link("Item model", () -> modelLabel(c.itemModels.get(id)), () -> new ItemPickerScreen(this, "Pick an item model", false, e -> {
-         c.itemModels.put(id, e.model().toString());
-         if (e.texture() != null) {
-            c.helmetTextures.put(id, e.texture());
-         }
-         this.changed();
-         c.save();
-      })));
-      this.rows.add(new Link("Remove item model", () -> "", () -> {
-         c.itemModels.remove(id);
-         this.changed();
-         return null;
-      }));
-      this.rows.add(new Header("Reset"));
-      this.rows.add(new Link("Reset this item", () -> "", () -> {
-         c.clear(id);
-         this.changed();
-         return null;
-      }));
+      if (this.show(Section.ITEMS)) {
+         this.rows.add(new Header("Look"));
+         this.rows.add(new Dropdown("Enchant glint", GLINT, () -> {
+            Boolean g = c.glints.get(id);
+            return g == null ? 0 : g ? 1 : 2;
+         }, i -> {
+            if (i == 1) c.glints.put(id, true); else if (i == 2) c.glints.put(id, false); else c.glints.remove(id);
+            this.changed();
+         }));
+         this.rows.add(new Link("Item model", () -> modelLabel(c.itemModels.get(id)), () -> new ItemPickerScreen(this, "Pick an item model", false, e -> {
+            c.itemModels.put(id, e.model().toString());
+            if (e.texture() != null) {
+               c.helmetTextures.put(id, e.texture());
+            }
+            this.changed();
+            c.save();
+         })));
+         this.rows.add(new Link("Remove item model", () -> "", () -> {
+            c.itemModels.remove(id);
+            this.changed();
+            return null;
+         }));
+      }
+      if (this.section == Section.ALL) {
+         this.rows.add(new Header("Reset"));
+         this.rows.add(new Link("Reset this item", () -> "", () -> {
+            c.clear(id);
+            this.changed();
+            return null;
+         }));
+      }
    }
 
    private static CustomItemsConfig.AnimatedDye anim(String id) {
