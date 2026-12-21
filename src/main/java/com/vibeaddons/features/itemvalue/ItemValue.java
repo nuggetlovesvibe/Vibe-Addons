@@ -354,10 +354,15 @@ public final class ItemValue extends Feature {
             return;
          }
          int n = c.multiplyStack ? count : 1;
-         // Raw lbin: lowest BIN of the item id, ignoring its modifiers (bulk SkyCofl lowest-BIN list).
-         refresh(false);
-         String rawKey = key(stack);
-         Double raw = rawKey == null ? null : bins.get(rawKey);
+         // Raw lbin: cheapest BIN listed right now for the item id, ignoring its modifiers. Falls back to the bulk
+         // SkyCofl list (smoothed, can lag the live AH by a lot) until the live price loads.
+         Long live = c.showRawLbin ? CoflPrices.liveBin(tag) : null;
+         Double raw = live == null ? null : (double) live;
+         if (raw == null) {
+            refresh(false);
+            String rawKey = key(stack);
+            raw = rawKey == null ? null : bins.get(rawKey);
+         }
          String lb = c.showLbin && ah.lbin() > 0 ? L + "lbin: " + V + big(ah.lbin() * (double) n) : "";
          String rl = c.showRawLbin && raw != null && raw > 0 ? L + "Raw lbin: " + V + big(raw * n) : "";
          if (!lb.isEmpty() || !rl.isEmpty()) {
