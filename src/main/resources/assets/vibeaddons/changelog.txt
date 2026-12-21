@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.31
+- Trade Value: the panels now list one line per item, so every item fits. Hover an item (marked ▸) to see its value breakdown, shown beside the panel so it never covers item tooltips.
+
 ## 1.34.30
 - Auto Excavator now clicks the highlighted bonus tiles on the fossil board first, every time, before any random tile.
 
