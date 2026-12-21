@@ -1,6 +1,10 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.35
+- Custom Items dyes: the dye options only show once Custom Dye is on, and animation options only once Animated Dye is on.
+- New Pick dye button: a list of every SkyBlock dye (item and name). Click one to put its colour on your item; animated dyes animate.
+
 ## 1.34.34
 - /customitem picker: the Items, Dyes, Heads and Names buttons now fit inside the menu.
 

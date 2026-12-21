@@ -89,42 +89,76 @@ public class CustomizeItemScreen extends VibeScreen {
 
       if (this.show(Section.DYES) && CustomItems.dyeable(this.stack)) {
          this.rows.add(new Header("Dye"));
-         this.rows.add(new Toggle("Custom dye", () -> c.dyeColors.containsKey(id), v -> {
-            if (v) c.dyeColors.put(id, 0xFF55AA); else c.dyeColors.remove(id);
+         boolean custom = c.dyeColors.containsKey(id) || c.animatedDyes.containsKey(id);
+         this.rows.add(new Toggle("Custom dye", () -> c.dyeColors.containsKey(id) || c.animatedDyes.containsKey(id), v -> {
+            if (v) {
+               c.dyeColors.put(id, 0xFF55AA);
+            } else {
+               c.dyeColors.remove(id);
+               c.animatedDyes.remove(id);
+            }
             this.changed();
+            this.rebuild();
          }));
-         this.rows.add(new ColorPicker("Dye colour", false, () -> 0xFF000000 | c.dyeColors.getOrDefault(id, 0xFF55AA), v -> {
-            c.dyeColors.put(id, v & 0xFFFFFF);
-            this.changed();
-         }));
-         this.rows.add(new Toggle("Animated dye", () -> c.animatedDyes.containsKey(id), v -> {
-            if (v) c.animatedDyes.put(id, new CustomItemsConfig.AnimatedDye(0xFF55AA, 0x55FFFF, 2.0F, true, 0.0F)); else c.animatedDyes.remove(id);
-            this.changed();
-         }));
-         this.rows.add(new ColorPicker("Animation start", false, () -> 0xFF000000 | anim(id).keyframes.get(0).color, v -> {
-            anim(id).keyframes.get(0).color = v & 0xFFFFFF;
-            this.changed();
-         }));
-         this.rows.add(new ColorPicker("Animation end", false, () -> {
-            List<CustomItemsConfig.Keyframe> k = anim(id).keyframes;
-            return 0xFF000000 | k.get(k.size() - 1).color;
-         }, v -> {
-            List<CustomItemsConfig.Keyframe> k = anim(id).keyframes;
-            k.get(k.size() - 1).color = v & 0xFFFFFF;
-            this.changed();
-         }));
-         this.rows.add(new Slider("Animation seconds", 0.1, 10.0, 0.1, () -> anim(id).duration, v -> {
-            anim(id).duration = (float)v;
-            this.changed();
-         }, v -> String.format("%.1fs", v)));
-         this.rows.add(new Toggle("Cycle back", () -> anim(id).cycleBack, v -> {
-            anim(id).cycleBack = v;
-            this.changed();
-         }));
-         this.rows.add(new Slider("Animation delay", 0.0, 10.0, 0.1, () -> anim(id).delay, v -> {
-            anim(id).delay = (float)v;
-            this.changed();
-         }, v -> String.format("%.1fs", v)));
+         if (custom) {
+            this.rows.add(new Link("Pick dye", () -> {
+               DyePickerScreen.Dye d = DyePickerScreen.find(c.dyeColors.get(id), c.animatedDyes.get(id));
+               return d != null ? d.name().replaceAll("§.", "") : "";
+            }, () -> new DyePickerScreen(this, d -> {
+               if (d.to() != null) {
+                  c.dyeColors.put(id, d.from());
+                  c.animatedDyes.put(id, new CustomItemsConfig.AnimatedDye(d.from(), d.to(), 2.0F, true, 0.0F));
+               } else {
+                  c.dyeColors.put(id, d.from());
+                  c.animatedDyes.remove(id);
+               }
+               this.changed();
+               c.save();
+            })));
+            boolean animated = c.animatedDyes.containsKey(id);
+            if (!animated) {
+               this.rows.add(new ColorPicker("Dye colour", false, () -> 0xFF000000 | c.dyeColors.getOrDefault(id, 0xFF55AA), v -> {
+                  c.dyeColors.put(id, v & 0xFFFFFF);
+                  this.changed();
+               }));
+            }
+            this.rows.add(new Toggle("Animated dye", () -> c.animatedDyes.containsKey(id), v -> {
+               if (v) {
+                  int from = c.dyeColors.getOrDefault(id, 0xFF55AA);
+                  c.animatedDyes.put(id, new CustomItemsConfig.AnimatedDye(from, 0x55FFFF, 2.0F, true, 0.0F));
+               } else {
+                  c.animatedDyes.remove(id);
+               }
+               this.changed();
+               this.rebuild();
+            }));
+            if (animated) {
+               this.rows.add(new ColorPicker("Animation start", false, () -> 0xFF000000 | anim(id).keyframes.get(0).color, v -> {
+                  anim(id).keyframes.get(0).color = v & 0xFFFFFF;
+                  this.changed();
+               }));
+               this.rows.add(new ColorPicker("Animation end", false, () -> {
+                  List<CustomItemsConfig.Keyframe> k = anim(id).keyframes;
+                  return 0xFF000000 | k.get(k.size() - 1).color;
+               }, v -> {
+                  List<CustomItemsConfig.Keyframe> k = anim(id).keyframes;
+                  k.get(k.size() - 1).color = v & 0xFFFFFF;
+                  this.changed();
+               }));
+               this.rows.add(new Slider("Animation seconds", 0.1, 10.0, 0.1, () -> anim(id).duration, v -> {
+                  anim(id).duration = (float)v;
+                  this.changed();
+               }, v -> String.format("%.1fs", v)));
+               this.rows.add(new Toggle("Cycle back", () -> anim(id).cycleBack, v -> {
+                  anim(id).cycleBack = v;
+                  this.changed();
+               }));
+               this.rows.add(new Slider("Animation delay", 0.0, 10.0, 0.1, () -> anim(id).delay, v -> {
+                  anim(id).delay = (float)v;
+                  this.changed();
+               }, v -> String.format("%.1fs", v)));
+            }
+         }
       }
 
       if (this.show(Section.ITEMS) && CustomItems.trimmable(this.stack)) {
