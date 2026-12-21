@@ -217,7 +217,7 @@ public final class TradeHelpers {
                try {
                   if (Value.INSTANCE.isEnabled() && isTrade(cs)) {
                      refresh(cs);
-                     drawPanels(cs, g);
+                     drawPanels(cs, g, mx, my);
                   }
                } catch (Throwable ignored) {
                }
@@ -257,7 +257,7 @@ public final class TradeHelpers {
       });
    }
 
-   private static void drawPanels(AbstractContainerScreen<?> s, GuiGraphicsExtractor g) {
+   private static void drawPanels(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, int mx, int my) {
       int left = ContainerHooks.left(s);
       int top = ContainerHooks.top(s);
       int right = left + s.imageWidth;
@@ -266,51 +266,38 @@ public final class TradeHelpers {
          double d = theirs.total - mine.total;
          diff = (d >= 0 ? "§aProfit: +" : "§cLoss: -") + ItemValue.shortNum(Math.abs(d));
       }
-      panel(s, g, "§c§lYou give", mine, left, top, true, null);
-      panel(s, g, "§a§lYou get", theirs, right, top, false, diff);
+      Line h1 = panel(s, g, "§c§lYou give", mine, left, top, true, null, mx, my);
+      Line h2 = panel(s, g, "§a§lYou get", theirs, right, top, false, diff, mx, my);
+      Line hovered = h1 != null ? h1 : h2;
+      if (hovered != null) {
+         breakdownPopup(s, g, hovered, mx, my, h1 != null);
+      }
    }
 
-   private static void panel(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, String head, Side side, int edge, int top, boolean leftOfGui, String extra) {
+   /** Draws one side's panel (one row per item); returns the item row under the mouse, if it has a breakdown. */
+   private static Line panel(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, String head, Side side, int edge, int top, boolean leftOfGui, String extra, int mx, int my) {
       Font font = Minecraft.getInstance().font;
       List<String> l = new ArrayList<>();
       List<String> r = new ArrayList<>();
+      List<Line> rowLine = new ArrayList<>();
       int maxRows = Math.max(1, Math.min(Math.max(ContainerValue.Cfg.get().maxRows, 12), (s.height - top - 44) / 10));
-      boolean subLines = Opts.b(Value.ID, "lines", true);
+      boolean hoverBreakdown = Opts.b(Value.ID, "lines", true);
       int shown = 0;
       for (; shown < side.lines.size(); shown++) {
+         boolean last = shown == side.lines.size() - 1;
+         if (l.size() + 1 > (last ? maxRows : maxRows - 1)) {
+            break;
+         }
          Line line = side.lines.get(shown);
-         List<String[]> rows = new ArrayList<>();
          String name = line.name();
          String plain = Skyblock.strip(name);
          if (plain.length() > 24) {
             name = (name.startsWith("§") && name.length() > 1 ? name.substring(0, 2) : "§f") + plain.substring(0, 23) + "…";
          }
-         rows.add(new String[]{name.equals("§6Coins") ? name : "§7" + line.count() + "x " + name, "§6" + ItemValue.shortNum(line.value())});
-         ValueBreakdown bd = line.breakdown();
-         if (subLines && bd != null && !bd.groups().isEmpty()) {
-            long n = Math.max(1, line.count());
-            double base = line.value() / n - bd.modifiers();
-            rows.add(new String[]{"§8  ▪ §7Base (lbin)", "§7" + ItemValue.shortNum(base * n)});
-            for (ValueBreakdown.Part p : bd.groups()) {
-               rows.add(new String[]{"§8  ▪ §7" + p.label(), "§7" + ItemValue.shortNum(p.price() * (double) n)});
-            }
-         }
-         boolean last = shown == side.lines.size() - 1;
-         if (l.size() + rows.size() > (last ? maxRows : maxRows - 1)) {
-            if (shown == 0) {
-               // always show the first item, even if its breakdown has to be cut
-               for (int j = 0; j < rows.size() && l.size() < maxRows - 1; j++) {
-                  l.add(rows.get(j)[0]);
-                  r.add(rows.get(j)[1]);
-               }
-               shown = 1;
-            }
-            break;
-         }
-         for (String[] row : rows) {
-            l.add(row[0]);
-            r.add(row[1]);
-         }
+         boolean hasBd = hoverBreakdown && line.breakdown() != null && !line.breakdown().groups().isEmpty();
+         l.add(name.equals("§6Coins") ? name : "§7" + line.count() + "x " + name);
+         r.add((hasBd ? "§8▸ " : "") + "§6" + ItemValue.shortNum(line.value()));
+         rowLine.add(hasBd ? line : null);
       }
       if (shown < side.lines.size()) {
          double rest = 0;
@@ -319,10 +306,12 @@ public final class TradeHelpers {
          }
          l.add("§8+" + (side.lines.size() - shown) + " more");
          r.add("§7" + ItemValue.shortNum(rest));
+         rowLine.add(null);
       }
       if (l.isEmpty()) {
          l.add("§8nothing yet");
          r.add("");
+         rowLine.add(null);
       }
       String total = "§eTotal: §6" + ItemValue.shortNum(side.total);
       int lw = 0;
@@ -348,8 +337,13 @@ public final class TradeHelpers {
       Fonts.text(g, font, head, x + 6, top + 5, 0xFFFFFFFF, true);
       Fonts.text(g, font, total, x + 6, top + 16, 0xFFFFFFFF, true);
       g.fill(x + 6, top + 27, x + w - 6, top + 28, 0x30FFFFFF);
+      Line hovered = null;
       int y = top + 31;
       for (int i = 0; i < l.size(); i++, y += 10) {
+         if (rowLine.get(i) != null && mx >= x + 3 && mx < x + w - 3 && my >= y - 1 && my < y + 9) {
+            hovered = rowLine.get(i);
+            g.fill(x + 3, y - 1, x + w - 3, y + 9, 0x20FFFFFF);
+         }
          Fonts.text(g, font, l.get(i), x + 6, y, 0xFFFFFFFF, true);
          Fonts.text(g, font, r.get(i), x + w - 6 - Fonts.width(font, r.get(i)), y, 0xFFFFFFFF, true);
       }
@@ -357,6 +351,49 @@ public final class TradeHelpers {
          g.fill(x + 6, y + 1, x + w - 6, y + 2, 0x30FFFFFF);
          Fonts.text(g, font, extra, x + 6, y + 4, 0xFFFFFFFF, true);
       }
+      return hovered;
+   }
+
+   /** The hovered item's breakdown, beside the mouse on the side away from the trade GUI so it never covers item tooltips. */
+   private static void breakdownPopup(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, Line line, int mx, int my, boolean leftSide) {
+      Font font = Minecraft.getInstance().font;
+      ValueBreakdown bd = line.breakdown();
+      long n = Math.max(1, line.count());
+      double base = line.value() / n - bd.modifiers();
+      List<String[]> rows = new ArrayList<>();
+      rows.add(new String[]{"§7Base (lbin)", "§6" + ItemValue.shortNum(base * n)});
+      for (ValueBreakdown.Part p : bd.groups()) {
+         rows.add(new String[]{"§7" + p.label(), "§6" + ItemValue.shortNum(p.price() * (double) n)});
+      }
+      String head = "§f" + Skyblock.strip(line.name()) + (n > 1 ? " §7x" + n : "");
+      String total = "§eTotal: §6" + ItemValue.shortNum(line.value());
+      int lw = 0;
+      int rw = 0;
+      for (String[] row : rows) {
+         lw = Math.max(lw, Fonts.width(font, row[0]));
+         rw = Math.max(rw, Fonts.width(font, row[1]));
+      }
+      int w = Math.max(Math.max(Fonts.width(font, head), Fonts.width(font, total)), lw + 10 + rw) + 12;
+      int h = 18 + rows.size() * 10 + 14;
+      int x = leftSide ? mx - w - 10 : mx + 10;
+      if (x < 2) {
+         x = 2;
+      }
+      if (x + w > s.width - 2) {
+         x = s.width - 2 - w;
+      }
+      int y = Math.max(2, Math.min(my - 8, s.height - h - 2));
+      Theme.panel(g, x, y, w, h);
+      Fonts.text(g, font, head, x + 6, y + 5, 0xFFFFFFFF, true);
+      g.fill(x + 6, y + 15, x + w - 6, y + 16, 0x30FFFFFF);
+      int ry = y + 19;
+      for (String[] row : rows) {
+         Fonts.text(g, font, row[0], x + 6, ry, 0xFFFFFFFF, true);
+         Fonts.text(g, font, row[1], x + w - 6 - Fonts.width(font, row[1]), ry, 0xFFFFFFFF, true);
+         ry += 10;
+      }
+      g.fill(x + 6, ry, x + w - 6, ry + 1, 0x30FFFFFF);
+      Fonts.text(g, font, total, x + 6, ry + 3, 0xFFFFFFFF, true);
    }
 
    /** Trade Value: what each side of a player trade is worth. */
@@ -372,7 +409,7 @@ public final class TradeHelpers {
       public Screen createSettingsScreen(Screen parent) {
          return new OptsScreen(parent, this, s -> s
             .toggle("breakdown", "Value AH items by full breakdown (off = lowest BIN)", true)
-            .toggle("lines", "Show each item's breakdown in the panel", true)
+            .toggle("lines", "Hover an item in the panel to see its breakdown", true)
             .toggle("tooltip", "Full breakdown in item tooltips while trading", true));
       }
 
