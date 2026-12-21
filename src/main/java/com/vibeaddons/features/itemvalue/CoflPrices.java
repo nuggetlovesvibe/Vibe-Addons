@@ -66,6 +66,9 @@ final class CoflPrices {
    private static final Map<String, Entry<Ah>> AH = new ConcurrentHashMap<>();
    private static final Map<String, Entry<Bz>> BZ = new ConcurrentHashMap<>();
    private static final Map<String, Entry<Long>> BZ_CRAFT = new ConcurrentHashMap<>();
+   private static final Map<String, Entry<Long>> LIVE = new ConcurrentHashMap<>();
+   private static final Set<String> LIVE_PENDING = ConcurrentHashMap.newKeySet();
+   private static final long LIVE_TTL = 60_000L;
    private static final Map<String, Pending> AH_PENDING = new ConcurrentHashMap<>();
    private static final Map<String, Pending> CRAFT_PENDING = new ConcurrentHashMap<>();
    private static final Set<String> BZ_PENDING = ConcurrentHashMap.newKeySet();
@@ -94,6 +97,7 @@ final class CoflPrices {
       AH.clear();
       BZ.clear();
       BZ_CRAFT.clear();
+      LIVE.clear();
       tagsAt = 0L;
    }
 
@@ -120,6 +124,18 @@ final class CoflPrices {
       long now = System.currentTimeMillis();
       if ((e == null || now - e.at > (e.value == null ? FAIL_TTL : AH_TTL)) && !AH_PENDING.containsKey(key) && AH_PENDING.size() < MAX_PENDING) {
          AH_PENDING.put(key, new Pending(key, slot(stack, extra), represent(stack, tag, extra)));
+      }
+      return e == null ? null : e.value;
+   }
+
+   /**
+    * Cheapest BIN currently listed for an item id, ignoring modifiers (live, unlike the smoothed bulk list). Null until
+    * loaded or when nothing is listed.
+    */
+   static Long liveBin(String tag) {
+      Entry<Long> e = LIVE.get(tag);
+      if ((e == null || System.currentTimeMillis() - e.at > LIVE_TTL) && LIVE_PENDING.size() < MAX_PENDING) {
+         LIVE_PENDING.add(tag);
       }
       return e == null ? null : e.value;
    }
@@ -156,6 +172,7 @@ final class CoflPrices {
             AH.values().removeIf(e -> now - e.at > 2 * AH_TTL);
             BZ.values().removeIf(e -> now - e.at > 10 * BZ_TTL);
             BZ_CRAFT.values().removeIf(e -> now - e.at > 2 * AH_TTL);
+            LIVE.values().removeIf(e -> now - e.at > 10 * LIVE_TTL);
          }
          if (now - tagsAt > 3_600_000L && allow()) {
             tagsAt = now;
@@ -171,6 +188,13 @@ final class CoflPrices {
             String tag = it.next();
             it.remove();
             loadSnapshot(tag);
+            return;
+         }
+         if (!LIVE_PENDING.isEmpty() && allow()) {
+            Iterator<String> it = LIVE_PENDING.iterator();
+            String tag = it.next();
+            it.remove();
+            loadLive(tag);
             return;
          }
          if (!CRAFT_PENDING.isEmpty() && allow()) {
@@ -263,6 +287,22 @@ final class CoflPrices {
       }
       Entry<Bz> old = BZ.get(tag);
       BZ.put(tag, new Entry<>(old == null ? null : old.value, now - BZ_TTL + FAIL_TTL / 2));
+   }
+
+   private static void loadLive(String tag) {
+      long now = System.currentTimeMillis();
+      try {
+         String body = get("/item/price/" + tag + "/current");
+         if (body != null) {
+            JsonObject o = GSON.fromJson(body, JsonObject.class);
+            long buy = (long) num(o, "buy");
+            LIVE.put(tag, new Entry<>(buy > 0 && num(o, "available") > 0 ? buy : null, now));
+            return;
+         }
+      } catch (Exception ignored) {
+      }
+      Entry<Long> old = LIVE.get(tag);
+      LIVE.put(tag, new Entry<>(old == null ? null : old.value, now - LIVE_TTL + FAIL_TTL / 2));
    }
 
    private static List<Pending> take(Map<String, Pending> pending) {
