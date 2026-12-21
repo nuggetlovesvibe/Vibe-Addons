@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.34
+- /customitem picker: the Items, Dyes, Heads and Names buttons now fit inside the menu.
+
 ## 1.34.33
 - Item Value: Raw lbin now shows the cheapest BIN listed right now (was a smoothed average that could be far below the live AH).
 

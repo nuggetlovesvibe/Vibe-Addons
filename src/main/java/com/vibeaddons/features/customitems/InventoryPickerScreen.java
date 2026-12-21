@@ -52,11 +52,14 @@ public class InventoryPickerScreen extends VibeBaseScreen {
 
    @Override
    protected void init() {
-      this.pw = 9 * CELL + CELL + 34;
+      // Wide enough for the inventory and the button row, whichever is wider.
+      int slotsW = CELL + 14 + 9 * CELL;
+      int buttonsW = BUTTONS.length * BTN_W + (BUTTONS.length - 1) * 4;
+      this.pw = Math.max(slotsW, buttonsW) + 20;
       this.ph = 46 + 5 * CELL + 6 + 30 + BTN_H + 22;
       this.px = (this.width - this.pw) / 2;
       this.py = (this.height - this.ph) / 2;
-      this.armorX = this.px + 10;
+      this.armorX = this.px + (this.pw - slotsW) / 2;
       this.invX = this.armorX + CELL + 14;
       this.invY = this.py + 46;
       this.btnY = this.invY + 5 * CELL + 6 + 30;
