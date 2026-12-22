@@ -35,6 +35,8 @@ public final class AutoExcavator extends Feature {
    private int charges = -1;
    /** Highlighted tiles already clicked on this board (never clicked twice). */
    private final java.util.Set<Integer> clickedSpecial = new java.util.HashSet<>();
+   /** Tiles seen as plain Dirt on this board: once dug they are never bonus tiles. */
+   private final java.util.Set<Integer> seenDirt = new java.util.HashSet<>();
    private List<String> board;
    /** When the charges ran out on this board, or 0. */
    private long outAt;
@@ -104,6 +106,7 @@ public final class AutoExcavator extends Feature {
    private void reset() {
       this.clickedBoard = null;
       this.clickedSpecial.clear();
+      this.seenDirt.clear();
       this.containerId = -1;
       this.charges = -1;
       this.board = null;
@@ -133,9 +136,11 @@ public final class AutoExcavator extends Feature {
          String n = Excavator.name(slot.getItem());
          names.add(n);
          if (n.equals("Dirt")) {
+            this.seenDirt.add(slot.index);
             if (slot.getItem().hasFoil() && !this.clickedSpecial.contains(slot.index)) special.add(slot.index);
             else dirt.add(slot.index);
-         } else if (!n.isEmpty() && !n.equals("Fossil") && !this.clickedSpecial.contains(slot.index) && hasCharges(slot)) {
+         } else if (!n.isEmpty() && !n.equals("Fossil") && !this.seenDirt.contains(slot.index)
+            && !this.clickedSpecial.contains(slot.index) && hasCharges(slot)) {
             special.add(slot.index); // highlighted bonus tile
          }
       }

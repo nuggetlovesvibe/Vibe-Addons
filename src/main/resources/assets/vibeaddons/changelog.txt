@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.37
+- Auto Excavator fixed: it no longer pauses between clicks. Since 1.34.30 it was clicking already-dug tiles as if they were highlighted tiles, then waiting for the board to change.
+
 ## 1.34.36
 - Render Optimiser no longer drops particle packets, so SkyHanni's Diana guess and other particle solvers work with Hide Particles on
 - Render Optimiser: particles stay visible while a Diana spade is in your hotbar
