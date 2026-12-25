@@ -173,7 +173,7 @@ public final class CustomInventory extends Feature {
       /** 0-100: how light the slot squares are. */
       public int slotBrightness = 35;
       /** Transparent background only: 0-100 line strength, corner radius, and whether the game behind is darkened. */
-      public int lineOpacity = 35;
+      public int lineOpacity = 20;
       public int lineRadius = 2;
       public boolean darken = true;
       public int labelColor = 7;
@@ -219,7 +219,7 @@ public final class CustomInventory extends Feature {
          boolean clear = c.background == com.vibeaddons.core.ui.PanelBackground.TRANSPARENT;
          if (clear) {
             this.rows.add(new Toggle("Darken the game behind", () -> c.darken, v -> c.darken = v));
-            this.rows.add(new Slider("Line opacity", 10.0, 100.0, 5.0, () -> c.lineOpacity, v -> c.lineOpacity = (int)Math.round(v), v -> Math.round(v) + "%"));
+            this.rows.add(new Slider("Line opacity", 5.0, 100.0, 5.0, () -> c.lineOpacity, v -> c.lineOpacity = (int)Math.round(v), v -> Math.round(v) + "%"));
             this.rows.add(new Slider("Corner roundness", 0.0, 8.0, 1.0, () -> c.lineRadius, v -> c.lineRadius = (int)Math.round(v), v -> String.valueOf(Math.round(v))));
          } else {
             this.rows.add(new Slider("Opacity", 20.0, 100.0, 2.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
