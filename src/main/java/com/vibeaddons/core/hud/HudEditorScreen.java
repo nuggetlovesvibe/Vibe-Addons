@@ -490,7 +490,7 @@ public class HudEditorScreen extends Screen {
       if (this.search.isMouseOver(e.x(), e.y())) {
          return super.mouseClicked(e, doubleClick);
       }
-      this.search.setFocused(false);
+      this.setFocused(null);
       if (Keys.button(e) == 0 && this.clickPanels(e.x(), e.y(), doubleClick)) {
          return true;
       }
@@ -619,7 +619,7 @@ public class HudEditorScreen extends Screen {
    @Override
    public boolean keyPressed(net.minecraft.client.input.KeyEvent e) {
       if (this.search.isFocused() && e.key() == GLFW.GLFW_KEY_ESCAPE) {
-         this.search.setFocused(false);
+         this.setFocused(null);
          return true;
       }
       return super.keyPressed(e);

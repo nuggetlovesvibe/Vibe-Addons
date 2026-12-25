@@ -273,6 +273,10 @@ public final class PetsGrid extends Feature {
          return false;
       }
       if (!this.inPanel(e.x(), e.y())) {
+         // Clear it on the screen too, or the screen thinks the box still has focus and ignores the next click on it.
+         if (s.getFocused() == this.search) {
+            s.setFocused(null);
+         }
          this.search.setFocused(false);
          return false;
       }
