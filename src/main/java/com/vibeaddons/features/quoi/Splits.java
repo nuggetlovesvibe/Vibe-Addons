@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 
 /**
@@ -59,7 +60,12 @@ public final class Splits extends Feature {
    private final Bubble bubble = new Bubble("⌚", () -> c().bubble, () -> c().bubblePos);
    private List<Split> splits = List.of();
    private boolean was;
-   private long joinedAt;
+   private Object level;
+   /** Chat lines that arrived before the floor was known, replayed once it is. */
+   private final List<Line> pending = new ArrayList<>();
+
+   private record Line(String text, long ms, long ticks) {
+   }
 
    private Splits() {
       super("splits", "Splits", "Dungeon run splits: blood, portal and every boss phase, with real and server tick times", Category.DUNGEONS, false);
@@ -112,26 +118,60 @@ public final class Splits extends Feature {
       }
       l.add(new Split(new Def(TOTAL, "Total", "§a")));
       this.splits = l;
+      List<Line> early = new ArrayList<>(this.pending);
+      this.pending.clear();
+      early.forEach(this::apply);
    }
 
    private void chat(String s) {
+      Line l = new Line(s, System.currentTimeMillis(), F7.serverTicks());
       if (this.splits.isEmpty()) {
          this.build();
       }
+      if (this.splits.isEmpty()) {
+         if (s.startsWith("[") || s.startsWith("The ")) {
+            this.pending.add(l);
+         }
+         return;
+      }
+      this.apply(l);
+   }
+
+   private void apply(Line l) {
+      String s = l.text();
       for (Split sp : this.splits) {
          if (sp.ms == 0 && sp.def.trigger.matcher(s).find()) {
-            sp.ms = System.currentTimeMillis();
-            sp.ticks = F7.serverTicks();
-            if (sp == this.splits.getLast() && c().endBubble && this.splits.getFirst().ms > 0) {
-               this.bubble.show("§a§lRun done in " + time(sp.ms - this.splits.getFirst().ms), "§fBoss: " + time(sp.ms - this.bossStart()));
+            sp.ms = l.ms();
+            sp.ticks = l.ticks();
+            if (sp == this.splits.getLast() && c().endBubble && this.start() > 0) {
+               this.bubble.show("§a§lRun done in " + time(sp.ms - this.start()), "§fBoss: " + time(sp.ms - this.bossStart()));
             }
             return;
          }
       }
    }
 
+   /** When the run began: Mort's line, else (joined or rejoined mid-run) the sidebar's "Time Elapsed". */
+   private long start() {
+      if (this.splits.isEmpty()) {
+         return 0L;
+      }
+      long mort = this.splits.getFirst().ms;
+      return mort > 0 ? mort : Dungeon.runStart();
+   }
+
    private long bossStart() {
-      return this.splits.size() > 2 && this.splits.get(2).ms > 0 ? this.splits.get(2).ms : this.splits.getFirst().ms;
+      return this.splits.size() > 2 && this.splits.get(2).ms > 0 ? this.splits.get(2).ms : this.start();
+   }
+
+   /** The first split after i that has started, or null: one in between can be missing after a rejoin. */
+   private Split after(int i) {
+      for (int k = i + 1; k < this.splits.size(); k++) {
+         if (this.splits.get(k).ms != 0) {
+            return this.splits.get(k);
+         }
+      }
+      return null;
    }
 
    private List<String> lines(boolean preview) {
@@ -144,7 +184,8 @@ public final class Splits extends Feature {
          out.add("§aTotal: §f2m 20.55s");
          return out;
       }
-      if (this.splits.isEmpty() || this.splits.getFirst().ms == 0) {
+      long start = this.start();
+      if (start <= 0) {
          return out;
       }
       long now = System.currentTimeMillis();
@@ -158,15 +199,15 @@ public final class Splits extends Feature {
             }
             continue;
          }
-         Split next = this.splits.get(i + 1);
-         long ms = (next.ms != 0 ? next.ms : last.ms != 0 ? last.ms : now) - cur.ms;
-         long tk = (next.ms != 0 ? next.ticks : last.ms != 0 ? last.ticks : tickNow) - cur.ticks;
+         Split next = this.after(i);
+         long ms = (next != null ? next.ms : now) - cur.ms;
+         long tk = (next != null ? next.ticks : tickNow) - cur.ticks;
          out.add(cur.def.color + cur.def.name + ": §f" + time(ms) + (c().tickTime ? " §7(§a" + String.format(Locale.ROOT, "%.2f", tk / 20.0) + "§7)" : ""));
          if (i == 2 && c().bossEntry) {
-            out.add("§9Boss Entry: §f" + time((this.splits.get(3).ms != 0 ? this.splits.get(3).ms : now) - this.splits.getFirst().ms));
+            out.add("§9Boss Entry: §f" + time((this.splits.get(3).ms != 0 ? this.splits.get(3).ms : now) - start));
          }
       }
-      long total = (last.ms != 0 ? last.ms : now) - this.splits.getFirst().ms;
+      long total = (last.ms != 0 ? last.ms : now) - start;
       out.add("§aTotal: §f" + time(total));
       return out;
    }
@@ -179,17 +220,19 @@ public final class Splits extends Feature {
          () -> c().box, () -> c().opacity, this::lines);
       SafeEvents.END_CLIENT_TICK.register(mc -> {
          boolean in = Dungeon.inDungeon();
-         if (in != this.was) {
-            this.was = in;
+         // A requeue goes from one dungeon straight into the next, so a new world resets too.
+         if (mc.level != this.level || !in && this.was) {
             this.splits = List.of();
-            this.joinedAt = System.currentTimeMillis();
+            this.pending.clear();
          }
-         if (in && this.splits.isEmpty() && System.currentTimeMillis() - this.joinedAt > 1000L && Dungeon.floor() >= 0) {
+         this.level = mc.level;
+         this.was = in;
+         if (in && this.splits.isEmpty() && Dungeon.floor() >= 0) {
             this.build();
          }
       });
       ChatBus.listen((msg, overlay) -> {
-         if (!overlay && this.isEnabled() && Dungeon.inDungeon()) {
+         if (!overlay && this.isEnabled() && Dungeon.inDungeon() && Minecraft.getInstance().level == this.level) {
             this.chat(Skyblock.strip(msg.getString()).trim());
          }
       });

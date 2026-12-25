@@ -192,6 +192,7 @@ public final class PuzzleSolvers extends Feature {
    private void tick(Minecraft mc) {
       if (mc.level != this.level) {
          this.level = mc.level;
+         this.blazeSideKnown = false;
          this.exitRoom();
          this.lividId = null;
          this.lividTimer = -1;
@@ -201,6 +202,7 @@ public final class PuzzleSolvers extends Feature {
       }
       this.tickLivid(mc);
       if (Dungeon.inBoss()) {
+         this.blazes.clear();
          this.exitRoom();
          return;
       }
@@ -209,16 +211,9 @@ public final class PuzzleSolvers extends Feature {
          this.exitRoom();
          this.room = now;
       }
-      // Blaze needs no rotation (it only reads name tags), and its tall pit often hides the corner marker the rotation
-      // scan looks for, so it runs as soon as the room is identified.
-      String blazeRoom = this.room != null && this.room.name != null && this.room.name.contains("Blaze") ? this.room.name : null;
-      if (blazeRoom != null) {
-         this.blazeReversed = blazeRoom.equalsIgnoreCase("Lower Blaze");
-         this.tickBlaze(mc);
-      } else if (!this.blazes.isEmpty()) {
-         this.blazes.clear();
-         this.blazeLast = 10;
-      }
+      // Blaze only reads name tags, so it needs neither the room's rotation nor its name: the room scan doesn't always
+      // recognise the blaze rooms. Only this puzzle has "Blaze" tags in a dungeon.
+      this.tickBlaze(mc);
       if (this.room != null && !this.entered && this.room.rotation != null && this.room.main != null) {
          this.entered = true;
          this.roomName = this.room.name;
@@ -281,8 +276,6 @@ public final class PuzzleSolvers extends Feature {
       this.entered = false;
       this.room = null;
       this.roomName = "";
-      this.blazes.clear();
-      this.blazeLast = 10;
       this.weirdoCorrect = null;
       this.weirdoWrong.clear();
       this.beams.clear();
@@ -351,20 +344,28 @@ public final class PuzzleSolvers extends Feature {
    // ---------------------------------------------------------------- Blaze
 
    // Hypixel tag: "[Lv15]  Blaze 1,234/5,678❤" (sometimes with an icon before "Blaze"). Each blaze has a different max HP.
-   private static final Pattern BLAZE_HP = Pattern.compile("^\\[Lv\\d+].*?Blaze ([\\d,.]+)/([\\d,.]+)❤$");
+   private static final Pattern BLAZE_HP = Pattern.compile("^\\[Lv\\d+].*?Blaze ([\\d,.]+[kKM]?)/([\\d,.]+[kKM]?)❤");
    /** Box to draw per blaze, ordered: kill the first one next. */
    private final List<AABB> blazes = new ArrayList<>();
    private boolean blazeReversed;
    private int blazeLast = 10;
+   private boolean blazeSideKnown;
+   private Vec3 lastBlaze;
 
    private void tickBlaze(Minecraft mc) {
       if (!c().blaze) {
          this.blazes.clear();
          return;
       }
+      // This runs in every room: only look twice a second until there are blazes to follow.
+      if (this.blazes.isEmpty() && mc.player.tickCount % 10 != 0) {
+         return;
+      }
       List<Object[]> found = new ArrayList<>();
       for (Entity e : mc.level.entitiesForRendering()) {
-         if (!(e instanceof ArmorStand s) || s.isRemoved() || s.getCustomName() == null) {
+         // Only the puzzle you're at, not one seen from another room.
+         if (!(e instanceof ArmorStand s) || s.isRemoved() || Math.abs(s.getX() - mc.player.getX()) > 34
+            || Math.abs(s.getZ() - mc.player.getZ()) > 34 || s.getCustomName() == null) {
             continue;
          }
          Matcher m = BLAZE_HP.matcher(Skyblock.strip(s.getCustomName().getString()).trim());
@@ -392,22 +393,55 @@ public final class PuzzleSolvers extends Feature {
          found.add(new Object[]{max, box});
       }
       found.sort(Comparator.comparingLong(o -> (Long)o[0]));
-      if (this.blazeReversed) {
+      if (!found.isEmpty() && this.blazeLower(mc, found)) {
          java.util.Collections.reverse(found);
       }
       this.blazes.clear();
       for (Object[] o : found) {
          this.blazes.add((AABB)o[1]);
       }
-      if (found.isEmpty() && this.blazeLast == 1 && c().blazeDoneMessage) {
+      // Only when the last one died in front of you, not when you walked away from it.
+      if (found.isEmpty() && this.blazeLast == 1 && c().blazeDoneMessage && this.lastBlaze != null
+         && this.lastBlaze.distanceTo(mc.player.position().multiply(1, 0, 1)) < 24) {
          Chat.command("pc Blaze Done!");
       }
-      this.blazeLast = found.size();
+      this.blazeLast = found.isEmpty() ? 10 : found.size();
+      this.lastBlaze = this.blazes.isEmpty() ? null : this.blazes.getFirst().getCenter().multiply(1, 0, 1);
+   }
+
+   /**
+    * Lower Blaze goes from the most health down, Higher Blaze from the least up. By room name when either dungeon scan
+    * knows it; else by height: Lower Blaze's pit is below the dungeon floor (y 69), Higher Blaze's tower above it. Kept
+    * per world once known, so it can't flip while the last blazes move around.
+    */
+   private boolean blazeLower(Minecraft mc, List<Object[]> found) {
+      for (String name : new String[]{this.room == null ? null : this.room.name, qRoom(mc)}) {
+         if (name != null && name.contains("Blaze")) {
+            this.blazeReversed = name.equalsIgnoreCase("Lower Blaze");
+            this.blazeSideKnown = true;
+         }
+      }
+      if (!this.blazeSideKnown && found.size() >= 3) {
+         double y = 0;
+         for (Object[] o : found) {
+            y += ((AABB)o[1]).getCenter().y;
+         }
+         this.blazeReversed = y / found.size() < 69;
+         this.blazeSideKnown = true;
+      }
+      return this.blazeReversed;
+   }
+
+   private static String qRoom(Minecraft mc) {
+      com.vibeaddons.features.dungeons.qmap.QScan.Room r = com.vibeaddons.features.dungeons.qmap.QScan.currentRoom;
+      return r == null || r.data == null ? null : r.data.name();
    }
 
    private static long parseHp(String s) {
       try {
-         return (long)Double.parseDouble(s.replace(",", ""));
+         char u = s.charAt(s.length() - 1);
+         double mult = u == 'k' || u == 'K' ? 1_000 : u == 'M' ? 1_000_000 : 1;
+         return (long)(Double.parseDouble((mult == 1 ? s : s.substring(0, s.length() - 1)).replace(",", "")) * mult);
       } catch (NumberFormatException e) {
          return -1;
       }

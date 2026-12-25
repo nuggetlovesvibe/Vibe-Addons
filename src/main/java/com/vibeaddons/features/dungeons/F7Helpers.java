@@ -102,7 +102,7 @@ public final class F7Helpers {
             var type = pk.getParticle().getType();
             double px = pk.getX(), py = pk.getY(), pz = pk.getZ();
             //#endif
-            if (type != ParticleTypes.FLAME) return false;
+            if (type != ParticleTypes.FLAME || !F7.inBoss()) return false;
             if (py < 13 || py > 23) return false;
             for (Drag d : Drag.values()) {
                if (Math.abs(px - d.x) < 6 && Math.abs(pz - d.z) < 6) {
@@ -182,7 +182,11 @@ public final class F7Helpers {
    /** Relics: shows relic spots in M7 P5 and points to the right cauldron while you hold one, with a place timer. */
    public static final class Relics extends Feature {
       public static final Relics INSTANCE = new Relics();
+      private static final Pattern PICKED = Pattern.compile("^\\w{1,16} picked the Corrupted (\\w+) Relic!$");
       private Relic held;
+      /** Relics someone already took: their spots are no longer marked. */
+      private final java.util.Set<Relic> taken = java.util.EnumSet.noneOf(Relic.class);
+      private Object level;
       private long pickedAt;
 
       private Relics() {
@@ -195,12 +199,22 @@ public final class F7Helpers {
       }
 
       private static boolean active() {
-         return Dungeon.master() && F7.phase() == 5;
+         return F7.phase() == 5; // only Master Mode has a phase 5
       }
 
       @Override
       public void init() {
+         ChatBus.listen((msg, overlay) -> {
+            Matcher m = overlay ? null : PICKED.matcher(Skyblock.strip(msg.getString()).trim());
+            if (m != null && m.find()) {
+               for (Relic r : Relic.values()) if (r.name.equals(m.group(1))) this.taken.add(r);
+            }
+         });
          SafeEvents.END_CLIENT_TICK.register(mc -> {
+            if (mc.level != this.level) {
+               this.level = mc.level;
+               this.taken.clear();
+            }
             if (!this.isEnabled() || mc.player == null || !active()) {
                this.held = null;
                return;
@@ -226,6 +240,7 @@ public final class F7Helpers {
                if (mc.player == null) return;
                if (this.held == null) {
                   for (Relic r : Relic.values()) {
+                     if (this.taken.contains(r)) continue;
                      WorldBoxes.outline(ctx, new AABB(r.spawn.subtract(0.5, 0.5, 0.5), r.spawn.add(0.5, 1.5, 0.5)), r.color, 2.0F, true);
                   }
                } else {

@@ -675,7 +675,7 @@ public final class DungeonMap extends Feature {
          Config c = Config.get();
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Link("Move / resize", () -> "Edit GUI", () -> new HudEditorScreen(this)));
-         this.rows.add(new Toggle("Hide in boss", () -> c.hideInBoss, v -> c.hideInBoss = v));
+         this.rows.add(new Toggle("Off in boss room (every floor)", () -> c.hideInBoss, v -> c.hideInBoss = v));
          this.rows.add(new Toggle("Secrets / crypts / deaths line", () -> c.info, v -> c.info = v));
          this.rows.add(new Header("Rooms"));
          this.rows.add(new Dropdown("Room text", LABELS, () -> c.labels, v -> c.labels = v));

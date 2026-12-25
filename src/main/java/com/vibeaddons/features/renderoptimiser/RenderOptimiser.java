@@ -100,8 +100,8 @@ public final class RenderOptimiser extends Feature {
       cachedAt = now;
       try {
          cachedGarden = sidebarContains("The Garden") || sidebarContains("Plot -");
-         cachedDungeon = sidebarContains("The Catacombs");
-         cachedFloor7 = sidebarContains("The Catacombs (F7)") || sidebarContains("The Catacombs (M7)");
+         cachedDungeon = com.vibeaddons.core.util.Dungeon.inDungeon();
+         cachedFloor7 = com.vibeaddons.core.util.F7.inBoss();
          cachedDiana = dianaSpadeInHotbar();
       } catch (Throwable t) {
          cachedGarden = cachedDungeon = cachedFloor7 = cachedDiana = false;
