@@ -269,6 +269,7 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.chatimage.ChatImagePreview.INSTANCE);
       com.vibeaddons.core.util.PartyTracker.register();
       com.vibeaddons.core.util.Ticks.register();
+      com.vibeaddons.core.util.Dungeon.register();
       com.vibeaddons.core.util.F7.register();
       com.vibeaddons.core.util.ServerStats.register();
 
