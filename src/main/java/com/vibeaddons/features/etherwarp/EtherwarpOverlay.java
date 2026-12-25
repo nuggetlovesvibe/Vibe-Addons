@@ -5,8 +5,8 @@ import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.render.WorldBoxes;
 import com.vibeaddons.core.ui.Colors;
 import com.vibeaddons.core.util.PacketHooks;
+import com.vibeaddons.core.util.SafeEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
@@ -96,7 +96,7 @@ public final class EtherwarpOverlay extends Feature {
    @Override
    public void init() {
       EtherwarpConfig.get();
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      SafeEvents.COLLECT_SUBMITS.register(ctx -> {
          try {
             this.render(ctx);
          } catch (Throwable ignored) {

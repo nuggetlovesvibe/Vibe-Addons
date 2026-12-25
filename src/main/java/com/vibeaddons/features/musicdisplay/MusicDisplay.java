@@ -9,10 +9,9 @@ import com.vibeaddons.core.hud.HudPos;
 import com.vibeaddons.core.hud.PosElement;
 import com.vibeaddons.core.ui.Colors;
 import com.vibeaddons.core.ui.Draw;
+import com.vibeaddons.core.util.SafeEvents;
 import java.util.ArrayList;
 import java.util.List;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -69,7 +68,7 @@ public final class MusicDisplay extends Feature {
    public void init() {
       MusicDisplayConfig.get();
       Runtime.getRuntime().addShutdownHook(new Thread(NowPlaying::stop, "Vibe Music Display shutdown"));
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          boolean on = this.isEnabled();
          NowPlaying.tick(on);
          Lyrics.tick(NowPlaying.track(), on && c().showLyrics);
@@ -94,7 +93,7 @@ public final class MusicDisplay extends Feature {
          () -> c().save(),
          () -> this.isEnabled() && c().showLyrics
       ));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("music_display"), (g, delta) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("music_display"), (g, delta) -> {
          if (!this.isEnabled()) {
             return;
          }

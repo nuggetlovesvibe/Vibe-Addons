@@ -20,6 +20,7 @@ import com.vibeaddons.core.hud.PosElement;
 import com.vibeaddons.core.ui.Colors;
 import com.vibeaddons.core.ui.Fonts;
 import com.vibeaddons.core.ui.VibeScreen;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -41,8 +42,6 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -145,7 +144,7 @@ public final class DeployableTimer extends Feature {
       bdef.copy(new Config().bubblePos);
       this.warnBubble.register("Deployable Warning", "deployable_warning", () -> this.isEnabled() && c().bubble, () -> c().save(),
          "§d§lPlasmaflux", "expires in 20s!", bdef);
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("deployable_timer"), (g, delta) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("deployable_timer"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen) {
             return;
@@ -161,7 +160,7 @@ public final class DeployableTimer extends Feature {
             g.pose().popMatrix();
          }
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (!this.isEnabled() || mc.player == null || mc.level == null) {
             this.active = List.of();
             return;

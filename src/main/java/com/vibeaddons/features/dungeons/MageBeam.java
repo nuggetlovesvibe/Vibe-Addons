@@ -8,14 +8,13 @@ import com.vibeaddons.core.ui.Palette;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.Dungeon;
 import com.vibeaddons.core.util.PacketHooks;
+import com.vibeaddons.core.util.SafeEvents;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.particles.ParticleTypes;
@@ -97,7 +96,7 @@ public final class MageBeam extends Feature {
    @Override
    public void init() {
       Config.get();
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          this.tick++;
          if (mc.level == null || mc.player == null || !this.isEnabled()) {
             this.beams.clear();
@@ -122,7 +121,7 @@ public final class MageBeam extends Feature {
          }
       });
       PacketHooks.register(this::onPacket);
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      SafeEvents.COLLECT_SUBMITS.register(ctx -> {
          try {
             this.render(ctx);
          } catch (Throwable ignored) {
@@ -164,7 +163,7 @@ public final class MageBeam extends Feature {
    }
 
    public static boolean hideEntity(Entity e) {
-      return INSTANCE.isEnabled() && !INSTANCE.hiddenSheep.isEmpty() && INSTANCE.hiddenSheep.contains(e.getId());
+      return !INSTANCE.hiddenSheep.isEmpty() && INSTANCE.isEnabled() && INSTANCE.hiddenSheep.contains(e.getId());
    }
 
    private void addPoint(Vec3 p) {

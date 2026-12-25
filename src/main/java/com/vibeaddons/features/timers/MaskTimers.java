@@ -8,6 +8,7 @@ import com.vibeaddons.core.hud.HudPos;
 import com.vibeaddons.core.hud.TextHud;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.ChatBus;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.List;
@@ -92,7 +93,7 @@ public final class MaskTimers extends Feature {
             }
             return out;
          });
-      net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (!this.isEnabled()) {
             return;
          }
@@ -119,7 +120,7 @@ public final class MaskTimers extends Feature {
             this.proc(2, 60, 4);
          }
       });
-      net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(new java.util.function.Consumer<Minecraft>() {
+      SafeEvents.END_CLIENT_TICK.register(new java.util.function.Consumer<Minecraft>() {
          private Object level;
 
          @Override

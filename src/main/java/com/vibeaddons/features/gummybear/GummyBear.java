@@ -14,13 +14,12 @@ import com.vibeaddons.core.ui.Colors;
 import com.vibeaddons.core.ui.Fonts;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.ItemData;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.features.tunnelmaps.Area;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -93,7 +92,7 @@ public final class GummyBear extends Feature {
       HudPos bdef = new HudPos();
       bdef.copy(new Config().bubblePos);
       this.bubble.register("Gummy Bear Reminder", "gummy_bear_bubble", this::isEnabled, () -> c().save(), "§c§lGUMMY BEAR EXPIRED", "§fEat another Reheated Gummy Polar Bear", bdef);
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("gummy_bear_hud"), (g, delta) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("gummy_bear_hud"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || !c().hud || mc.player == null || mc.gui.screen() instanceof HudEditorScreen || !this.shouldShow()) {
             return;
@@ -127,7 +126,7 @@ public final class GummyBear extends Feature {
             c().save();
          }
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          try {
             long now = System.currentTimeMillis();
             long dt = this.lastTickAt == 0L ? 0L : Math.min(5000L, now - this.lastTickAt);

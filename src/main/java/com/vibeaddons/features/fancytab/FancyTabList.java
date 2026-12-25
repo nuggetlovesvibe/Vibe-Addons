@@ -59,6 +59,25 @@ public final class FancyTabList extends Feature {
       });
    }
 
+   private static final java.util.regex.Pattern KNOWN_HEADER = java.util.regex.Pattern.compile("Info|Players \\(\\d+\\)|Account Info|Area|Server Info");
+   private static final java.util.Set<String> FOOTER_HEADERS = java.util.Set.of("Active Effects", "Cookie Buff", "Mixins", "Effects", "Booster Cookie", "Potions");
+
+   /** What the tab list says, with its text widths. Read once per client tick instead of every frame. */
+   private record Content(List<Component> players, List<List<Component>> blocks, int colW, int nameW) {
+   }
+
+   private static Content content;
+   private static long contentTick = -1L;
+
+   private static Content content(Minecraft mc) {
+      long now = com.vibeaddons.core.util.Ticks.now();
+      if (content == null || now != contentTick) {
+         content = readContent(mc);
+         contentTick = now;
+      }
+      return content;
+   }
+
    /** Sections: a header line followed by its lines. Sections with the same header (Hypixel repeats "Players (n)" per column) are merged. */
    private static List<List<Component>> sections(Minecraft mc) {
       List<PlayerInfo> infos = new ArrayList<>(mc.getConnection().getListedOnlinePlayers());
@@ -77,7 +96,7 @@ public final class FancyTabList extends Feature {
          if (c == null) continue;
          String plain = Skyblock.strip(c.getString()).trim();
          if (plain.isEmpty()) continue;
-         boolean known = plain.matches("^(Info|Players \\(\\d+\\)|Account Info|Area|Server Info)$");
+         boolean known = KNOWN_HEADER.matcher(plain).matches();
          boolean bold = (c.getString().contains("§l") || c.getStyle().isBold()) && !plain.startsWith("[");
          if (known || bold || cur == null) {
             seen.addAll(run);
@@ -107,7 +126,7 @@ public final class FancyTabList extends Feature {
       for (String rawLine : footer.getString().split("\n")) {
          String l = Skyblock.strip(rawLine).trim();
          if (l.isEmpty() || l.toLowerCase().contains("hypixel.net") || l.toLowerCase().contains("store.")) continue;
-         boolean head = l.matches("^(Active Effects|Cookie Buff|Mixins|Effects|Booster Cookie|Potions)$") || l.endsWith(":") && !l.contains(" ");
+         boolean head = FOOTER_HEADERS.contains(l) || l.endsWith(":") && !l.contains(" ");
          if (head || cur == null) {
             cur = new ArrayList<>();
             out.add(cur);
@@ -119,12 +138,9 @@ public final class FancyTabList extends Feature {
       return out;
    }
 
-   private void draw(GuiGraphicsExtractor g, Minecraft mc) {
+   private static Content readContent(Minecraft mc) {
       Font f = mc.font;
       List<List<Component>> secs = sections(mc);
-      int sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();
-      final int gap = 4, line = 10;
-      boolean wide = FancyTabConfig.get().horizontal;
       List<Component> players = null;
       List<List<Component>> blocks = new ArrayList<>();
       for (List<Component> s : secs) {
@@ -145,10 +161,25 @@ public final class FancyTabList extends Feature {
       // uniform column width for the category blocks
       int colW = 100;
       for (List<Component> b : blocks) for (Component c : b) colW = Math.max(colW, f.width(c) + 12);
-      // players: tall and narrow (max 2 name columns, up to ~ 20 rows)
-      int nameW = 60, pCols = 0, pRows = 0, pW = 0, pH = 0;
+      int nameW = 60;
       if (players != null) {
          for (int i = 1; i < players.size(); i++) nameW = Math.max(nameW, f.width(players.get(i)) + 10);
+      }
+      return new Content(players, blocks, colW, nameW);
+   }
+
+   private void draw(GuiGraphicsExtractor g, Minecraft mc) {
+      Font f = mc.font;
+      int sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();
+      final int gap = 4, line = 10;
+      boolean wide = FancyTabConfig.get().horizontal;
+      Content content = content(mc);
+      List<Component> players = content.players();
+      List<List<Component>> blocks = content.blocks();
+      int colW = content.colW(), nameW = content.nameW();
+      // players: tall and narrow (max 2 name columns, up to ~ 20 rows)
+      int pCols = 0, pRows = 0, pW = 0, pH = 0;
+      if (players != null) {
          int n = players.size() - 1;
          int maxRows = wide ? 8 : Math.max(5, (sh - 60) / line - 2);
          pCols = n > 20 ? 2 : 1;

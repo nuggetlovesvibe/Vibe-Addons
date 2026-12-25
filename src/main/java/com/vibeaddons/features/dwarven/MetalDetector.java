@@ -2,6 +2,7 @@ package com.vibeaddons.features.dwarven;
 
 import com.vibeaddons.core.opts.Opts;
 import com.vibeaddons.core.opts.OptsScreen;
+import com.vibeaddons.core.util.SafeEvents;
 import net.minecraft.client.gui.screens.Screen;
 
 import com.vibeaddons.core.Category;
@@ -12,7 +13,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
@@ -50,7 +50,7 @@ public final class MetalDetector extends Feature {
       com.vibeaddons.core.util.ChatBus.listen((message, overlay) -> {
          if (!overlay && Skyblock.strip(message.getString()).contains("You found") && Skyblock.strip(message.getString()).contains("Metal Detector")) this.clear();
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      SafeEvents.COLLECT_SUBMITS.register(ctx -> {
          BlockPos g = this.guess;
          if (g == null || !this.isEnabled()) return;
          try {

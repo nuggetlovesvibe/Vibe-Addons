@@ -2,6 +2,7 @@ package com.vibeaddons.features.diana;
 
 import com.vibeaddons.core.opts.Opts;
 import com.vibeaddons.core.opts.OptsScreen;
+import com.vibeaddons.core.util.SafeEvents;
 import net.minecraft.client.gui.screens.Screen;
 
 import com.vibeaddons.core.Category;
@@ -13,7 +14,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.Packet;
@@ -52,7 +52,7 @@ public final class DianaGuesser extends Feature {
    @Override
    public void init() {
       PacketHooks.register(this::onPacket);
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      SafeEvents.COLLECT_SUBMITS.register(ctx -> {
          if (!this.isEnabled()) return;
          try {
             long now = System.currentTimeMillis();

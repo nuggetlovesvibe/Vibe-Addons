@@ -5,6 +5,7 @@ import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.JsonConfig;
 import com.vibeaddons.core.ui.Palette;
 import com.vibeaddons.core.ui.VibeScreen;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.features.dps.DpsMeter;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -14,7 +15,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -64,7 +64,7 @@ public final class CompactDamage extends Feature {
    @Override
    public void init() {
       Config.get();
-      ClientTickEvents.START_CLIENT_TICK.register(mc -> {
+      SafeEvents.START_CLIENT_TICK.register(mc -> {
          if (!this.isEnabled() || mc.player == null || mc.level == null) {
             return;
          }

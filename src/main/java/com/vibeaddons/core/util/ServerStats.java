@@ -5,7 +5,6 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 import net.minecraft.util.Util;
 import net.minecraft.network.protocol.ping.ServerboundPingRequestPacket;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 
 /** Server TPS (from time updates) and your ping. TPS logic ported from Odin (odtheking), BSD-3-Clause. */
 public final class ServerStats {
@@ -24,7 +23,7 @@ public final class ServerStats {
 
    public static void register() {
       // Every 2 seconds send a ping request; the server answers with a pong carrying our timestamp back.
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (mc.getConnection() == null || mc.player == null) {
             measuredPing = -1;
             return;

@@ -8,10 +8,10 @@ import com.vibeaddons.core.hud.TextHud;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.ChatBus;
 import com.vibeaddons.core.util.F7;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.List;
 import java.util.Locale;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.gui.screens.Screen;
 
 /**
@@ -108,7 +108,7 @@ public final class TickTimers extends Feature {
             this.pad = this.pad == 0 ? 20 : this.pad - 1;
          }
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (mc.level != this.level) {
             this.level = mc.level;
             this.reset();

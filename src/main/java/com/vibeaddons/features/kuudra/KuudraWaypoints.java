@@ -4,11 +4,10 @@ import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.render.WorldBoxes;
 import com.vibeaddons.core.ui.VibeScreen;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.List;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.entity.Entity;
@@ -53,7 +52,7 @@ public final class KuudraWaypoints extends Feature {
 
    @Override
    public void init() {
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (!this.isEnabled() || mc.level == null || mc.player == null || mc.player.tickCount % 5 != 0) return;
          List<Vec3> sup = new ArrayList<>(), drop = new ArrayList<>();
          AABB area = mc.player.getBoundingBox().inflate(160);
@@ -70,7 +69,7 @@ public final class KuudraWaypoints extends Feature {
          this.supplies = sup;
          this.dropSpots = drop;
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      SafeEvents.COLLECT_SUBMITS.register(ctx -> {
          if (!this.isEnabled()) return;
          try {
             Minecraft mc = Minecraft.getInstance();

@@ -4,12 +4,12 @@ import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.render.WorldBoxes;
 import com.vibeaddons.core.util.Chat;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -59,7 +59,7 @@ public final class CrystalWaypoints extends Feature {
       com.vibeaddons.core.util.ChatBus.listen((message, overlay) -> {
          if (!overlay && this.isEnabled()) this.onChat(Skyblock.strip(message.getString()).trim());
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      SafeEvents.COLLECT_SUBMITS.register(ctx -> {
          if (!this.isEnabled() || this.found.isEmpty()) return;
          try {
             synchronized (this.found) {

@@ -82,11 +82,11 @@ public final class Draw {
    }
 
    /** Fills [a, b) on physical row yy, with partial-alpha end pixels for smooth edges. */
-   private static void span(QuadBatch g, float a, float b, int yy, int color) {
+   private static void span(QuadBatch.Shape g, float a, float b, int yy, int color) {
       span(g, a, b, yy, 1, color);
    }
 
-   private static void span(QuadBatch g, float a, float b, int yy, int hh, int color) {
+   private static void span(QuadBatch.Shape g, float a, float b, int yy, int hh, int color) {
       if (b - a <= 0.01F) {
          return;
       }
@@ -120,48 +120,100 @@ public final class Draw {
       roundGradient(g, x, y, w, h, r, color, color);
    }
 
+   private static final int FILL = 0;
+   private static final int OUTLINE = 1;
+   private static final int SIDEWAYS = 2;
+
+   /** Everything a rounded shape depends on. scale 0 = blocky corners, drawn in GUI pixels. */
+   private record Key(int kind, int x, int y, int w, int h, int r, int top, int bottom, float scale) {
+   }
+
+   /** Shapes already worked out. HUD boxes, bubbles and menu cards ask for the same ones every frame. Render thread only. */
+   private static final java.util.Map<Key, QuadBatch.Shape> SHAPES = new java.util.HashMap<>();
+
+   private static void draw(GuiGraphicsExtractor g, Key k) {
+      QuadBatch.Shape shape = SHAPES.get(k);
+      if (shape == null) {
+         if (SHAPES.size() >= 2048) {
+            SHAPES.clear();
+         }
+         shape = new QuadBatch.Shape();
+         switch (k.kind) {
+            case OUTLINE -> outline(shape, k.x, k.y, k.w, k.h, k.r, k.top, k.scale);
+            case SIDEWAYS -> sideways(shape, k.w, k.h, k.r, k.top, k.bottom);
+            default -> gradient(shape, k.x, k.y, k.w, k.h, k.r, k.top, k.bottom, k.scale);
+         }
+         SHAPES.put(k, shape);
+      }
+      if (k.scale <= 0.0F) {
+         QuadBatch.submit(g, shape);
+         return;
+      }
+      g.pose().pushMatrix();
+      g.pose().scale(1.0F / k.scale, 1.0F / k.scale);
+      QuadBatch.submit(g, shape);
+      g.pose().popMatrix();
+   }
+
+   /** Left-to-right gradient at the origin, made of 1px columns, with rounded corners. */
+   public static void sidewaysGradient(GuiGraphicsExtractor g, int w, int h, int r, int left, int right) {
+      if (w > 0 && h > 0) {
+         draw(g, new Key(SIDEWAYS, 0, 0, w, h, r, left, right, 0.0F));
+      }
+   }
+
+   private static void sideways(QuadBatch.Shape q, int w, int h, int r, int left, int right) {
+      for (int x = 0; x < w; x++) {
+         float t = w <= 1 ? 0.0F : (float)x / (w - 1);
+         int inset = 0;
+         if (r > 0) {
+            float d = x < r ? r - x - 0.5F : x >= w - r ? x - (w - r) + 0.5F : 0.0F;
+            if (d > 0.0F) {
+               inset = Math.round(r - (float)Math.sqrt(Math.max(0.0F, r * r - d * d)));
+            }
+         }
+         q.fill(x, inset, x + 1, h - inset, Theme.mix(left, right, t));
+      }
+   }
+
    /** Rounded rectangle with a vertical gradient (top colour to bottom colour). Smooth edges when enabled. */
    public static void roundGradient(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int top, int bottom) {
       if (w <= 0 || h <= 0 || ((top | bottom) >>> 24) == 0) {
          return;
       }
       r = Math.min(r, Math.min(w, h) / 2);
-      if (!smooth() || r <= 0) {
+      draw(g, new Key(FILL, x, y, w, h, r, top, bottom, smooth() && r > 0 ? scale() : 0.0F));
+   }
+
+   private static void gradient(QuadBatch.Shape q, int x, int y, int w, int h, int r, int top, int bottom, float s) {
+      if (s <= 0.0F) {
          if (top == bottom) {
-            QuadBatch b = QuadBatch.begin(g);
             for (int i = 0; i < r; i++) {
                int in = inset(r, i);
-               b.fill(x + in, y + i, x + w - in, y + i + 1, top);
-               b.fill(x + in, y + h - 1 - i, x + w - in, y + h - i, top);
+               q.fill(x + in, y + i, x + w - in, y + i + 1, top);
+               q.fill(x + in, y + h - 1 - i, x + w - in, y + h - i, top);
             }
-            b.fill(x, y + r, x + w, y + h - r, top);
-            b.submit(g);
+            q.fill(x, y + r, x + w, y + h - r, top);
          } else {
             // Rounded corners for gradients too: each corner row gets its own colour from the gradient.
-            QuadBatch b = QuadBatch.begin(g);
             for (int i = 0; i < r; i++) {
                int in = inset(r, i);
-               b.fill(x + in, y + i, x + w - in, y + i + 1, Theme.mix(top, bottom, (float)i / Math.max(1, h - 1)));
-               b.fill(x + in, y + h - 1 - i, x + w - in, y + h - i, Theme.mix(top, bottom, (float)(h - 1 - i) / Math.max(1, h - 1)));
+               q.fill(x + in, y + i, x + w - in, y + i + 1, Theme.mix(top, bottom, (float)i / Math.max(1, h - 1)));
+               q.fill(x + in, y + h - 1 - i, x + w - in, y + h - i, Theme.mix(top, bottom, (float)(h - 1 - i) / Math.max(1, h - 1)));
             }
-            b.submit(g);
             if (h - 2 * r > 0) {
-               g.fillGradient(x, y + r, x + w, y + h - r, Theme.mix(top, bottom, (float)r / Math.max(1, h - 1)),
+               q.gradient(x, y + r, x + w, y + h - r, Theme.mix(top, bottom, (float)r / Math.max(1, h - 1)),
                   Theme.mix(top, bottom, (float)(h - r) / Math.max(1, h - 1)));
             }
          }
          return;
       }
-      float s = scale();
       int X = Math.round(x * s);
       int Y = Math.round(y * s);
       int W = Math.round(w * s);
       int H = Math.round(h * s);
       float R = r * s;
       int band = (int)Math.ceil(R);
-      g.pose().pushMatrix();
-      g.pose().scale(1.0F / s, 1.0F / s);
-      QuadBatch q = QuadBatch.begin(g);
       if (top == bottom) {
          // Solid colour: merge runs of rows whose edge is (nearly) the same into one quad each.
          int lim = Math.min(band, H / 2);
@@ -179,8 +231,6 @@ public final class Draw {
          if (H - 2 * lim > 0) {
             q.fill(X, Y + lim, X + W, Y + H - lim, top);
          }
-         q.submit(g);
-         g.pose().popMatrix();
          return;
       }
       for (int j = 0; j < band && j < H / 2 + 1; j++) {
@@ -201,8 +251,6 @@ public final class Draw {
             q.gradient(X, Y + band, X + W, Y + H - band, ct, cb);
          }
       }
-      q.submit(g);
-      g.pose().popMatrix();
    }
 
    public static void roundOutline(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int color) {
@@ -210,28 +258,29 @@ public final class Draw {
          return;
       }
       r = Math.min(r, Math.min(w, h) / 2);
-      if (!smooth() || r <= 0) {
-         QuadBatch b = QuadBatch.begin(g);
+      draw(g, new Key(OUTLINE, x, y, w, h, r, color, color, smooth() && r > 0 ? scale() : 0.0F));
+   }
+
+   private static void outline(QuadBatch.Shape q, int x, int y, int w, int h, int r, int color, float s) {
+      if (s <= 0.0F) {
          for (int i = 0; i < r; i++) {
             int in = inset(r, i);
             int next = i + 1 < r ? inset(r, i + 1) : 0;
             int len = Math.max(1, in - next);
             if (i == 0) {
-               b.fill(x + in, y, x + w - in, y + 1, color);
-               b.fill(x + in, y + h - 1, x + w - in, y + h, color);
+               q.fill(x + in, y, x + w - in, y + 1, color);
+               q.fill(x + in, y + h - 1, x + w - in, y + h, color);
             } else {
-               b.fill(x + in, y + i, x + in + len, y + i + 1, color);
-               b.fill(x + w - in - len, y + i, x + w - in, y + i + 1, color);
-               b.fill(x + in, y + h - 1 - i, x + in + len, y + h - i, color);
-               b.fill(x + w - in - len, y + h - 1 - i, x + w - in, y + h - i, color);
+               q.fill(x + in, y + i, x + in + len, y + i + 1, color);
+               q.fill(x + w - in - len, y + i, x + w - in, y + i + 1, color);
+               q.fill(x + in, y + h - 1 - i, x + in + len, y + h - i, color);
+               q.fill(x + w - in - len, y + h - 1 - i, x + w - in, y + h - i, color);
             }
          }
-         b.fill(x, y + r, x + 1, y + h - r, color);
-         b.fill(x + w - 1, y + r, x + w, y + h - r, color);
-         b.submit(g);
+         q.fill(x, y + r, x + 1, y + h - r, color);
+         q.fill(x + w - 1, y + r, x + w, y + h - r, color);
          return;
       }
-      float s = scale();
       int X = Math.round(x * s);
       int Y = Math.round(y * s);
       int W = Math.round(w * s);
@@ -241,9 +290,6 @@ public final class Draw {
       float t = Math.max(1.0F, s);
       float Ri = Math.max(0.0F, R - t);
       int band = (int)Math.ceil(R);
-      g.pose().pushMatrix();
-      g.pose().scale(1.0F / s, 1.0F / s);
-      QuadBatch q = QuadBatch.begin(g);
       for (int j = 0; j < band && j < H / 2 + 1; j++) {
          float c = j + 0.5F;
          float eo = edge(R, c);
@@ -266,7 +312,5 @@ public final class Draw {
          q.fill(X, Y + band, X + it, Y + H - band, color);
          q.fill(X + W - it, Y + band, X + W, Y + H - band, color);
       }
-      q.submit(g);
-      g.pose().popMatrix();
    }
 }

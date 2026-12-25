@@ -2,11 +2,11 @@ package com.vibeaddons.features.corpseesp;
 
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.Function;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.component.DataComponents;
@@ -67,7 +67,7 @@ public final class CorpseEsp extends Feature {
 
    public static boolean isCorpse(Entity e) {
       try {
-         return INSTANCE.isEnabled() && INSTANCE.found.containsKey(e);
+         return !INSTANCE.found.isEmpty() && INSTANCE.isEnabled() && INSTANCE.found.containsKey(e);
       } catch (Throwable t) {
          return false;
       }
@@ -76,7 +76,7 @@ public final class CorpseEsp extends Feature {
    /** RGB glow colour for a corpse, or -1. */
    public static int glowColor(Entity e) {
       try {
-         if (!INSTANCE.isEnabled()) {
+         if (INSTANCE.found.isEmpty() || !INSTANCE.isEnabled()) {
             return -1;
          }
          Type t = INSTANCE.found.get(e);
@@ -88,7 +88,7 @@ public final class CorpseEsp extends Feature {
 
    public static boolean isCorpseLabel(Component label) {
       try {
-         if (label == null || !INSTANCE.isEnabled() || !c().solidLabelBackground) {
+         if (label == null || INSTANCE.found.isEmpty() || !INSTANCE.isEnabled() || !c().solidLabelBackground) {
             return false;
          }
          String s = com.vibeaddons.core.util.Skyblock.strip(label.getString());
@@ -106,7 +106,7 @@ public final class CorpseEsp extends Feature {
    @Override
    public void init() {
       CorpseEspConfig.get();
-      ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
+      SafeEvents.END_CLIENT_TICK.register(this::onTick);
    }
 
    private void onTick(Minecraft mc) {

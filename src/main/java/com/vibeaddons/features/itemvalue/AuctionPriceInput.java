@@ -6,11 +6,11 @@ import com.vibeaddons.core.opts.Opts;
 import com.vibeaddons.core.opts.OptsScreen;
 import com.vibeaddons.core.ui.Fonts;
 import com.vibeaddons.core.ui.Theme;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.features.itemlist.ItemListCalc;
 import com.vibeaddons.features.signcalc.SignCalculator;
 import java.util.Locale;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.Minecraft;
@@ -113,7 +113,7 @@ public final class AuctionPriceInput extends Feature {
 
    @Override
    public void init() {
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          try {
             if (this.isEnabled() && mc.gui.screen() instanceof AbstractContainerScreen<?> s && auctionMenu(Skyblock.strip(s.getTitle().getString()))) {
                for (Slot slot : s.getMenu().slots) {

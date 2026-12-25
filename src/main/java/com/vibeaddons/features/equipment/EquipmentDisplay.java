@@ -6,13 +6,13 @@ import com.vibeaddons.core.JsonConfig;
 import com.vibeaddons.core.ui.Theme;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import com.vibeaddons.core.util.SafeEvents;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import com.vibeaddons.core.util.ItemData;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -140,7 +140,7 @@ public final class EquipmentDisplay extends Feature {
          });
       });
       // Right-click equipping from the hotbar: the held equipment piece is swapped with the old one (or nothing).
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          LocalPlayer p = mc.player;
          if (p == null || !this.isEnabled()) {
             heldSlot = -1;

@@ -3,9 +3,9 @@ package com.vibeaddons.features.carnival;
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.render.WorldBoxes;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.features.tunnelmaps.Area;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.monster.zombie.Zombie;
@@ -37,7 +37,7 @@ public final class Carnival extends Feature {
 
    @Override
    public void init() {
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      SafeEvents.COLLECT_SUBMITS.register(ctx -> {
          if (!this.isEnabled() || !Skyblock.inSkyblock() || !atCarnival()) return;
          try {
             Minecraft mc = Minecraft.getInstance();

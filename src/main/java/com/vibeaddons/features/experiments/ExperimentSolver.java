@@ -5,13 +5,13 @@ import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.JsonConfig;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.ContainerHooks;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.client.gui.screens.Screen;
@@ -182,7 +182,7 @@ public final class ExperimentSolver extends Feature {
 
    /** Ultrasequencer note: a dye named with its number. */
    private static boolean isNumbered(ItemStack st) {
-      return !st.isEmpty() && (st.getHoverName().getString().replaceAll("\u00a7.", "").trim().matches("\\d+"));
+      return !st.isEmpty() && (com.vibeaddons.core.util.Skyblock.strip(st.getHoverName().getString()).trim().matches("\\d+"));
    }
 
    private static boolean isPowerup(ItemStack st) {
@@ -203,7 +203,7 @@ public final class ExperimentSolver extends Feature {
 
    @Override
    public void init() {
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          try {
             this.tick(mc);
          } catch (Throwable ignored) {
@@ -248,7 +248,7 @@ public final class ExperimentSolver extends Feature {
                if (fill != 0) g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, fill);
                g.item(seen, slot.x, slot.y);
                if (c.pairsNames) {
-                  String n = seen.getHoverName().getString().replaceAll("\u00a7.", "").trim();
+                  String n = com.vibeaddons.core.util.Skyblock.strip(seen.getHoverName().getString()).trim();
                   if (n.length() > 12) n = n.substring(0, 12);
                   g.pose().pushMatrix();
                   g.pose().translate(slot.x + 1, slot.y + 12);
@@ -292,7 +292,7 @@ public final class ExperimentSolver extends Feature {
       Map<String, Integer> collected = new LinkedHashMap<>();
       Map<String, Integer> singles = new LinkedHashMap<>();
       for (Map.Entry<Integer, ItemStack> e : this.pairsSeen.entrySet()) {
-         String n = e.getValue().getHoverName().getString().replaceAll("\u00a7.", "").trim();
+         String n = com.vibeaddons.core.util.Skyblock.strip(e.getValue().getHoverName().getString()).trim();
          int pc = this.pairColor.getOrDefault(e.getKey(), 0);
          if (pc == MATCHED) collected.merge(n, 1, Integer::sum);
          else if (pc != MATCH) singles.merge(n, 1, Integer::sum);
@@ -363,7 +363,7 @@ public final class ExperimentSolver extends Feature {
 
    private void tick(Minecraft mc) {
       AbstractContainerScreen<?> screen = mc.gui.screen() instanceof AbstractContainerScreen<?> s ? s : null;
-      String title = screen == null ? "" : screen.getTitle().getString().replaceAll("\u00a7.", "");
+      String title = screen == null ? "" : com.vibeaddons.core.util.Skyblock.strip(screen.getTitle().getString());
       if (!title.equals(this.lastTitle)) {
          this.lastTitle = title;
          this.reset();

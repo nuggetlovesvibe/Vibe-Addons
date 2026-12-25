@@ -10,11 +10,10 @@ import com.vibeaddons.core.hud.HudStyle;
 import com.vibeaddons.core.hud.PosElement;
 import com.vibeaddons.core.ui.Fonts;
 import com.vibeaddons.core.util.ItemData;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -85,7 +84,7 @@ public final class PetDisplay extends Feature {
          () -> c().save(),
          this::isEnabled
       ));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("pet_display"), (g, delta) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("pet_display"), (g, delta) -> {
          if (!this.isEnabled()) {
             return;
          }
@@ -111,7 +110,7 @@ public final class PetDisplay extends Feature {
             onChat(message);
          }
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (!this.isEnabled() || mc.player == null || ++this.tick % 10 != 0) {
             return;
          }

@@ -12,6 +12,7 @@ import com.vibeaddons.core.util.ChatBus;
 import com.vibeaddons.core.util.Dungeon;
 import com.vibeaddons.core.util.F7;
 import com.vibeaddons.core.util.ItemData;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.features.tunnelmaps.Area;
 import java.util.ArrayList;
@@ -24,8 +25,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
@@ -152,7 +151,7 @@ public final class MoreHelpers {
             if (st.getBlock() instanceof FlowerPotBlock) this.pots.put(pos, System.currentTimeMillis() + (Dungeon.master() ? 12000L : 15000L));
          };
          F7.BLOCKS.add(hook);
-         LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+         SafeEvents.COLLECT_SUBMITS.register(ctx -> {
             if (!this.isEnabled() || this.pots.isEmpty()) return;
             long now = System.currentTimeMillis();
             this.pots.values().removeIf(t -> t < now);
@@ -185,7 +184,7 @@ public final class MoreHelpers {
 
       @Override
       public void init() {
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         SafeEvents.END_CLIENT_TICK.register(mc -> {
             if (!this.isEnabled() || mc.player == null) {
                this.ticks = 0;
                return;
@@ -232,7 +231,7 @@ public final class MoreHelpers {
                this.told = false;
             }
          });
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         SafeEvents.END_CLIENT_TICK.register(mc -> {
             if (this.useAt < 0) return;
             long now = System.currentTimeMillis();
             if (!this.told && now >= this.useAt) {
@@ -280,7 +279,7 @@ public final class MoreHelpers {
 
       @Override
       public void init() {
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         SafeEvents.END_CLIENT_TICK.register(mc -> {
             if (!this.isEnabled() || mc.player == null || mc.player.tickCount % 20 != 0) return;
             long c = counter(mc.player.getMainHandItem());
             this.gains[this.idx++ % this.gains.length] = c >= 0 && this.lastCount >= 0 && c >= this.lastCount ? c - this.lastCount : 0;
@@ -322,7 +321,7 @@ public final class MoreHelpers {
 
       @Override
       public void init() {
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         SafeEvents.END_CLIENT_TICK.register(mc -> {
             if (!this.isEnabled() || mc.player == null || mc.player.tickCount % 10 != 0) return;
             List<String> side = Area.sidebarLines();
             List<String> out = new ArrayList<>();

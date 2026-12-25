@@ -11,6 +11,7 @@ import com.vibeaddons.core.ui.HudMessage;
 import com.vibeaddons.core.ui.Palette;
 import com.vibeaddons.core.util.ChatBus;
 import com.vibeaddons.core.util.PacketHooks;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,9 +19,7 @@ import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -53,8 +52,8 @@ public final class SlayerBosses {
 
    public static String tag(Entity e) {
       try {
-         if (e instanceof Display.TextDisplay t && t.textRenderState() != null) return strip(t.textRenderState().text().getString());
-         if (e.hasCustomName()) return strip(e.getCustomName().getString());
+         if (e instanceof Display.TextDisplay t && t.textRenderState() != null) return com.vibeaddons.core.util.PlainText.tag(t).trim();
+         if (e.hasCustomName()) return com.vibeaddons.core.util.PlainText.name(e).trim();
       } catch (Throwable ignored) {
       }
       return null;
@@ -148,7 +147,7 @@ public final class SlayerBosses {
       @Override
       public void init() {
          Cfg.get();
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         SafeEvents.END_CLIENT_TICK.register(mc -> {
             if (!this.isEnabled() || mc.player == null || mc.level == null) {
                this.boss = null;
                return;
@@ -159,7 +158,7 @@ public final class SlayerBosses {
             } catch (Throwable ignored) {
             }
          });
-         LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+         SafeEvents.COLLECT_SUBMITS.register(ctx -> {
             Minecraft mc = Minecraft.getInstance();
             if (!this.isEnabled() || mc.player == null || mc.level == null) return;
             try {
@@ -724,7 +723,7 @@ public final class SlayerBosses {
       @Override
       public void init() {
          Cfg.get();
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         SafeEvents.END_CLIENT_TICK.register(mc -> {
             if (!this.isEnabled() || mc.player == null || mc.level == null || mc.player.tickCount % 2 != 0) return;
             try {
                this.scan(mc);

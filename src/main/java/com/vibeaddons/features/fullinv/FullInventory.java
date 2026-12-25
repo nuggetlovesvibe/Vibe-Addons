@@ -2,14 +2,13 @@ package com.vibeaddons.features.fullinv;
 
 import com.vibeaddons.core.opts.Opts;
 import com.vibeaddons.core.opts.OptsScreen;
+import com.vibeaddons.core.util.SafeEvents;
 import net.minecraft.client.gui.screens.Screen;
 
 import com.vibeaddons.VibeAddons;
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.util.Skyblock;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -37,7 +36,7 @@ public final class FullInventory extends Feature {
 
    @Override
    public void init() {
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (!this.isEnabled() || mc.player == null || mc.player.tickCount % 10 != 0 || (Opts.b("fullinventory", "sbonly", true) && !Skyblock.inSkyblock())) return;
          var inv = mc.player.getInventory();
          boolean nowFull = true;
@@ -53,7 +52,7 @@ public final class FullInventory extends Feature {
          }
          this.full = nowFull;
       });
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("fullinventory"), (g, d) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("fullinventory"), (g, d) -> {
          if (!this.isEnabled() || !this.full || System.currentTimeMillis() - this.shownAt > (long)(Opts.n("fullinventory", "secs", 3) * 1000)) return;
          Minecraft mc = Minecraft.getInstance();
          String s = "§c§lInventory Full!";

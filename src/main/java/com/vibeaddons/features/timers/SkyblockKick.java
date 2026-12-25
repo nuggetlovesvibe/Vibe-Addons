@@ -8,10 +8,10 @@ import com.vibeaddons.core.hud.HudPos;
 import com.vibeaddons.core.hud.TextHud;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.ChatBus;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.List;
 import java.util.Locale;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.sounds.SoundEvents;
@@ -95,7 +95,7 @@ public final class SkyblockKick extends Feature {
             this.warpAt = System.currentTimeMillis() + Math.round(c().warpSeconds * 1000);
          }
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (this.rejoinAt > 0 && System.currentTimeMillis() >= this.rejoinAt) {
             this.rejoinAt = 0;
             if (this.isEnabled() && c().readyBubble) {

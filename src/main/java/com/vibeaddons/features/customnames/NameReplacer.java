@@ -22,6 +22,15 @@ public final class NameReplacer {
    /** Spots where a name without a rank would have one: line start, after a level "[312] ", "Party > ", "From ", "To ". */
    private static final Pattern RANK_SLOT = Pattern.compile("(?:^\\s*|\\] |> |^(?:From|To) )$");
    private static volatile Pattern pattern;
+   /**
+    * Hashes of the usernames for {@link NameScan}, and text already found to hold none of them. The array is a plain
+    * identity table without a lock: a lost or overwritten entry only means that text is scanned again.
+    */
+   private record Known(it.unimi.dsi.fastutil.ints.IntSet hashes, FormattedCharSequence[] clean) {
+   }
+
+   /** Replaced as a whole when the names change. Null to search every text with the pattern. */
+   private static volatile Known known;
 
    private NameReplacer() {
    }
@@ -38,6 +47,8 @@ public final class NameReplacer {
       }
       synchronized (CACHE) {
          names = map;
+         var hashes = NameScan.hashes(map.keySet());
+         known = hashes == null ? null : new Known(hashes, new FormattedCharSequence[2048]);
          pattern = p;
          CACHE.clear();
       }
@@ -51,6 +62,20 @@ public final class NameReplacer {
       if (seq == null || !active()) {
          return seq;
       }
+      // Nearly all text has no username in it: that is settled here, without a lock or any copying.
+      Known k0 = known;
+      if (k0 != null) {
+         int slot = System.identityHashCode(seq) & k0.clean.length - 1;
+         if (k0.clean[slot] == seq) {
+            return seq;
+         }
+         NameScan scan = new NameScan(k0.hashes);
+         seq.accept(scan);
+         if (!scan.found()) {
+            k0.clean[slot] = seq;
+            return seq;
+         }
+      }
       Object hit;
       synchronized (CACHE) {
          hit = CACHE.get(seq);
@@ -58,7 +83,6 @@ public final class NameReplacer {
       if (hit != null) {
          return hit == SAME ? seq : (FormattedCharSequence)hit;
       }
-      // Most text has no username in it: check with one cheap pass before collecting styles.
       StringBuilder plain = new StringBuilder();
       seq.accept((idx, style, cp) -> {
          appendKey(plain, cp);
@@ -95,6 +119,14 @@ public final class NameReplacer {
    public static Component replace(Component c) {
       if (c == null || !active()) {
          return c;
+      }
+      Known k0 = known;
+      if (k0 != null) {
+         NameScan scan = new NameScan(k0.hashes);
+         StringDecomposer.iterateFormatted(c, Style.EMPTY, scan);
+         if (!scan.found()) {
+            return c;
+         }
       }
       Object hit;
       synchronized (CACHE) {

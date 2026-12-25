@@ -4,9 +4,9 @@ import com.vibeaddons.VibeAddons;
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.util.PacketHooks;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.Locale;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -63,7 +63,7 @@ public final class Mirrorverse extends Feature {
          else if (packet instanceof ClientboundSetSubtitleTextPacket p) this.onTitle(p.text().getString());
          return false;
       });
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("mirrorverse"), (g, d) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("mirrorverse"), (g, d) -> {
          if (!this.isEnabled() || this.move.isEmpty() || System.currentTimeMillis() - this.at > 2000L) return;
          Minecraft mc = Minecraft.getInstance();
          int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();

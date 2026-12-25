@@ -7,9 +7,9 @@ import com.vibeaddons.core.hud.HudEditorScreen;
 import com.vibeaddons.core.hud.HudLayout;
 import com.vibeaddons.core.hud.HudPos;
 import com.vibeaddons.core.hud.PosElement;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -49,7 +49,7 @@ public final class CrystalMap extends Feature {
    public void init() {
       HudLayout.register(new PosElement("Crystal Hollows Map", () -> Cfg.get().pos, new HudPos(0.88F, 0.05F), () -> SIZE, () -> SIZE,
          g -> this.draw(g, true), () -> Cfg.get().save(), this::isEnabled));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("crystalmap"), (g, d) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("crystalmap"), (g, d) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen || !Skyblock.inIsland("Crystal Hollows")) return;
          HudPos p = Cfg.get().pos;

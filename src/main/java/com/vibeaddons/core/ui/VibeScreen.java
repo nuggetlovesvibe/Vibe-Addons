@@ -1410,7 +1410,7 @@ public abstract class VibeScreen extends VibeBaseScreen {
          int wy = this.wheelY();
          float rad = WHEEL / 2.0F;
          int[] wheel = this.wheelColors();
-         QuadBatch wb = QuadBatch.begin(g);
+         QuadBatch.Shape wb = new QuadBatch.Shape();
          for (int py = 0; py < WHEEL; py++) {
             for (int px = 0; px < WHEEL; px++) {
                int col = wheel[py * WHEEL + px];
@@ -1419,7 +1419,7 @@ public abstract class VibeScreen extends VibeBaseScreen {
                }
             }
          }
-         wb.submit(g);
+         QuadBatch.submit(g, wb);
          double ang = this.hue * 2 * Math.PI;
          int kx = wx + (int)Math.round(rad + Math.cos(ang) * this.sat * rad);
          int ky = wy + (int)Math.round(rad + Math.sin(ang) * this.sat * rad);
