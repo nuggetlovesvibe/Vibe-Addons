@@ -1,5 +1,6 @@
 package com.vibeaddons.features.itemtools;
 
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.JsonConfig;
@@ -17,7 +18,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -70,7 +70,7 @@ public final class ItemReminders extends Feature {
             this.chat(Skyblock.strip(msg.getString()).trim());
          }
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (++this.ticks % 20 != 0 || !this.isEnabled() || mc.player == null || !Skyblock.inSkyblock()) {
             return;
          }

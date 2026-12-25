@@ -1,6 +1,7 @@
 package com.vibeaddons.features.itemtools;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.opts.Opts;
@@ -17,7 +18,6 @@ import java.util.Locale;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
@@ -74,7 +74,7 @@ public final class ItemFinder extends Feature {
             g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, color(0.75F));
          }
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      SafeEvents.COLLECT_SUBMITS.register(ctx -> {
          int[] c = chest;
          if (c == null || !active() || !Skyblock.inIsland("Private Island")) {
             return;

@@ -1,6 +1,7 @@
 package com.vibeaddons.features.itemvalue;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.opts.Opts;
@@ -13,7 +14,6 @@ import com.vibeaddons.core.util.Skyblock;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.entity.player.Inventory;
@@ -65,7 +65,7 @@ public final class AuctionGuard extends Feature {
 
    @Override
    public void init() {
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          // Ask for the price while the menu is open, so it's there by the time you click.
          if (mc.player != null && mc.player.tickCount % 10 == 0 && mc.gui.screen() instanceof AbstractContainerScreen<?> s && this.isEnabled() && kind(s) != null) {
             try {

@@ -1,5 +1,6 @@
 package com.vibeaddons.features.itemtools;
 
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.JsonConfig;
@@ -17,7 +18,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -90,7 +90,7 @@ public final class PickupLog extends Feature {
       Config.get();
       TextHud.register("Item Pickup Log", "pickuplog", () -> c().pos, new HudPos(0.01F, 0.35F), this::isEnabled, () -> c().save(),
          () -> c().box, () -> c().opacity, this::lines);
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          try {
             this.tick(mc);
          } catch (Throwable ignored) {

@@ -3,6 +3,7 @@ package com.vibeaddons.features.itemtools;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.opts.OptsScreen;
@@ -19,7 +20,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -69,7 +69,7 @@ public final class MissingMuseum extends Feature {
       ItemTools.command("missingmuseum", this, Missing::new);
       MissingAccessories.menuButton(this, "Your Museum", "Missing Museum", Missing::new);
       MissingAccessories.menuButton(this, "Museum", "Missing Museum", Missing::new);
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (++this.ticks % 10 != 0 || !(mc.gui.screen() instanceof AbstractContainerScreen<?> s) || !this.isEnabled() || !Skyblock.inSkyblock()) {
             return;
          }
