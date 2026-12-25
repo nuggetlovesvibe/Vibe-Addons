@@ -383,6 +383,11 @@ public final class PackDisabler extends Feature {
       return java.util.Collections.unmodifiableMap(MODELS);
    }
 
+   /** How many classic models are loaded, without starting a load. */
+   public static int loadedModels() {
+      return MODELS.size();
+   }
+
    /** Base64 head texture of a SkyBlock item ID from the item table, or null. Starts loading the table if needed. */
    public static String headTexture(String skyblockId) {
       loadItems();
