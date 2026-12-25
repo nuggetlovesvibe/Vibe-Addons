@@ -1,7 +1,9 @@
 package com.vibeaddons.core.util;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
@@ -39,6 +41,8 @@ public final class PartyTracker {
    };
 
    public static final List<String> MEMBERS = new ArrayList<>();
+   /** Who left or was removed from this party, yourself included once you leave, until they're back. */
+   public static final Set<String> GONE = new HashSet<>();
    public static String leader;
    public static boolean inParty;
 
@@ -111,6 +115,7 @@ public final class PartyTracker {
 
    private static void add(String name) {
       inParty = true;
+      GONE.remove(name);
       if (name != null && !MEMBERS.contains(name)) {
          MEMBERS.add(name);
       }
@@ -121,10 +126,12 @@ public final class PartyTracker {
       if (MEMBERS.isEmpty()) {
          disband();
       }
+      GONE.add(name);
    }
 
    private static void disband() {
       MEMBERS.clear();
+      GONE.clear();
       leader = null;
       inParty = false;
    }
@@ -167,7 +174,7 @@ public final class PartyTracker {
       if ((m = m(INVITE, msg)) != null) { add(m.group(2)); if (leader == null) leader = m.group(2); return; }
       if (m(QUEUED, msg) != null) { add(self()); if (leader == null) leader = self(); return; }
       for (Pattern p : DISBAND) {
-         if (p.matcher(msg).find()) { disband(); return; }
+         if (p.matcher(msg).find()) { disband(); GONE.add(self()); return; }
       }
       if ((m = m(LIST, msg)) != null) {
          String type = m.group(1);

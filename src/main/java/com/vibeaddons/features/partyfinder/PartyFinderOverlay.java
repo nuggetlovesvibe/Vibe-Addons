@@ -11,11 +11,13 @@ import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.ContainerHooks;
 import com.vibeaddons.core.util.Dungeon;
 import com.vibeaddons.core.util.ItemData;
+import com.vibeaddons.core.util.PartyTracker;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.features.partyfinder.FinderParty.Member;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -153,11 +155,13 @@ public final class PartyFinderOverlay extends Feature {
          }
          FinderParty p = st.is(Items.PLAYER_HEAD) ? FinderParty.parse(name, lore) : null;
          if (p != null) {
+            SelfLevels.fromParty(p);
             this.entries.add(new Entry(slot.index, st, p));
          } else if (!name.isEmpty()) {
             this.buttons.add(slot); // everything but filler glass: pages, refresh, search settings, close
          }
       }
+      this.dropLeavers();
       Config c = Config.get();
       if (c.onlyJoinable) {
          this.entries.removeIf(e -> !e.party().joinable(cata()));
@@ -168,6 +172,15 @@ public final class PartyFinderOverlay extends Feature {
       if (c.bestFirst) {
          this.entries.sort(Comparator.comparingInt(e -> !e.party().joinable(cata()) ? 2 : e.party().needs(mine()) ? 0 : 1));
       }
+   }
+
+   private void dropLeavers() {
+      List<FinderParty> now = FinderParty.withoutLeavers(this.entries.stream().map(Entry::party).toList(), PartyQueue.self(), PartyTracker.leader, PartyTracker.GONE);
+      for (int i = 0; i < now.size(); i++) {
+         Entry e = this.entries.get(i);
+         this.entries.set(i, now.get(i) == null ? null : new Entry(e.slot(), e.head(), now.get(i)));
+      }
+      this.entries.removeIf(Objects::isNull);
    }
 
    private static String mine() {
@@ -484,8 +497,14 @@ public final class PartyFinderOverlay extends Feature {
          PartyFinderHelper.Config you = PartyFinderHelper.c();
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Header("You (shared with Party Finder Helper)"));
-         this.rows.add(new Dropdown("Your class", PartyFinderHelper.CLASSES, () -> you.myClass, v -> you.myClass = v));
-         this.rows.add(new Slider("Your Catacombs level (0 = ignore)", 0, 60, 1, () -> you.catacombsLevel, v -> you.catacombsLevel = (int)Math.round(v), v -> String.valueOf(Math.round(v))));
+         this.rows.add(new Toggle(SelfLevels.label(), () -> you.autoClass, v -> {
+            SelfLevels.setAuto(v);
+            this.rebuild();
+         }));
+         if (!you.autoClass) {
+            this.rows.add(new Dropdown("Your class", PartyFinderHelper.CLASSES, () -> you.myClass, v -> you.myClass = v));
+            this.rows.add(new Slider("Your Catacombs level (0 = ignore)", 0, 60, 1, () -> you.catacombsLevel, v -> you.catacombsLevel = (int)Math.round(v), v -> String.valueOf(Math.round(v))));
+         }
          this.rows.add(new Header("Parties"));
          this.rows.add(new Toggle("Parties that need you first", () -> c.bestFirst, v -> c.bestFirst = v));
          this.rows.add(new Toggle("Only parties that need your class", () -> c.onlyMine, v -> c.onlyMine = v));

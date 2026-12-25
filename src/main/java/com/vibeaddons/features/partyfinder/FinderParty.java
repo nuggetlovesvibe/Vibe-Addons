@@ -1,6 +1,7 @@
 package com.vibeaddons.features.partyfinder;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -65,6 +66,32 @@ public record FinderParty(String leader, int floor, boolean master, String note,
       Matcher m = LEADER.matcher(title);
       String leader = m.find() ? m.group(1) : members.isEmpty() ? title.trim() : members.get(0).name();
       return new FinderParty(leader, floor, master, note.toString(), classReq, cataReq, List.copyOf(members), blocked);
+   }
+
+   /**
+    * Hypixel's menu can keep listing your party the way it was before someone left. Corrects the parties you're in from
+    * what chat said. The result lines up with the input, with null for an old listing to drop: your party also shows
+    * under its new leader, or it was yours and you left. Parties without you are untouched.
+    */
+   static List<FinderParty> withoutLeavers(List<FinderParty> parties, String self, String leader, Collection<String> gone) {
+      List<FinderParty> out = new ArrayList<>(parties);
+      if (gone.isEmpty()) {
+         return out;
+      }
+      boolean relisted = parties.stream().anyMatch(p -> p.lists(self) && !gone.contains(p.leader));
+      out.replaceAll(p -> !p.lists(self) ? p
+         : gone.contains(p.leader) && (relisted || p.leader.equals(self)) ? null : p.without(gone, leader));
+      return out;
+   }
+
+   private boolean lists(String name) {
+      return this.leader.equals(name) || this.members.stream().anyMatch(m -> m.name().equals(name));
+   }
+
+   private FinderParty without(Collection<String> gone, String newLeader) {
+      List<Member> left = this.members.stream().filter(m -> !gone.contains(m.name())).toList();
+      String lead = !gone.contains(this.leader) ? this.leader : newLeader != null ? newLeader : left.isEmpty() ? this.leader : left.get(0).name();
+      return new FinderParty(lead, this.floor, this.master, this.note, this.classReq, this.cataReq, left, this.requirementsNotMet);
    }
 
    private static int number(String l) {

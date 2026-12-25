@@ -71,6 +71,7 @@ public final class PartyQueue {
       });
       SafeEvents.END_CLIENT_TICK.register(mc -> {
          try {
+            SelfLevels.tick(mc);
             if (mc.player != null && mc.player.tickCount % 5 == 0 && mc.gui.screen() instanceof AbstractContainerScreen<?> s) {
                String title = s.getTitle().getString();
                if (title.equals("Group Builder")) {
@@ -158,7 +159,7 @@ public final class PartyQueue {
       }
    }
 
-   private static void setClass(String clazz) {
+   static void setClass(String clazz) {
       int i = List.of(PartyFinderHelper.CLASSES).indexOf(clazz);
       if (i < 0) {
          return;

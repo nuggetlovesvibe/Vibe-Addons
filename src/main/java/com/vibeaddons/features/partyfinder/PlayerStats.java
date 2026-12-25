@@ -18,9 +18,10 @@ import net.minecraft.world.item.ItemStack;
 /**
  * A player's dungeon stats, read from Hypixel's skyblock/profiles answer (their selected profile).
  * Times are in ms, indexed by floor 0-7, 0 = no run. magicalPower is -1 when Hypixel doesn't give it.
+ * selectedClass is as Hypixel writes it ("mage"), or "".
  */
 public record PlayerStats(double cata, double classAverage, long secrets, int runs, int magicalPower, long[] s, long[] sPlus, long[] masterS,
-                          long[] masterSPlus, boolean inventoryApi, List<ItemStack> armor, List<ItemStack> hotbar, Set<String> items) {
+                          long[] masterSPlus, boolean inventoryApi, List<ItemStack> armor, List<ItemStack> hotbar, Set<String> items, String selectedClass) {
    private static final String[] CLASSES = {"healer", "mage", "berserk", "archer", "tank"};
 
    /** Best S+ time on a floor in ms, 0 = none. */
@@ -126,7 +127,7 @@ public record PlayerStats(double cata, double classAverage, long secrets, int ru
       return new PlayerStats(PvLevels.dungeonLevel(num(normal, "experience", 0)), avg / CLASSES.length, (long)num(d, "secrets", 0), runs,
          (int)num(obj(m, "accessory_bag_storage"), "highest_magical_power", -1),
          times(normal, "fastest_time_s"), times(normal, "fastest_time_s_plus"), times(master, "fastest_time_s"), times(master, "fastest_time_s_plus"),
-         inv.has("inv_contents"), armor, List.copyOf(main.subList(0, Math.min(9, main.size()))), owned);
+         inv.has("inv_contents"), armor, List.copyOf(main.subList(0, Math.min(9, main.size()))), owned, text(d, "selected_dungeon_class"));
    }
 
    private static long[] times(JsonObject type, String key) {
@@ -155,6 +156,11 @@ public record PlayerStats(double cata, double classAverage, long secrets, int ru
    private static JsonObject obj(JsonObject o, String key) {
       JsonElement e = o.get(key);
       return e != null && e.isJsonObject() ? e.getAsJsonObject() : new JsonObject();
+   }
+
+   private static String text(JsonObject o, String key) {
+      JsonElement e = o.get(key);
+      return e != null && e.isJsonPrimitive() ? e.getAsString() : "";
    }
 
    private static double num(JsonObject o, String key, double def) {
