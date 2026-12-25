@@ -88,13 +88,17 @@ public final class Zoom extends Feature {
       return true;
    }
 
-   /** Zoomed FOV. Called once per frame by the camera. */
+   /** Zoomed FOV. Called once per frame by the camera. Zooming in can be smooth; letting go always snaps straight back. */
    public static float fov(float fov) {
+      if (active && c().mode == 0 && !key.isDown()) {
+         // Don't wait for the next tick to notice the key was released.
+         active = false;
+      }
       float goal = active ? target : 1.0F;
       long now = System.nanoTime();
       float dt = lastFrame == 0L ? 1.0F : Math.min(1.0F, (now - lastFrame) / 1.0E9F);
       lastFrame = now;
-      if (!c().smooth) {
+      if (!active || !c().smooth) {
          current = goal;
       } else {
          current += (goal - current) * Math.min(1.0F, dt * 14.0F);

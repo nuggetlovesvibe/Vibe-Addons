@@ -17,7 +17,7 @@ public class ZoomScreen extends VibeScreen {
       this.rows.add(new Dropdown("Key mode", Zoom.MODES, () -> c.mode, v -> c.mode = v));
       this.rows.add(new Slider("Zoom amount", 1.5, 10.0, 0.5, () -> c.zoom, v -> c.zoom = (float)v, v -> String.format("%.1fx", v)));
       this.rows.add(new Toggle("Scroll to zoom", () -> c.scrollZoom, v -> c.scrollZoom = v));
-      this.rows.add(new Toggle("Smooth zoom", () -> c.smooth, v -> c.smooth = v));
+      this.rows.add(new Toggle("Smooth zoom in", () -> c.smooth, v -> c.smooth = v));
       this.rows.add(new Toggle("Lower mouse sensitivity", () -> c.lowerSensitivity, v -> c.lowerSensitivity = v));
       this.rows.add(new Toggle("Hide hand while zoomed", () -> c.hideHand, v -> c.hideHand = v));
    }
