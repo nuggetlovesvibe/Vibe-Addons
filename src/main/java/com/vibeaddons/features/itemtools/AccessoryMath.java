@@ -37,8 +37,32 @@ final class AccessoryMath {
       return 0;
    }
 
+   /** Accessories a Recombobulator 3000 can't be used on. */
+   static boolean noRecomb(String id) {
+      return id.startsWith("VOTER_BADGE") || Set.of("BEASTSLAYERS_CODEX", "BOOK_OF_PROGRESSION", "PANDORAS_BOX", "RUNEBOOK").contains(id);
+   }
+
+   /** Every known accessory this one can still become, over any number of upgrades. Empty for a max tier. */
+   static Set<String> above(String id, Map<String, List<String>> upgrades, Set<String> known) {
+      Set<String> seen = new HashSet<>(Set.of(id));
+      Deque<String> todo = new ArrayDeque<>(seen);
+      while (!todo.isEmpty()) {
+         for (String n : upgrades.getOrDefault(todo.poll(), List.of())) {
+            if (seen.add(n)) {
+               todo.add(n);
+            }
+         }
+      }
+      seen.remove(id);
+      seen.retainAll(known);
+      return seen;
+   }
+
    /** Accessory Power one rarity higher (what a recombobulator gives); the same number at the top or when unknown. */
    static int recombed(int power) {
+      if (power == 32) {
+         return 44; // Hegemony Artifact counts double
+      }
       for (int i = 0; i < POWER.length - 1; i++) {
          if (POWER[i] == power) {
             return POWER[i + 1];

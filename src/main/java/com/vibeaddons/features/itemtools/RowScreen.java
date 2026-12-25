@@ -3,6 +3,7 @@ package com.vibeaddons.features.itemtools;
 import com.vibeaddons.core.ui.Fonts;
 import com.vibeaddons.core.ui.Theme;
 import com.vibeaddons.core.ui.VibeBaseScreen;
+import com.vibeaddons.core.util.Keys;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.features.itemlist.ItemRepo;
 import java.util.ArrayList;
@@ -17,10 +18,13 @@ import net.minecraft.world.item.ItemStack;
 
 /** A searchable list window: icon, name, a grey line under it and a value on the right. Used by the item modules. */
 abstract class RowScreen extends VibeBaseScreen {
-   /** @param right text at the right edge; @param tip tooltip lines; @param click runs when the row is clicked (null = nothing) */
-   record Row(ItemStack icon, String name, String sub, String right, List<String> tip, Runnable click, String search) {
+   /**
+    * @param right text at the right edge; @param tip tooltip lines; @param click runs when the row is clicked (null = nothing);
+    * @param rightClick runs on a right-click (null = same as click); @param child belongs to the row above it, drawn indented
+    */
+   record Row(ItemStack icon, String name, String sub, String right, List<String> tip, Runnable click, Runnable rightClick, boolean child, String search) {
       static Row of(ItemStack icon, String name, String sub, String right, List<String> tip, Runnable click) {
-         return new Row(icon, name, sub, right, tip, click, Skyblock.strip(name + " " + sub).toLowerCase(Locale.ROOT));
+         return new Row(icon, name, sub, right, tip, click, null, false, Skyblock.strip(name + " " + sub).toLowerCase(Locale.ROOT));
       }
    }
 
@@ -163,8 +167,9 @@ abstract class RowScreen extends VibeBaseScreen {
    @Override
    public boolean mouseClicked(MouseButtonEvent e, boolean doubled) {
       Row r = this.at(e.x(), e.y());
-      if (r != null && r.click != null) {
-         r.click.run();
+      Runnable run = r == null ? null : Keys.button(e) == 1 && r.rightClick != null ? r.rightClick : r.click;
+      if (run != null) {
+         run.run();
          return true;
       }
       return super.mouseClicked(e, doubled);
@@ -189,7 +194,7 @@ abstract class RowScreen extends VibeBaseScreen {
    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float dt) {
       Theme.dim(g, this.width, this.height);
       Theme.panel(g, this.px, this.py, this.pw, this.ph);
-      Fonts.text(g, this.font, this.heading + " §8(" + this.shown.size() + ")", this.px + 8, this.py + 7, Theme.accentLight(), true);
+      Fonts.text(g, this.font, this.heading + " §8(" + this.shown.stream().filter(r -> !r.child).count() + ")", this.px + 8, this.py + 7, Theme.accentLight(), true);
       int hy = this.py + 38;
       for (String h : this.header()) {
          Fonts.text(g, this.font, this.fit(h, this.pw - 16), this.px + 8, hy, 0xFFFFFFFF, true);
@@ -205,15 +210,16 @@ abstract class RowScreen extends VibeBaseScreen {
             break;
          }
          Row r = this.shown.get(i);
-         g.fill(this.px + 6, y + 1, this.px + this.pw - 6, y + ROW - 1, r == hover ? Theme.accent(0.25F) : 0x14FFFFFF);
+         int in = r.child ? 14 : 0;
+         g.fill(this.px + 6 + in, y + 1, this.px + this.pw - 6, y + ROW - 1, r == hover ? Theme.accent(0.25F) : 0x14FFFFFF);
          if (!r.icon.isEmpty()) {
-            g.item(r.icon, this.px + 10, y + 4);
+            g.item(r.icon, this.px + 10 + in, y + 4);
          }
          int rw = Fonts.width(this.font, r.right);
          Fonts.text(g, this.font, r.right, this.px + this.pw - 11 - rw, y + 8, 0xFFFFFFFF, true);
-         int tw = this.pw - 48 - rw;
-         Fonts.text(g, this.font, this.fit(r.name, tw), this.px + 31, y + 4, 0xFFFFFFFF, true);
-         Fonts.text(g, this.font, this.fit("§7" + r.sub, tw), this.px + 31, y + 14, 0xFFFFFFFF, false);
+         int tw = this.pw - 48 - rw - in;
+         Fonts.text(g, this.font, this.fit(r.name, tw), this.px + 31 + in, y + 4, 0xFFFFFFFF, true);
+         Fonts.text(g, this.font, this.fit("§7" + r.sub, tw), this.px + 31 + in, y + 14, 0xFFFFFFFF, false);
       }
       g.disableScissor();
       double max = this.maxScroll();
