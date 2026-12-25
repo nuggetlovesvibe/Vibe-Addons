@@ -72,6 +72,18 @@ public final class VibeCommand {
                      })
                      .executes(ctx -> configLoad(ctx.getSource(), StringArgumentType.getString(ctx, "name"))))))
             .then(ClientCommands.literal("list").executes(ctx -> list(ctx.getSource())))
+            .then(ClientCommands.literal("hypixelkey")
+               .executes(ctx -> {
+                  com.vibeaddons.features.partyfinder.HypixelStats.keyHelp();
+                  return 1;
+               })
+               .then(ClientCommands.argument("key", StringArgumentType.greedyString())
+                  .executes(ctx -> {
+                     com.vibeaddons.features.partyfinder.HypixelStats.setKey(StringArgumentType.getString(ctx, "key"));
+                     return 1;
+                  })))
+            .then(com.vibeaddons.features.partyfinder.PartyBlacklist.command())
+            .then(com.vibeaddons.features.partyfinder.PositionMessages.command())
             .then(ClientCommands.literal("ferodebug").executes(ctx -> {
                com.vibeaddons.features.endermanferocity.EndermanFerocity.toggleDebug();
                return 1;

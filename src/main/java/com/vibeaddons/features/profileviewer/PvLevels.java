@@ -66,6 +66,11 @@ public final class PvLevels {
       return Math.max(0, xp - need);
    }
 
+   /** Catacombs or class level with progress, counting past 50 at 200M XP a level. */
+   public static double dungeonLevel(double xp) {
+      return level(xp, DUNGEON, 50, 200_000_000L);
+   }
+
    public static long[] skillTable(String id) {
       return switch (id) {
          case "runecrafting" -> RUNECRAFTING;
