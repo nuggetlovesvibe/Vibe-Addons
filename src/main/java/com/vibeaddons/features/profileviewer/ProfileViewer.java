@@ -1,38 +1,25 @@
 package com.vibeaddons.features.profileviewer;
 
-import com.vibeaddons.core.Api;
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
-import com.vibeaddons.core.util.Http;
+import com.vibeaddons.features.partyfinder.HypixelStats;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import com.mojang.brigadier.arguments.StringArgumentType;
-import java.net.URLEncoder;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
-/** Profile Viewer: /pv [name] opens a player's SkyBlock profile. Data comes through the Vibe Addons server. */
+/** Profile Viewer: /pv [name] opens a player's SkyBlock profile. Asks Hypixel directly with the user's own API key. */
 public final class ProfileViewer extends Feature {
    public static final ProfileViewer INSTANCE = new ProfileViewer();
 
    private ProfileViewer() {
-      super("profileviewer", "Profile Viewer (locked)", "Locked: not available yet", Category.MISC, false);
-   }
-
-   /** Locked off: it needs the Vibe server's Hypixel lookup, which isn't set up. */
-   @Override
-   public boolean isEnabled() {
-      return false;
-   }
-
-   @Override
-   public void setEnabled(boolean enabled) {
+      super("profileviewer", "Profile Viewer", "/pv [name] shows a player's SkyBlock profile. Needs your own Hypixel API key (/vibe hypixelkey)", Category.MISC, false);
    }
 
    @Override
@@ -74,39 +61,57 @@ public final class ProfileViewer extends Feature {
 
    public int open(String name) {
       if (!this.isEnabled()) {
-         msg("Profile Viewer is locked for now.");
+         msg("Turn on Profile Viewer in the Vibe menu first.");
+         return 0;
+      }
+      if (!HypixelStats.hasKey()) {
+         msg("The profile viewer needs your own Hypixel API key.");
+         HypixelStats.keyHelp();
          return 0;
       }
       msg("Loading §f" + name + "§7's profile...");
-      HttpRequest req = HttpRequest.newBuilder(Api.uri("/v1/pv?name=" + URLEncoder.encode(name, StandardCharsets.UTF_8)))
-         .timeout(Duration.ofSeconds(20)).GET().build();
-      Http.CLIENT.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
-         JsonObject o = null;
-         try {
-            if (err == null) {
-               o = JsonParser.parseString(res.body()).getAsJsonObject();
-            }
-         } catch (Exception ignored) {
+      HypixelStats.profiles(name, (root, realName, uuid, error) -> {
+         if (error != null) {
+            msg("§c" + switch (error) {
+               case "unknown player" -> "No player called " + name + ".";
+               case "API key rejected" -> "Hypixel rejected your API key. Get a new one at developer.hypixel.net, then /vibe hypixelkey <key>.";
+               case "API limit reached" -> "Too many lookups right now, try again in a minute.";
+               default -> "Couldn't load that profile (" + error + ").";
+            });
+            return;
          }
-         JsonObject data = o;
-         Minecraft.getInstance().execute(() -> {
-            if (data == null) {
-               msg("§cCouldn't reach the Vibe Addons server.");
-            } else if (!data.has("ok") || !data.get("ok").getAsBoolean()) {
-               String r = data.has("reason") ? data.get("reason").getAsString() : "error";
-               msg("§c" + switch (r) {
-                  case "unknown_player" -> "No player called " + name + ".";
-                  case "no_api_key" -> "The profile viewer isn't set up on the server yet.";
-                  case "rate_limited" -> "Too many lookups right now, try again in a minute.";
-                  default -> "Couldn't load that profile (" + r + ").";
-               });
-            } else if (data.getAsJsonArray("profiles").isEmpty()) {
-               msg("§c" + name + " has no SkyBlock profiles.");
-            } else {
-               Minecraft.getInstance().gui.setScreen(new PvScreen(data));
-            }
-         });
+         JsonObject data = viewerData(root, realName, uuid);
+         if (data.getAsJsonArray("profiles").isEmpty()) {
+            msg("§c" + realName + " has no SkyBlock profiles.");
+         } else {
+            Minecraft.getInstance().gui.setScreen(new PvScreen(data));
+         }
       });
       return 1;
+   }
+
+   /** Hypixel's skyblock/profiles answer in the form {@link PvScreen} reads: one entry per profile with this player's own data. */
+   static JsonObject viewerData(JsonObject root, String name, String uuid) {
+      JsonArray profiles = new JsonArray();
+      if (root.get("profiles") instanceof JsonArray list) {
+         for (JsonElement e : list) {
+            if (!(e instanceof JsonObject p) || !(p.get("members") instanceof JsonObject members) || !(members.get(uuid) instanceof JsonObject member)) {
+               continue;
+            }
+            JsonObject out = new JsonObject();
+            out.addProperty("selected", p.get("selected") instanceof JsonPrimitive s && s.getAsBoolean());
+            out.addProperty("cute", p.get("cute_name") instanceof JsonPrimitive c ? c.getAsString() : "Unknown");
+            out.addProperty("mode", p.get("game_mode") instanceof JsonPrimitive m ? m.getAsString() : "normal");
+            out.addProperty("members", members.size());
+            out.add("bank", p.get("banking") instanceof JsonObject b && b.get("balance") instanceof JsonPrimitive v ? v : JsonNull.INSTANCE);
+            out.add("member", member);
+            profiles.add(out);
+         }
+      }
+      JsonObject data = new JsonObject();
+      data.addProperty("name", name);
+      data.addProperty("uuid", uuid);
+      data.add("profiles", profiles);
+      return data;
    }
 }
