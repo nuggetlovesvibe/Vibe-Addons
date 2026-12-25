@@ -53,6 +53,9 @@ final class ItemListOverlay {
          if (!(screen instanceof AbstractContainerScreen<?> acs)) {
             return;
          }
+         if (ItemList.INSTANCE.isEnabled()) {
+            ItemRepo.load(false); // picks up new items during a long session
+         }
          ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> {
             if (active()) {
                draw(acs, g, mx, my);

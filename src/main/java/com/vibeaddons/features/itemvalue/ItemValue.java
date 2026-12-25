@@ -119,6 +119,10 @@ public final class ItemValue extends Feature {
       return bin == null ? 0.0 : bin;
    }
 
+   static boolean binsLoaded() {
+      return !bins.isEmpty();
+   }
+
    /** Whether the Bazaar sells this price-list key (false until the price list has loaded). */
    public static boolean onBazaar(String key) {
       refresh(false);

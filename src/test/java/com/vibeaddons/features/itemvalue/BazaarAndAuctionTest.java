@@ -56,4 +56,12 @@ class BazaarAndAuctionTest {
    private static SearchSuggestions.Item item(String name, String key) {
       return new SearchSuggestions.Item(name, name.toLowerCase(), name, key);
    }
+
+   @Test
+   void unsoldSkinsAreSuggestedWithoutAPrice() {
+      List<SearchSuggestions.Item> items = List.of(item("Tactical Wolfhound Helmet Skin", "WOLFHOUND_TACTICAL"), item("Wolfhound Helmet", "WOLFHOUND_HELMET"));
+      List<SearchSuggestions.Hit> hits = SearchSuggestions.find(items, "wolfhound", 5, k -> k.equals("WOLFHOUND_TACTICAL") ? SearchSuggestions.NO_PRICE : 10);
+      assertEquals(2, hits.size());
+      assertEquals("WOLFHOUND_TACTICAL", hits.get(1).item().key());
+   }
 }

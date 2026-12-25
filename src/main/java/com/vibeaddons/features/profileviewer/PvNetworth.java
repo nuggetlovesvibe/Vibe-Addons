@@ -47,7 +47,7 @@ final class PvNetworth {
 
    static double price(String key) {
       if (SkyNetworth.ready()) {
-         return SkyNetworth.p(key);
+         return SkyNetworth.pNew(key);
       }
       return ItemValue.unitPrice(key, false);
    }

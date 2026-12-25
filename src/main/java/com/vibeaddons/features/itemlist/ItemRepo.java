@@ -204,18 +204,18 @@ public final class ItemRepo {
             Path zip = dir().resolve("repo.zip");
             Path shaFile = dir().resolve("repo.sha");
             Files.createDirectories(dir());
-            if (Files.exists(zip) && !forceDownload) {
+            if (Files.exists(zip) && !forceDownload && !ready()) {
                status = "Loading items...";
                parse(zip);
             }
-            // Check GitHub for a newer copy at most once a day: the repo changes often and the download is large.
-            boolean fresh = Files.exists(zip) && System.currentTimeMillis() - Files.getLastModifiedTime(zip).toMillis() < 86_400_000L;
+            // Check GitHub for a newer copy every few hours, so new items show up the day they're added.
+            boolean fresh = Files.exists(zip) && System.currentTimeMillis() - Files.getLastModifiedTime(zip).toMillis() < 4L * 3_600_000L;
             if (fresh && !forceDownload) {
                return;
             }
             String latest = latestSha();
             String have = Files.exists(shaFile) ? Files.readString(shaFile).trim() : "";
-            if (Files.exists(zip) && !forceDownload && (latest == null || latest.equals(have))) {
+            if (Files.exists(zip) && !forceDownload && latest != null && latest.equals(have)) {
                Files.setLastModifiedTime(zip, java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis()));
             }
             if (forceDownload || !Files.exists(zip) || (latest != null && !latest.equals(have))) {
@@ -261,7 +261,7 @@ public final class ItemRepo {
       }
    }
 
-   private static void parse(Path zip) throws Exception {
+   static void parse(Path zip) throws Exception {
       Map<String, Entry> map = new HashMap<>();
       Map<String, JsonObject> raw = new HashMap<>();
       try (ZipInputStream in = new ZipInputStream(Files.newInputStream(zip))) {
@@ -371,6 +371,13 @@ public final class ItemRepo {
          return k != 0 ? k : a.plainName.compareTo(b.plainName);
       });
       items = map;
+      Map<String, String> heads = new HashMap<>();
+      for (Entry ent : map.values()) {
+         if (ent.kind == Kind.ITEM && ent.texture != null) {
+            heads.put(ent.id.replace(':', '-'), ent.texture);
+         }
+      }
+      PackDisabler.newHeads(heads);
       usages = uses;
       sorted = Collections.unmodifiableList(list);
       status = list.size() + " items";
@@ -581,7 +588,7 @@ public final class ItemRepo {
          Identifier model = e.model != null && "minecraft".equals(e.model.getNamespace()) && BuiltInRegistries.ITEM.containsKey(e.model)
             ? e.model : PvModels.find(key);
          if (model == null) {
-            model = PackDisabler.skyblockModels().get(key);
+            model = PackDisabler.skyblockModel(key);
             if (texture == null) {
                texture = PackDisabler.headTexture(key);
             }
