@@ -22,8 +22,15 @@ public final class NameReplacer {
    /** Spots where a name without a rank would have one: line start, after a level "[312] ", "Party > ", "From ", "To ". */
    private static final Pattern RANK_SLOT = Pattern.compile("(?:^\\s*|\\] |> |^(?:From|To) )$");
    private static volatile Pattern pattern;
-   /** Hashes of the usernames for {@link NameScan}, or null to search every text with the pattern. */
-   private static volatile it.unimi.dsi.fastutil.ints.IntSet hashes;
+   /**
+    * Hashes of the usernames for {@link NameScan}, and text already found to hold none of them. The array is a plain
+    * identity table without a lock: a lost or overwritten entry only means that text is scanned again.
+    */
+   private record Known(it.unimi.dsi.fastutil.ints.IntSet hashes, FormattedCharSequence[] clean) {
+   }
+
+   /** Replaced as a whole when the names change. Null to search every text with the pattern. */
+   private static volatile Known known;
 
    private NameReplacer() {
    }
@@ -40,7 +47,8 @@ public final class NameReplacer {
       }
       synchronized (CACHE) {
          names = map;
-         hashes = NameScan.hashes(map.keySet());
+         var hashes = NameScan.hashes(map.keySet());
+         known = hashes == null ? null : new Known(hashes, new FormattedCharSequence[2048]);
          pattern = p;
          CACHE.clear();
       }
@@ -55,11 +63,16 @@ public final class NameReplacer {
          return seq;
       }
       // Nearly all text has no username in it: that is settled here, without a lock or any copying.
-      var known = hashes;
-      if (known != null) {
-         NameScan scan = new NameScan(known);
+      Known k0 = known;
+      if (k0 != null) {
+         int slot = System.identityHashCode(seq) & k0.clean.length - 1;
+         if (k0.clean[slot] == seq) {
+            return seq;
+         }
+         NameScan scan = new NameScan(k0.hashes);
          seq.accept(scan);
          if (!scan.found()) {
+            k0.clean[slot] = seq;
             return seq;
          }
       }
@@ -107,9 +120,9 @@ public final class NameReplacer {
       if (c == null || !active()) {
          return c;
       }
-      var known = hashes;
-      if (known != null) {
-         NameScan scan = new NameScan(known);
+      Known k0 = known;
+      if (k0 != null) {
+         NameScan scan = new NameScan(k0.hashes);
          StringDecomposer.iterateFormatted(c, Style.EMPTY, scan);
          if (!scan.found()) {
             return c;
