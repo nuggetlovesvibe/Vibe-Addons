@@ -43,6 +43,8 @@ public final class EnchantColors extends Feature {
    private static final String DATA_URL = "https://raw.githubusercontent.com/hannibal002/SkyHanni-REPO/main/constants/Enchants.json";
    private static final Pattern ENCHANT = Pattern.compile("(?<enchant>[A-Za-z][A-Za-z '\\-]+?) (?<level>[IVXLCDM]+|\\d+)(?=,\\s*|\\)|$| [\\d,]+$)");
    private static volatile Map<String, Enchant> enchants;
+   /** The same enchants by the lowercase name in the item's data ("ultimate_wise"). */
+   private static volatile Map<String, Enchant> byTag = Map.of();
    private static boolean loading;
    private static final Map<Character, Integer> ROMAN = Map.of('I', 1, 'V', 5, 'X', 10, 'L', 50, 'C', 100, 'D', 500, 'M', 1000);
    /**
@@ -117,6 +119,29 @@ public final class EnchantColors extends Feature {
       return enchants;
    }
 
+   /** Highest level of every enchant, by the name in the item's data. Empty until the data has loaded. */
+   public static Map<String, Integer> maxLevels() {
+      data();
+      Map<String, Integer> out = new HashMap<>();
+      byTag.forEach((k, v) -> out.put(k, v.max));
+      return out;
+   }
+
+   /** "Giant Killer" for "giant_killer": the name Hypixel shows, else the tag spelled out. */
+   public static String displayName(String tag) {
+      Enchant e = byTag.get(tag.toLowerCase(Locale.ROOT));
+      if (e != null) {
+         return e.loreName;
+      }
+      StringBuilder b = new StringBuilder();
+      for (String w : tag.toLowerCase(Locale.ROOT).split("_")) {
+         if (!w.isEmpty()) {
+            b.append(b.isEmpty() ? "" : " ").append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+         }
+      }
+      return b.toString();
+   }
+
    private static Path cache() {
       return FeatureConfig.dir().resolve("enchants_cache.json");
    }
@@ -143,14 +168,20 @@ public final class EnchantColors extends Feature {
             return;
          }
          Map<String, Enchant> out = new HashMap<>();
+         Map<String, Enchant> tags = new HashMap<>();
          JsonObject root = new Gson().fromJson(json, JsonObject.class);
          for (Map.Entry<String, JsonElement> type : root.entrySet()) {
             for (Map.Entry<String, JsonElement> e : type.getValue().getAsJsonObject().entrySet()) {
                JsonObject o = e.getValue().getAsJsonObject();
-               out.put(e.getKey().toLowerCase(Locale.ROOT).replace("'", ""), new Enchant(type.getKey(), o.get("loreName").getAsString(),
-                  o.get("goodLevel").getAsInt(), o.get("maxLevel").getAsInt()));
+               Enchant en = new Enchant(type.getKey(), o.get("loreName").getAsString(), o.get("goodLevel").getAsInt(), o.get("maxLevel").getAsInt());
+               out.put(e.getKey().toLowerCase(Locale.ROOT).replace("'", ""), en);
+               tags.putIfAbsent(e.getKey().toLowerCase(Locale.ROOT).replace("'", "").replace(' ', '_'), en);
+               if (o.has("nbtName")) {
+                  tags.put(o.get("nbtName").getAsString().toLowerCase(Locale.ROOT), en);
+               }
             }
          }
+         byTag = tags;
          enchants = out;
       } catch (Exception e) {
          loading = false;
@@ -222,8 +253,8 @@ public final class EnchantColors extends Feature {
       for (Segment s : segs) {
          if (s.enchant == null) {
             line.append(Component.literal(s.text));
-         } else if (c.rainbowMax && s.level >= s.enchant.max && !s.enchant.ultimate()) {
-            line.append(rainbow(s.text, c.boldMax, px, lineIndex));
+         } else if (c.rainbowMax && s.level >= s.enchant.max && !s.enchant.ultimate() || c.rainbowUltimate && s.enchant.ultimate()) {
+            line.append(rainbow(s.text, c.boldMax || s.enchant.ultimate(), px, lineIndex));
          } else {
             line.append(Component.literal(s.text).withStyle(style(s.enchant, s.level)));
          }
@@ -235,7 +266,7 @@ public final class EnchantColors extends Feature {
    private static Style style(Enchant e, int level) {
       Config c = c();
       if (e.ultimate()) {
-         return Style.EMPTY.withColor(TextColor.fromRgb(0xFF55FF)).withBold(true).withItalic(false);
+         return Style.EMPTY.withColor(TextColor.fromRgb(c.customUltimate ? Colors.argb(c.ultimateColor) & 0xFFFFFF : 0xFF55FF)).withBold(true).withItalic(false);
       }
       int idx = level >= e.max ? c.maxColor : level > e.good ? c.highColor : level == e.good ? c.normalColor : c.badColor;
       return Style.EMPTY.withColor(TextColor.fromRgb(Colors.argb(idx) & 0xFFFFFF)).withBold(c.boldMax && level >= e.max).withItalic(false);
@@ -263,6 +294,10 @@ public final class EnchantColors extends Feature {
       public boolean numbers = false;
       public boolean boldMax = true;
       public boolean rainbowMax = false;
+      public boolean rainbowUltimate = false;
+      /** Off = Hypixel's pink. */
+      public boolean customUltimate = false;
+      public int ultimateColor = 13;
       public float rainbowSpeed = 1.0F;
       public float rainbowSaturation = 1.0F;
       public int maxColor = 6;
@@ -294,6 +329,7 @@ public final class EnchantColors extends Feature {
          this.rows.add(new Toggle("Levels as numbers", () -> c.numbers, v -> c.numbers = v));
          this.rows.add(new Toggle("Bold max level", () -> c.boldMax, v -> c.boldMax = v));
          this.rows.add(new Toggle("Rainbow max level", () -> c.rainbowMax, v -> c.rainbowMax = v));
+         this.rows.add(new Toggle("Rainbow ultimate enchants", () -> c.rainbowUltimate, v -> c.rainbowUltimate = v));
          this.rows.add(new Slider("Rainbow speed", 0.1, 3.0, 0.1, () -> c.rainbowSpeed, v -> c.rainbowSpeed = (float)v, v -> String.format("%.1fx", v)));
          this.rows.add(new Slider("Rainbow saturation", 0.0, 1.0, 0.05, () -> c.rainbowSaturation, v -> c.rainbowSaturation = (float)v, v -> Math.round(v * 100) + "%"));
          this.rows.add(new Header("Colours"));
@@ -301,6 +337,8 @@ public final class EnchantColors extends Feature {
          this.rows.add(new ColorPicker("Above good level", () -> c.highColor, v -> c.highColor = v));
          this.rows.add(new ColorPicker("Good level", () -> c.normalColor, v -> c.normalColor = v));
          this.rows.add(new ColorPicker("Below good level", () -> c.badColor, v -> c.badColor = v));
+         this.rows.add(new Toggle("Custom ultimate colour", () -> c.customUltimate, v -> c.customUltimate = v));
+         this.rows.add(new ColorPicker("Ultimate enchants", () -> c.ultimateColor, v -> c.ultimateColor = v));
       }
 
       @Override

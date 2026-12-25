@@ -46,6 +46,8 @@ public final class ItemValue extends Feature {
 
    /** id → {instant buy, instant sell}. */
    private static volatile Map<String, double[]> bazaar = Map.of();
+   /** id → {lowest sell offer, highest buy order}. */
+   private static volatile Map<String, double[]> tops = Map.of();
    private static volatile Map<String, Double> bins = Map.of();
    private static long bazaarAt;
    private static long binsAt;
@@ -115,6 +117,28 @@ public final class ItemValue extends Feature {
       }
       Double bin = bins.get(key);
       return bin == null ? 0.0 : bin;
+   }
+
+   /** Whether the Bazaar sells this price-list key (false until the price list has loaded). */
+   public static boolean onBazaar(String key) {
+      refresh(false);
+      return key != null && bazaar.containsKey(bazaarId(key));
+   }
+
+   /** Bazaar product id of a price-list key: ENCHANTMENT_NAME_LEVEL for books, else the key itself. */
+   static String bazaarId(String key) {
+      String[] p = key.split(";");
+      return p.length == 2 && !bazaar.containsKey(key) ? "ENCHANTMENT_" + p[0] + "_" + p[1] : key;
+   }
+
+   /** {lowest sell offer, highest buy order} on the Bazaar right now (up to a minute old), or null. 0 = no such order. */
+   static double[] topOrders(String key) {
+      refresh(false);
+      return key == null ? null : tops.get(bazaarId(key));
+   }
+
+   private static double firstPrice(JsonObject product, String list) {
+      return product.get(list) instanceof com.google.gson.JsonArray a && !a.isEmpty() ? a.get(0).getAsJsonObject().get("pricePerUnit").getAsDouble() : 0;
    }
 
    /** Price-list key of a stack, or null. */
@@ -208,13 +232,18 @@ public final class ItemValue extends Feature {
          }
          JsonObject products = GSON.fromJson(body, JsonObject.class).getAsJsonObject("products");
          Map<String, double[]> out = new HashMap<>();
+         Map<String, double[]> best = new HashMap<>();
          for (Map.Entry<String, JsonElement> e : products.entrySet()) {
+            // Hypixel names these from the buyer's side: buy_summary lists sell offers, sell_summary buy orders.
+            JsonObject product = e.getValue().getAsJsonObject();
+            best.put(e.getKey(), new double[]{firstPrice(product, "buy_summary"), firstPrice(product, "sell_summary")});
             JsonObject q = e.getValue().getAsJsonObject().getAsJsonObject("quick_status");
             if (q != null) {
                out.put(e.getKey(), new double[]{q.get("buyPrice").getAsDouble(), q.get("sellPrice").getAsDouble()});
             }
          }
          bazaar = out;
+         tops = best;
       } catch (Exception ignored) {
          bazaarAt = System.currentTimeMillis() - 45_000L; // retry soon
       }
@@ -404,7 +433,7 @@ public final class ItemValue extends Feature {
    }
 
    /** 7.5M, 32.5K, 28.13K, 984.9. */
-   static String shortNum(double v) {
+   public static String shortNum(double v) {
       double a = Math.abs(v);
       if (a >= 1e12) return trim(String.format(Locale.ROOT, "%.2f", v / 1e12)) + "T";
       if (a >= 1e9) return trim(String.format(Locale.ROOT, "%.2f", v / 1e9)) + "B";

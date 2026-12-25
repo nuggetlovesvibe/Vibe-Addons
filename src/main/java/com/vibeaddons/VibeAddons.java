@@ -194,6 +194,15 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.itemvalue.TradeHelpers.Value.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.itemvalue.TradeHelpers.Protection.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.itemvalue.AuctionPriceInput.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemvalue.AuctionGuard.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemvalue.BazaarOrders.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemvalue.SearchSuggestions.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemtools.ItemFinder.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemtools.MissingAccessories.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemtools.MissingMuseum.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemtools.MissingEnchants.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemtools.PickupLog.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemtools.ItemReminders.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.equipment.EquipmentDisplay.INSTANCE);
 
 
