@@ -204,7 +204,7 @@ public final class PartyQueue {
                if (name.equals("Select Floor")) {
                   floor = FinderParty.floor(v);
                } else {
-                  master = v.contains("Master Mode");
+                  master = FinderParty.master(v);
                }
             }
          }

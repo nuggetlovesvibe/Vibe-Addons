@@ -77,7 +77,7 @@ public final class PartyFinderHelper extends Feature {
          if (m.matches()) {
             present.add(m.group(2));
          }
-         if (s.startsWith("Requires ") || s.contains("You do not meet") || s.contains("don't meet the requirements")) {
+         if (s.startsWith("Requires ") || s.contains("You do not meet") || s.contains("don't meet the requirement") || s.startsWith("Complete previous floor")) {
             blocked = true;
          }
       }

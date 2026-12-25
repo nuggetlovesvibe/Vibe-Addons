@@ -31,17 +31,16 @@ public record FinderParty(String leader, int floor, boolean master, String note,
       for (String raw : lore) {
          String l = raw.trim();
          if (inNote) {
-            // Long notes wrap over several lines and end at the blank line.
-            if (l.isEmpty()) {
-               inNote = false;
-            } else {
+            // Long notes wrap over several lines and end at a blank line or right at the requirements.
+            if (!l.isEmpty() && !l.startsWith("Class Level Required:") && !l.startsWith("Dungeon Level Required:") && !l.startsWith("Members:")) {
                note.append(note.isEmpty() ? "" : " ").append(l);
+               continue;
             }
-            continue;
+            inNote = false;
          }
          if (l.startsWith("Dungeon:")) {
             dungeon = true;
-            master = l.contains("Master Mode");
+            master = master(l.substring(8));
          } else if (l.startsWith("Floor:")) {
             floor = floor(l.substring(6));
          } else if (l.startsWith("Note:")) {
@@ -51,7 +50,7 @@ public record FinderParty(String leader, int floor, boolean master, String note,
             classReq = number(l);
          } else if (l.startsWith("Dungeon Level Required:")) {
             cataReq = number(l);
-         } else if (l.startsWith("Requires ") || l.contains("You do not meet") || l.contains("don't meet the requirements")) {
+         } else if (l.startsWith("Requires ") || l.contains("You do not meet") || l.contains("don't meet the requirement") || l.startsWith("Complete previous floor")) {
             blocked = true;
          } else {
             Matcher m = MEMBER.matcher(l);
@@ -92,6 +91,11 @@ public record FinderParty(String leader, int floor, boolean master, String note,
       List<Member> left = this.members.stream().filter(m -> !gone.contains(m.name())).toList();
       String lead = !gone.contains(this.leader) ? this.leader : newLeader != null ? newLeader : left.isEmpty() ? this.leader : left.get(0).name();
       return new FinderParty(lead, this.floor, this.master, this.note, this.classReq, this.cataReq, left, this.requirementsNotMet);
+   }
+
+   /** Hypixel writes both "Master Mode The Catacombs" and "MM The Catacombs". */
+   static boolean master(String dungeon) {
+      return dungeon.contains("Master Mode") || dungeon.trim().startsWith("MM ");
    }
 
    private static int number(String l) {

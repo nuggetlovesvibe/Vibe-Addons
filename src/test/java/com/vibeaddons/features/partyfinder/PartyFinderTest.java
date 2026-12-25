@@ -32,6 +32,17 @@ class PartyFinderTest {
    }
 
    @Test
+   void noteEndsAtTheRequirements() {
+      FinderParty p = FinderParty.parse("Steve's Party", List.of("Dungeon: MM The Catacombs", "Floor: Floor V", "", "Note: s+ iron", "man",
+         "Class Level Required: 20", "Dungeon Level Required: 17", "", "Members:", " Steve: Mage (22)"));
+      assertEquals("M5", FinderParty.floorName(p.floor(), p.master()));
+      assertEquals("s+ iron man", p.note());
+      assertEquals(20, p.classReq());
+      assertEquals(17, p.cataReq());
+      assertEquals(1, p.members().size());
+   }
+
+   @Test
    void ignoresOtherHeads() {
       assertNull(FinderParty.parse("Next Page", List.of("Page 2")));
    }
