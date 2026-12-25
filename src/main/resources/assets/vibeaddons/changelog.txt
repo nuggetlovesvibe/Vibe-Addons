@@ -1,6 +1,10 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.48
+- Missing Accessories: each upgrade line is one row showing its max tier. Click it to drop down the lower tiers, right-click it to buy or craft it
+- Missing Accessories: Fish Affinity and Wolf tiers no longer show as separate accessories, and old Personal Compactors, Rift-only accessories and ones you can't recombobulate are no longer listed or counted
+
 ## 1.34.46
 - Fixed menu search only working once: you can click the search box again after clicking a module, tab or Escape. Same fix for the Edit GUI and Pets Grid search
 

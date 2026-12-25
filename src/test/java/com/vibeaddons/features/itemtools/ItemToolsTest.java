@@ -37,6 +37,16 @@ class ItemToolsTest {
    }
 
    @Test
+   void accessoryTiers() {
+      Map<String, List<String>> up = Map.of("RING", List.of("ARTIFACT"), "TALISMAN", List.of("RING"), "ARTIFACT", List.of("RELIC"));
+      Set<String> known = Set.of("TALISMAN", "RING", "ARTIFACT");
+      assertEquals(Set.of("RING", "ARTIFACT"), AccessoryMath.above("TALISMAN", up, known));
+      assertEquals(Set.of(), AccessoryMath.above("ARTIFACT", up, known));
+      assertEquals(0, ItemStore.power(List.of("§8Legacy Item", "§6§lLEGENDARY ACCESSORY")));
+      assertTrue(AccessoryMath.noRecomb("VOTER_BADGE_SUPREME"));
+   }
+
+   @Test
    void enchantTypeIsTheWholeWord() {
       Set<String> types = Set.of("SWORD", "LONGSWORD", "FISHING ROD", "BOW");
       assertEquals("SWORD", EnchantRules.type("LEGENDARY DUNGEON SWORD", types));

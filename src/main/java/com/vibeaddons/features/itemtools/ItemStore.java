@@ -369,6 +369,12 @@ public final class ItemStore {
 
    /** Accessory Power of an item from its lore (the printed number, else by rarity), 0 when it isn't an accessory. */
    static int power(List<String> lore) {
+      // Old Personal Compactors only wait for /reclaim: they no longer count and nobody can get one.
+      for (String l : lore) {
+         if (Skyblock.strip(l).trim().equals("Legacy Item")) {
+            return 0;
+         }
+      }
       for (int i = lore.size() - 1; i >= 0; i--) {
          String l = Skyblock.strip(lore.get(i)).trim();
          if (l.endsWith("ACCESSORY") || l.contains("ACCESSORY ")) {
