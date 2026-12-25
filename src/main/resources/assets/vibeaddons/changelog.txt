@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.47
+- Hats: pick your hat from pictures of each one instead of a list. They show in the colour you chose
+
 ## 1.34.46
 - Fixed menu search only working once: you can click the search box again after clicking a module, tab or Escape. Same fix for the Edit GUI and Pets Grid search
 
