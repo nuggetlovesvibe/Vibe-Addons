@@ -108,18 +108,27 @@ public final class PvLevels {
       return lvl;
    }
 
-   static int slayerLevel(String boss, double xp) {
-      long[] t = switch (boss) {
-         case "zombie", "spider" -> new long[]{5, 15, 200, 1000, 5000, 20000, 100000, 400000, 1000000};
+   /** Total XP needed for each slayer level. */
+   static long[] slayerTable(String boss) {
+      return switch (boss) {
+         case "zombie" -> new long[]{5, 15, 200, 1000, 5000, 20000, 100000, 400000, 1000000};
+         case "spider" -> new long[]{5, 25, 200, 1000, 5000, 20000, 100000, 400000, 1000000};
          case "vampire" -> new long[]{20, 75, 240, 840, 2400};
          default -> new long[]{10, 30, 250, 1500, 5000, 20000, 100000, 400000, 1000000};
       };
+   }
+
+   static int slayerLevel(String boss, double xp) {
+      long[] t = slayerTable(boss);
       int l = 0;
       while (l < t.length && xp >= t[l]) {
          l++;
       }
       return l;
    }
+
+   static final long[] HOTM = {0, 3000, 9000, 25000, 60000, 100000, 150000, 210000, 290000, 400000};
+   static final long[] GARDEN = {0, 70, 70, 140, 240, 600, 1500, 2000, 2500, 3000, 10000, 10000, 10000, 10000, 10000};
 
    static String fmt(double v) {
       double a = Math.abs(v);

@@ -2,12 +2,8 @@ package com.vibeaddons.features.profileviewer;
 
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.features.partyfinder.HypixelStats;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonNull;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonPrimitive;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
@@ -34,6 +30,13 @@ public final class ProfileViewer extends Feature {
 
    @Override
    public void init() {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
+         String name = this.next;
+         if (name != null && mc.player != null) {
+            this.next = null;
+            mc.gui.setScreen(new PvScreen(name));
+         }
+      });
       ClientCommandRegistrationCallback.EVENT.register((d, ctx) -> {
          for (String cmd : new String[]{"pv", "vibepv"}) {
             d.register(ClientCommands.literal(cmd)
@@ -59,6 +62,9 @@ public final class ProfileViewer extends Feature {
       }
    }
 
+   /** Player to show on the next tick: the chat screen closes itself after running a command. */
+   private String next;
+
    public int open(String name) {
       if (!this.isEnabled()) {
          msg("Turn on Profile Viewer in the Vibe menu first.");
@@ -69,49 +75,7 @@ public final class ProfileViewer extends Feature {
          HypixelStats.keyHelp();
          return 0;
       }
-      msg("Loading §f" + name + "§7's profile...");
-      HypixelStats.profiles(name, (root, realName, uuid, error) -> {
-         if (error != null) {
-            msg("§c" + switch (error) {
-               case "unknown player" -> "No player called " + name + ".";
-               case "API key rejected" -> "Hypixel rejected your API key. Get a new one at developer.hypixel.net, then /vibe hypixelkey <key>.";
-               case "API limit reached" -> "Too many lookups right now, try again in a minute.";
-               default -> "Couldn't load that profile (" + error + ").";
-            });
-            return;
-         }
-         JsonObject data = viewerData(root, realName, uuid);
-         if (data.getAsJsonArray("profiles").isEmpty()) {
-            msg("§c" + realName + " has no SkyBlock profiles.");
-         } else {
-            Minecraft.getInstance().gui.setScreen(new PvScreen(data));
-         }
-      });
+      this.next = name;
       return 1;
-   }
-
-   /** Hypixel's skyblock/profiles answer in the form {@link PvScreen} reads: one entry per profile with this player's own data. */
-   static JsonObject viewerData(JsonObject root, String name, String uuid) {
-      JsonArray profiles = new JsonArray();
-      if (root.get("profiles") instanceof JsonArray list) {
-         for (JsonElement e : list) {
-            if (!(e instanceof JsonObject p) || !(p.get("members") instanceof JsonObject members) || !(members.get(uuid) instanceof JsonObject member)) {
-               continue;
-            }
-            JsonObject out = new JsonObject();
-            out.addProperty("selected", p.get("selected") instanceof JsonPrimitive s && s.getAsBoolean());
-            out.addProperty("cute", p.get("cute_name") instanceof JsonPrimitive c ? c.getAsString() : "Unknown");
-            out.addProperty("mode", p.get("game_mode") instanceof JsonPrimitive m ? m.getAsString() : "normal");
-            out.addProperty("members", members.size());
-            out.add("bank", p.get("banking") instanceof JsonObject b && b.get("balance") instanceof JsonPrimitive v ? v : JsonNull.INSTANCE);
-            out.add("member", member);
-            profiles.add(out);
-         }
-      }
-      JsonObject data = new JsonObject();
-      data.addProperty("name", name);
-      data.addProperty("uuid", uuid);
-      data.add("profiles", profiles);
-      return data;
    }
 }
