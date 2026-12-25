@@ -4,6 +4,9 @@
 ## 1.34.44
 - New module, Pets Grid: every pet from every page beside the Pets menu, with search and favourites. Click to summon, right-click to favourite. Open each page once to fill it.
 
+## 1.34.43
+- Zoom snaps back to normal the instant you let go of the key, instead of slowly zooming out
+
 ## 1.34.42
 - New Custom Sky: animated aurora, nebula, Milky Way, black hole, sunset, starfield, gradient and retro grid skies in your own colours
 - New Custom Weather: see clear skies, rain, storms, snow, blizzards, petals, embers, ash or fireflies anywhere

@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Zoom: the first-person hand doesn't zoom with the view; it sinks and shrinks out of sight as you zoom in, gone at
- * full zoom, and comes back the same way when you let go.
+ * full zoom, and is back at once when you let go.
  */
 @Mixin(value = FirstPersonHandsAndItemsRenderer.class, priority = 900)
 public abstract class ZoomHandMixin {
