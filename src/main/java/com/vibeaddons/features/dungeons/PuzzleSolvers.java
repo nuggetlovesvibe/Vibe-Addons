@@ -359,9 +359,15 @@ public final class PuzzleSolvers extends Feature {
          this.blazes.clear();
          return;
       }
+      // This runs in every room: only look twice a second until there are blazes to follow.
+      if (this.blazes.isEmpty() && mc.player.tickCount % 10 != 0) {
+         return;
+      }
       List<Object[]> found = new ArrayList<>();
       for (Entity e : mc.level.entitiesForRendering()) {
-         if (!(e instanceof ArmorStand s) || s.isRemoved() || s.getCustomName() == null) {
+         // Only the puzzle you're at, not one seen from another room.
+         if (!(e instanceof ArmorStand s) || s.isRemoved() || Math.abs(s.getX() - mc.player.getX()) > 34
+            || Math.abs(s.getZ() - mc.player.getZ()) > 34 || s.getCustomName() == null) {
             continue;
          }
          Matcher m = BLAZE_HP.matcher(Skyblock.strip(s.getCustomName().getString()).trim());
@@ -383,10 +389,6 @@ public final class PuzzleSolvers extends Feature {
             }
          }
          if (mob != null && (!mob.isAlive() || mob.isRemoved())) {
-            continue;
-         }
-         // The puzzle you're at, not one seen from another room.
-         if (Math.abs(s.getX() - mc.player.getX()) > 34 || Math.abs(s.getZ() - mc.player.getZ()) > 34) {
             continue;
          }
          AABB box = mob != null ? mob.getBoundingBox() : new AABB(s.getX() - 0.4, s.getY() - 1.0, s.getZ() - 0.4, s.getX() + 0.4, s.getY() + 0.8, s.getZ() + 0.4);
