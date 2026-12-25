@@ -173,9 +173,9 @@ public final class CustomInventory extends Feature {
       /** 0-100: how light the slot squares are. */
       public int slotBrightness = 35;
       /** Transparent background only: 0-100 line strength, corner radius, and whether the game behind is darkened. */
-      public int lineOpacity = 50;
+      public int lineOpacity = 35;
       public int lineRadius = 2;
-      public boolean darken = false;
+      public boolean darken = true;
       public int labelColor = 7;
       public boolean playerFrame = true;
       /** PanelBackground type: Dark, Gradient, Galaxy, Menu theme, Transparent. */
