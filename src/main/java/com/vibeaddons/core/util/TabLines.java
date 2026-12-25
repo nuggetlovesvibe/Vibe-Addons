@@ -20,6 +20,24 @@ public final class TabLines {
    private TabLines() {
    }
 
+   private static List<PlayerInfo> infos = List.of();
+   private static long infosTick = -1L;
+   private static Object infosFrom;
+
+   /** The tab list's entries in the order the game shows them. Sorted once per tick for every module; read-only. */
+   public static List<PlayerInfo> infos() {
+      var connection = Minecraft.getInstance().getConnection();
+      if (connection == null) return List.of();
+      if (infosTick != Ticks.now() || infosFrom != connection) {
+         List<PlayerInfo> sorted = new ArrayList<>(connection.getListedOnlinePlayers());
+         sorted.sort(ORDER);
+         infos = java.util.Collections.unmodifiableList(sorted);
+         infosTick = Ticks.now();
+         infosFrom = connection;
+      }
+      return infos;
+   }
+
    /** Formatted lines (with § codes). */
    public static List<String> lines() {
       long now = System.currentTimeMillis();
@@ -29,9 +47,7 @@ public final class TabLines {
       try {
          Minecraft mc = Minecraft.getInstance();
          if (mc.getConnection() != null) {
-            List<PlayerInfo> infos = new ArrayList<>(mc.getConnection().getListedOnlinePlayers());
-            infos.sort(ORDER);
-            for (PlayerInfo info : infos) {
+            for (PlayerInfo info : infos()) {
                Component name = info.getTabListDisplayName();
                if (name != null) out.add(ItemData.formatted(name));
             }

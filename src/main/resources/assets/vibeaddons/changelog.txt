@@ -1,6 +1,15 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.60
+- Custom Sky costs much less FPS: aurora skips the parts with nothing to see, its Quality setting now works, and underground only plain colours are drawn
+- Screen Filters: glow is cheaper and looks the same
+- Less FPS lost to HUDs: text HUDs like Mining Event Display and Mining Calendar build their text 20 times a second instead of every frame
+- Commissions HUD draws its glowing text with 3 layers instead of 5
+- Inventory HUD redraws your 3D character 30 times a second instead of every frame
+- Tab list and slayer name tag searches are shared between modules instead of each one doing its own
+- The Galaxy background behind HUDs and overlays uses about half as much CPU
+
 ## 1.34.59
 - Item List: the recipe and usage view is now its own clean window. Your inventory, its buttons and item icons no longer show through it
 - Craft helper shows full item names, and long ones are shortened at the end instead of losing their start

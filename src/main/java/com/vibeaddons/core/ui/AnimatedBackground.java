@@ -100,10 +100,16 @@ public final class AnimatedBackground {
       }
       int tint = PanelBackground.alpha(0xFFFFFF, alpha);
       // Corner rows are pulled in one by one; the texture is treated as w x h so each row picks its own strip.
-      for (int i = 0; i < r; i++) {
+      // Rows pulled in by the same amount are drawn as one piece.
+      for (int i = 0; i < r; ) {
          int in = Draw.inset(r, i);
-         strip(g, x, y, w, h, in, i, 1, tint);
-         strip(g, x, y, w, h, in, h - 1 - i, 1, tint);
+         int n = 1;
+         while (i + n < r && Draw.inset(r, i + n) == in) {
+            n++;
+         }
+         strip(g, x, y, w, h, in, i, n, tint);
+         strip(g, x, y, w, h, in, h - i - n, n, tint);
+         i += n;
       }
       strip(g, x, y, w, h, 0, r, h - 2 * r, tint);
       Draw.roundFill(g, x, y, w, h, r, VibeScreen.alpha(overlay, alpha));
@@ -148,7 +154,8 @@ public final class AnimatedBackground {
                this.back = a;
                this.fresh = true;
             }
-            long sleep = 33_333_333L - (System.nanoTime() - begin);
+            // Behind HUDs and overlays it drifts slowly enough that half the rate looks the same.
+            long sleep = (users > 0 ? 33_333_333L : 66_666_667L) - (System.nanoTime() - begin);
             if (sleep > 0L) {
                try {
                   Thread.sleep(sleep / 1_000_000L, (int)(sleep % 1_000_000L));

@@ -177,6 +177,16 @@ public final class InventoryHud extends Feature {
       }
    }
 
+   private static final long CHARACTER_NANOS = 33_000_000L;
+   /** Screen box of the character, so its picture can be told apart from the inventory screen's. */
+   private static int[] box;
+
+   /** True when a player picture at this box is ours and was drawn less than 1/30 s ago, so it can be shown again. */
+   public static boolean reuse(int x0, int y0, int x1, int y1, long drawnAt) {
+      int[] b = box;
+      return b != null && b[0] == x0 && b[1] == y0 && b[2] == x1 && b[3] == y1 && System.nanoTime() - drawnAt < CHARACTER_NANOS;
+   }
+
    /** The player model is drawn in screen space (picture-in-picture ignores the pose), so map the box by hand. */
    private static void drawCharacter(GuiGraphicsExtractor g, LocalPlayer p, int bx, int by, int bw, int bh) {
       var m = g.pose();
@@ -186,6 +196,7 @@ public final class InventoryHud extends Feature {
       int y0 = Math.round(a.y);
       int x1 = Math.round(b.x);
       int y1 = Math.round(b.y);
+      box = new int[]{x0, y0, x1, y1};
       float s = (b.y - a.y) / bh;
       int scale = Math.max(4, Math.round(30 * s * bh / 72.0F));
       float cx = (x0 + x1) / 2.0F;

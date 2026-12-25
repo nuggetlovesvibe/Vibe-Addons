@@ -15,7 +15,6 @@ import com.vibeaddons.core.util.ContainerHooks;
 import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -40,7 +39,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.scores.DisplaySlot;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.PlayerTeam;
@@ -124,10 +122,6 @@ public final class CommissionHud extends Feature {
    );
 
    /** Vanilla tab-list ordering, so the widget's lines come out in the order the tab shows them. */
-   private static final Comparator<PlayerInfo> TAB_ORDER = Comparator
-      .comparingInt((PlayerInfo info) -> info.getGameMode() == GameType.SPECTATOR ? 1 : 0)
-      .thenComparing(info -> info.getTeam() == null ? "" : info.getTeam().getName())
-      .thenComparing(info -> info.getProfile().name(), String.CASE_INSENSITIVE_ORDER);
 
    private static final long LOCATION_REFRESH_INTERVAL_MS = 200L;
    private static final long IGNORED_STATE_MS = 20_000L;
@@ -336,14 +330,14 @@ public final class CommissionHud extends Feature {
       }
    }
 
-   /** Text with a soft halo in its own colour: four faint offset copies under the real one. */
+   /** Text with a soft halo in its own colour: two faint offset copies under the real one. */
    private static void glowText(GuiGraphicsExtractor g, Font font, String text, int x, int y, float size, int color, float glowAlpha) {
-      int glow = (int)(glowAlpha * 255.0F) << 24 | color & 0xFFFFFF;
+      int glow = (int)(Math.min(1.0F, glowAlpha * 1.8F) * 255.0F) << 24 | color & 0xFFFFFF;
       float o = 0.5F;
       g.pose().pushMatrix();
       g.pose().translate(x, y);
       g.pose().scale(size, size);
-      float[][] offsets = {{-o, 0}, {o, 0}, {0, -o}, {0, o}};
+      float[][] offsets = {{-o, -o}, {o, o}};
       for (float[] d : offsets) {
          g.pose().pushMatrix();
          g.pose().translate(d[0], d[1]);
@@ -618,8 +612,7 @@ public final class CommissionHud extends Feature {
       if (mc.getConnection() == null || mc.gui == null) {
          return List.of();
       }
-      List<PlayerInfo> infos = new ArrayList<>(mc.getConnection().getListedOnlinePlayers());
-      infos.sort(TAB_ORDER);
+      List<PlayerInfo> infos = com.vibeaddons.core.util.TabLines.infos();
       PlayerTabOverlay overlay = mc.gui.hud.getTabList();
       List<String> out = new ArrayList<>(infos.size());
       for (PlayerInfo info : infos) {

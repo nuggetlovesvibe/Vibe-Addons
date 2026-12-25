@@ -2,6 +2,7 @@ package com.vibeaddons.core.hud;
 
 import com.vibeaddons.VibeAddons;
 import com.vibeaddons.core.util.SafeEvents;
+import com.vibeaddons.core.util.Ticks;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
@@ -20,6 +21,11 @@ public final class TextHud {
    private final Function<Boolean, List<String>> lines;
    private final BooleanSupplier boxed;
    private final IntSupplier opacity;
+
+   /** Lines and size of the live HUD, built once per tick: many of these search the whole sidebar or tab list. */
+   private List<String> live = List.of();
+   private int[] liveSize = new int[2];
+   private long liveTick = -1L;
 
    private TextHud(Supplier<HudPos> pos, Function<Boolean, List<String>> lines, BooleanSupplier boxed, IntSupplier opacity) {
       this.lines = lines;
@@ -74,13 +80,18 @@ public final class TextHud {
    }
 
    void draw(GuiGraphicsExtractor g, boolean preview) {
-      List<String> l = this.safe(preview);
+      if (!preview && this.liveTick != Ticks.now()) {
+         this.liveTick = Ticks.now();
+         this.live = this.safe(false);
+         this.liveSize = this.size(this.live);
+      }
+      List<String> l = preview ? this.safe(true) : this.live;
       if (l.isEmpty()) {
          return;
       }
       Font f = Minecraft.getInstance().font;
       boolean b = this.boxed.getAsBoolean();
-      int[] sz = this.size(l);
+      int[] sz = preview ? this.size(l) : this.liveSize;
       int px = 0;
       int py = 0;
       if (b) {

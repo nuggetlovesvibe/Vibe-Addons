@@ -92,6 +92,7 @@
 		"customitems.ItemModelResolverMixin",
 		"customitems.EquipmentLayerRendererMixin",
 		"customitems.HudItemNameMixin",
+		"inventoryhud.CharacterPictureMixin",
 		"visuals.SkyRendererMixin",
 		"visuals.VisualFogMixin",
 		"visuals.WeatherRendererMixin",
