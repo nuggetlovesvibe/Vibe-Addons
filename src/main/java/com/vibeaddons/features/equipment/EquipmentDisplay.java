@@ -89,7 +89,9 @@ public final class EquipmentDisplay extends Feature {
                load();
                int x = inv.leftPos - 24;
                int y = inv.topPos + 6;
-               Theme.panel(g, x, y, 22, 4 * 18 + 4);
+               if (!com.vibeaddons.features.custominventory.CustomInventory.transparent(inv)) {
+                  Theme.panel(g, x, y, 22, 4 * 18 + 4);
+               }
                ItemStack hover = null;
                for (int i = 0; i < 4; i++) {
                   int sx = x + 3, sy = y + 2 + i * 18;

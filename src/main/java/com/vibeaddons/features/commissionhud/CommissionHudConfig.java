@@ -15,6 +15,8 @@ public final class CommissionHudConfig {
    /** Background opacity, 0-100 (all styles). */
    public int opacity = 88;
    public boolean outline = true;
+   /** No box or outline, just the content. */
+   public boolean transparent = false;
    public boolean textShadow = true;
    /** Keep the HUD drawn on top of the Royal Pigeon Commissions menu, so claims show as they happen. */
    public boolean showOverMenus = true;

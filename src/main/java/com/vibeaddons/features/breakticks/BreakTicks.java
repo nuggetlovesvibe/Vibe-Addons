@@ -450,7 +450,7 @@ public final class BreakTicks extends Feature {
       Font f = Minecraft.getInstance().font;
       int[] sz = this.countSize(left);
       if (c.background || HudStyle.themed()) {
-         HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
+         HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline, c.transparent);
       }
       String t = countText(left);
       int color = Colors.argb(left <= 0 ? c.swipeColor : c.countColor);
@@ -483,7 +483,7 @@ public final class BreakTicks extends Feature {
       List<String[]> ls = this.lines(preview);
       int[] sz = size(ls);
       if (c.background || HudStyle.themed()) {
-         HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
+         HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline, c.transparent);
       }
       int y = HudStyle.textY(HudStyle.lineBoxH());
       for (String[] l : ls) {
@@ -530,6 +530,8 @@ public final class BreakTicks extends Feature {
       public boolean background = true;
       public int opacity = 60;
       public boolean outline = true;
+      /** No box or outline, just the content. */
+      public boolean transparent = false;
       public boolean textShadow = true;
       public HudPos pos = new HudPos(0.52F, 0.55F);
 
@@ -580,6 +582,7 @@ public final class BreakTicks extends Feature {
          this.rows.add(new Header("Look"));
          this.rows.add(new ColorPicker("Label colour", () -> c.nameColor, v -> c.nameColor = v));
          this.rows.add(new ColorPicker("Value colour", () -> c.valueColor, v -> c.valueColor = v));
+         this.rows.add(new Toggle("Transparent", () -> c.transparent, v -> c.transparent = v));
          this.rows.add(new Toggle("Background", () -> c.background, v -> c.background = v));
          this.rows.add(new Slider("Background opacity", 0.0, 100.0, 5.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));

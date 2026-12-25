@@ -1,6 +1,12 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.38
+- New Transparent background for Custom Inventory (inventory, Pets, chests and every other menu) and Storage Overlay: no panel and no darkening, just see-through slots. Slot opacity sets how solid the slots are.
+- Custom Scoreboard: new Transparent background type (text only).
+- Every HUD with a box and every pop-up bubble has a Transparent toggle, and Menu Settings has one switch that makes them all transparent.
+- Menu Settings: Transparent background for the mod menu, tab list and side panels.
+
 ## 1.34.37
 - Auto Excavator fixed: it no longer pauses between clicks. Since 1.34.30 it was clicking already-dug tiles as if they were highlighted tiles, then waiting for the board to change.
 

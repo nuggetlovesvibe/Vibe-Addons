@@ -309,7 +309,7 @@ public final class SlayerTimer extends Feature {
       String[] l = this.lines(preview);
       int[] sz = this.size(preview);
       if (c.background || HudStyle.themed()) {
-         HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
+         HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline, c.transparent);
       }
       int x = HudStyle.padX();
       int y = HudStyle.PAD_Y;
@@ -335,6 +335,8 @@ public final class SlayerTimer extends Feature {
       public boolean background = true;
       public int opacity = 60;
       public boolean outline = true;
+      /** No box or outline, just the content. */
+      public boolean transparent = false;
       public boolean textShadow = true;
       public HudPos pos = new HudPos(0.02F, 0.35F);
       /** Fastest boss kill (ms) per boss and tier, e.g. "Revenant Horror IV". */
@@ -379,6 +381,7 @@ public final class SlayerTimer extends Feature {
          this.rows.add(new Toggle("Hide when no quest", () -> c.hideIdle, v -> c.hideIdle = v));
          this.rows.add(new ColorPicker("Title colour", () -> c.titleColor, v -> c.titleColor = v));
          this.rows.add(new ColorPicker("Text colour", () -> c.textColor, v -> c.textColor = v));
+         this.rows.add(new Toggle("Transparent", () -> c.transparent, v -> c.transparent = v));
          this.rows.add(new Toggle("Background", () -> c.background, v -> c.background = v));
          this.rows.add(new Slider("Background opacity", 0.0, 100.0, 5.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));

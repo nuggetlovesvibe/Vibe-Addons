@@ -143,7 +143,7 @@ public final class PetDisplay extends Feature {
       PetDisplayConfig c = c();
       int w = width(text);
       int h = HudStyle.lineBoxH();
-      HudStyle.box(g, w, h, c.background, c.outline);
+      HudStyle.box(g, w, h, c.background, c.outline, c.transparent);
       HudStyle.centered(g, Minecraft.getInstance().font, text, w, h, 0xFFFFFFFF);
    }
 

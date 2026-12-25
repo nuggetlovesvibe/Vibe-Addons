@@ -223,7 +223,7 @@ public final class DungeonMap extends Feature {
       Minecraft mc = Minecraft.getInstance();
       Font font = mc.font;
       int h = forLeap ? 128 : height();
-      if (!forLeap) {
+      if (!forLeap && !com.vibeaddons.core.hud.HudStyle.clear(c.transparent)) {
          Draw.roundFill(g, 0, 0, 128, h, c.radius, c.background);
          if (c.borderWidth > 0) {
             int t = c.borderWidth;
@@ -637,6 +637,8 @@ public final class DungeonMap extends Feature {
       public boolean classBorder = true;
       public boolean classNames = true;
       public int background = 0xCC000000;
+      /** No background or border, just the rooms. */
+      public boolean transparent = false;
       public int border = 0x40FFFFFF;
       public int borderWidth = 0;
       // Room colours (RGB), quoi!'s defaults.
@@ -702,6 +704,7 @@ public final class DungeonMap extends Feature {
          this.rows.add(new Toggle("Class coloured border", () -> c.classBorder, v -> c.classBorder = v));
          this.rows.add(new Toggle("Class coloured names", () -> c.classNames, v -> c.classNames = v));
          this.rows.add(new Header("Look"));
+         this.rows.add(new Toggle("Transparent", () -> c.transparent, v -> c.transparent = v));
          this.rows.add(new Slider("Background opacity", 0, 100, 5, () -> (c.background >>> 24) * 100.0 / 255.0,
             v -> c.background = Math.round((float)(v * 2.55)) << 24, v -> Math.round(v) + "%"));
          this.rows.add(new Slider("Corner radius", 0, 10, 1, () -> c.radius, v -> c.radius = (int)Math.round(v), v -> Math.round(v) + "px"));

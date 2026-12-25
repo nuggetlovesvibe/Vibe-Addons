@@ -396,7 +396,7 @@ public final class DpsMeter extends Feature {
       Font f = Minecraft.getInstance().font;
       int[] sz = size(t);
       if (c.background || HudStyle.themed()) {
-         HudStyle.box(g, sz[0], sz[1], c.background ? c.bubble.opacity : 0, c.bubble.outline);
+         HudStyle.box(g, sz[0], sz[1], c.background ? c.bubble.opacity : 0, c.bubble.outline, c.bubble.transparent);
       }
       int y = HudStyle.textY(HudStyle.lineBoxH());
       line(g, f, t[0], HudStyle.padX(), y, Colors.argb(c.bubble.titleColor), c.bubble.textShadow);
@@ -482,6 +482,7 @@ public final class DpsMeter extends Feature {
          this.rows.add(new Toggle("Show peak", () -> c.showPeak, v -> c.showPeak = v));
          this.rows.add(new Toggle("Show total", () -> c.showTotal, v -> c.showTotal = v));
          this.rows.add(new Toggle("Show fight time", () -> c.showTime, v -> c.showTime = v));
+         this.rows.add(new Toggle("Transparent", () -> c.bubble.transparent, v -> c.bubble.transparent = v));
          this.rows.add(new Toggle("Background (Simple style)", () -> c.background, v -> c.background = v));
          this.rows.add(new ColorPicker("DPS colour", () -> c.bubble.titleColor, v -> c.bubble.titleColor = v));
          this.rows.add(new ColorPicker("Details colour", () -> c.bubble.subColor, v -> c.bubble.subColor = v));

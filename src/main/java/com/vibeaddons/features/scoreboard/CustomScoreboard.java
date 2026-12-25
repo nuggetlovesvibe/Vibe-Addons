@@ -324,7 +324,9 @@ public final class CustomScoreboard extends Feature {
       Config c = c();
       Font font = Minecraft.getInstance().font;
       int a = Math.round(Math.max(0, Math.min(100, c.opacity)) * 2.55F);
-      if (c.bgMode == 1 && ScoreboardBackground.ready()) {
+      if (com.vibeaddons.core.hud.HudStyle.clear(c.bgMode == TRANSPARENT)) {
+         // Text only: no box, no outline.
+      } else if (c.bgMode == 1 && ScoreboardBackground.ready()) {
          ScoreboardBackground.draw(g, sz[0], sz[1], c.bgFit, Math.round(Math.max(0, Math.min(100, c.bgOpacity)) * 2.55F));
          int dim = Math.round(Math.max(0, Math.min(90, c.bgDim)) * 2.55F);
          if (dim > 0) {
@@ -386,7 +388,7 @@ public final class CustomScoreboard extends Feature {
       public int align = 1;
       /** Settings format (missing in old files = 0): 1 = lines centred and right-half boxes pinned right (see migrate). */
       public int version = 0;
-      /** Background type: 0 colour panel, 1 the player's own picture. */
+      /** Background type (BG_TYPES): 0 colour panel, 1 the player's own picture, 2 solid colour, 3 gradient, 4 transparent. */
       public int bgMode = 0;
       /** Solid colour / gradient start (Palette value: index, Chroma or custom RGB). */
       public int bgColor1 = Palette.custom(0x1A1028);
@@ -429,7 +431,8 @@ public final class CustomScoreboard extends Feature {
       }
    }
 
-   static final String[] BG_TYPES = {"Default", "Picture", "Solid colour", "Gradient"};
+   private static final int TRANSPARENT = 4;
+   static final String[] BG_TYPES = {"Default", "Picture", "Solid colour", "Gradient", "Transparent"};
    static final String[] GRAD_DIRS = {"Top to bottom", "Left to right"};
 
    static final class SettingsScreen extends VibeScreen {
@@ -477,10 +480,12 @@ public final class CustomScoreboard extends Feature {
                this.rows.add(new Dropdown("Gradient direction", GRAD_DIRS, () -> c.gradDir, v -> c.gradDir = v));
             }
          }
-         this.rows.add(new Toggle("Background", () -> c.background, v -> c.background = v));
-         this.rows.add(new Slider("Background opacity", 0.0, 100.0, 5.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
-         this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));
-         this.rows.add(new Slider("Corner roundness", 0.0, 10.0, 1.0, () -> c.radius, v -> c.radius = (int)Math.round(v), v -> String.valueOf(Math.round(v))));
+         if (c.bgMode != TRANSPARENT) {
+            this.rows.add(new Toggle("Background", () -> c.background, v -> c.background = v));
+            this.rows.add(new Slider("Background opacity", 0.0, 100.0, 5.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
+            this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));
+            this.rows.add(new Slider("Corner roundness", 0.0, 10.0, 1.0, () -> c.radius, v -> c.radius = (int)Math.round(v), v -> String.valueOf(Math.round(v))));
+         }
          this.rows.add(new Header("Text"));
          this.rows.add(new Toggle("Centre title", () -> c.centerTitle, v -> c.centerTitle = v));
          this.rows.add(new Dropdown("Line alignment", ALIGN, () -> c.align, v -> c.align = v));

@@ -452,7 +452,7 @@ public final class MiningAbilityAlert extends Feature {
       int w = Fonts.width(f, p[0] + p[1]) + HudStyle.padX() * 2;
       int h = HudStyle.lineBoxH();
       if (c.background || HudStyle.themed()) {
-         HudStyle.box(g, w, h, c.background ? c.opacity : 0, c.outline);
+         HudStyle.box(g, w, h, c.background ? c.opacity : 0, c.outline, c.transparent);
       }
       int x = HudStyle.padX();
       int y = HudStyle.textY(h);
@@ -504,7 +504,7 @@ public final class MiningAbilityAlert extends Feature {
       int w = sz[0];
       int h = sz[1];
       int a = Math.round(alpha * 255.0F);
-      HudStyle.box(g, 0, 0, w, h, Math.round(c.opacity * alpha), c.outline);
+      HudStyle.box(g, w, h, Math.round(c.opacity * alpha), c.outline, c.transparent);
       int accent = Theme.accent();
       int x = 0;
       if (c.bubbleAccent) {
@@ -559,6 +559,8 @@ public final class MiningAbilityAlert extends Feature {
       public boolean background = true;
       public int opacity = 60;
       public boolean outline = true;
+      /** No box or outline, just the content. */
+      public boolean transparent = false;
       public boolean textShadow = true;
       public HudPos pos = new HudPos(0.45F, 0.62F);
       public static final int BUBBLE = 0;
@@ -627,6 +629,7 @@ public final class MiningAbilityAlert extends Feature {
          this.rows.add(new ColorPicker("Name colour", () -> c.nameColor, v -> c.nameColor = v));
          this.rows.add(new ColorPicker("Cooldown colour", () -> c.cooldownColor, v -> c.cooldownColor = v));
          this.rows.add(new ColorPicker("Ready colour", () -> c.readyColor, v -> c.readyColor = v));
+         this.rows.add(new Toggle("Transparent", () -> c.transparent, v -> c.transparent = v));
          this.rows.add(new Toggle("Background", () -> c.background, v -> c.background = v));
          this.rows.add(new Slider("Background opacity", 0.0, 100.0, 5.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));

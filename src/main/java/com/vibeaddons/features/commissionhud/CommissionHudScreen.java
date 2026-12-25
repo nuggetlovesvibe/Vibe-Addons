@@ -20,6 +20,7 @@ public class CommissionHudScreen extends VibeScreen {
          c.style = v;
          this.rebuild();
       }));
+      this.rows.add(new Toggle("Transparent", () -> c.transparent, v -> c.transparent = v));
       this.rows.add(new Toggle("Background", () -> c.background, v -> c.background = v));
       this.rows.add(new Slider("Background opacity", 0.0, 100.0, 5.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
       this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));

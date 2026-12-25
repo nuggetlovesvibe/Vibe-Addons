@@ -174,7 +174,7 @@ public final class MusicDisplay extends Feature {
       MusicDisplayConfig c = c();
       Font f = font();
       int h = height(c);
-      com.vibeaddons.core.hud.HudStyle.box(g, WIDTH, h, c.background, false);
+      com.vibeaddons.core.hud.HudStyle.box(g, WIDTH, h, c.background, false, c.transparent);
       int x = PAD;
       if (c.showCover) {
          int cy = (h - COVER) / 2;
@@ -258,7 +258,7 @@ public final class MusicDisplay extends Feature {
 
    private static void lyricsBox(GuiGraphicsExtractor g, MusicDisplayConfig c, int rows) {
       lastRows = rows;
-      com.vibeaddons.core.hud.HudStyle.box(g, LYRICS_WIDTH, lyricsHeight(c), c.lyricsBackground, false);
+      com.vibeaddons.core.hud.HudStyle.box(g, LYRICS_WIDTH, lyricsHeight(c), c.lyricsBackground, false, c.lyricsTransparent);
    }
 
    private static final java.util.regex.Pattern WORD = java.util.regex.Pattern.compile("\\S+");
