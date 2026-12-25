@@ -430,7 +430,8 @@ public class VibeTabsScreen extends VibeBaseScreen {
       if (super.mouseClicked(e, doubleClick)) {
          return true;
       }
-      this.search.setFocused(false);
+      // On the screen, not just the box: otherwise the screen still counts it as focused and ignores the next click on it.
+      this.setFocused(null);
       for (int i = 0; i < this.tabBoxes.size(); i++) {
          if (this.in(this.tabBoxes.get(i), mx, my)) {
             selected = Category.values()[i];
@@ -501,7 +502,7 @@ public class VibeTabsScreen extends VibeBaseScreen {
    public boolean keyPressed(net.minecraft.client.input.KeyEvent e) {
       if (this.search.isFocused()) {
          if (e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) {
-            this.search.setFocused(false);
+            this.setFocused(null);
             return true;
          }
          return super.keyPressed(e);

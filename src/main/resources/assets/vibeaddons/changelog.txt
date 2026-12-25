@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.46
+- Fixed menu search only working once: you can click the search box again after clicking a module, tab or Escape. Same fix for the Edit GUI and Pets Grid search
+
 ## 1.34.45
 - New Hats: 20 hats and head pets, like a crown, santa hat, spinning propeller cap, duck and frog. Other Vibe Addons users see yours
 - New Chat Search: Ctrl+F in chat finds messages, and buttons show or talk in party, guild, co-op or DMs
