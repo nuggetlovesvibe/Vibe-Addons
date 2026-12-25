@@ -71,6 +71,7 @@ The whole mod needs a license key. Make keys on the Vibe dashboard (License keys
 | Missing Enchants (`missingenchants`) | Misc | Hold Shift on an item to see the enchants it lacks or does not have maxed. |
 | Item Pickup Log (`pickuplog`) | Misc | HUD list of items gained and lost, with value. |
 | Forge & Cake Reminders (`itemreminders`) | Misc | Timers and alerts for the Forge, Kat and Century Cakes. |
+| Pets Grid (`petsgrid`) | Misc | Every pet from every page beside the Pets menu, with search and favourites. Click to summon, right-click to favourite. |
 | Auction Price Guard (`auctionguard`) | Misc | Blocks listing far below or buying far above the lowest BIN. Hold Ctrl to override. |
 | Bazaar Orders (`bazaarorders`) | Misc | Order totals, and marks beaten orders with the price to be first again. |
 | Search Suggestions (`searchsuggestions`) | Misc | Item suggestions with prices beside Auction House and Bazaar search signs. |
