@@ -5,9 +5,12 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.scores.DisplaySlot;
+import net.minecraft.world.scores.Objective;
 
 /**
  * Catacombs state read from the sidebar and tab list. Boss-room bounds and the tab-list format come from NoammAddons
@@ -39,88 +42,92 @@ public final class Dungeon {
       return new AABB(Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1), Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1));
    }
 
+   private static final DungeonState STATE = new DungeonState();
    private static long locAt;
-   private static boolean inDungeon;
-   private static int floor = -1;
-   private static boolean master;
-   private static final Pattern FLOOR = Pattern.compile("\\((?:([FM])(\\d)|E)\\)");
-   private static final Pattern TAB_AREA = Pattern.compile("(?:Area|Dungeon):\\s*(?:The\\s*)?Catacombs", Pattern.CASE_INSENSITIVE);
+   private static ClientLevel level;
 
-   /** Keeps letters, digits, spaces and brackets: Hypixel splits sidebar lines with emoji/odd glyphs mid-word. */
-   private static String letters(String raw) {
-      String t = Skyblock.strip(raw);
-      StringBuilder b = new StringBuilder(t.length());
-      for (int i = 0; i < t.length(); i++) {
-         char c = t.charAt(i);
-         if (c < 128 && (Character.isLetterOrDigit(c) || c == ' ' || c == '(' || c == ')' || c == ':')) {
-            b.append(c);
+   /** Listens for the chat lines that name the floor. Call before any feature that reads chat. */
+   public static void register() {
+      ChatBus.listen((msg, overlay) -> {
+         if (!overlay) {
+            checkWorld();
+            STATE.chat(Skyblock.strip(msg.getString()), System.currentTimeMillis());
          }
+      });
+   }
+
+   private static void checkWorld() {
+      ClientLevel now = Minecraft.getInstance().level;
+      if (now != level) {
+         level = now;
+         locAt = 0L;
+         STATE.newWorld();
       }
-      return b.toString();
    }
 
    private static void refreshLocation() {
+      checkWorld();
       long now = System.currentTimeMillis();
-      if (now - locAt < 1000L) {
+      if (level == null || now - locAt < 1000L) {
          return;
       }
       locAt = now;
-      boolean in = false;
-      int f = -1;
-      boolean m7 = false;
       try {
+         Minecraft mc = Minecraft.getInstance();
+         List<String> sidebar = new ArrayList<>();
          for (String raw : com.vibeaddons.features.tunnelmaps.Area.sidebarLines()) {
-            String l = letters(raw);
-            String squashed = l.replace(" ", "").toLowerCase(java.util.Locale.ROOT);
-            if (squashed.contains("thecatacombs")) {
-               in = true;
-               Matcher m = FLOOR.matcher(l.replace(" ", ""));
-               if (m.find()) {
-                  f = m.group(2) == null ? 0 : m.group(2).charAt(0) - '0';
-                  m7 = "M".equals(m.group(1));
+            sidebar.add(Skyblock.strip(raw));
+         }
+         List<String> tab = new ArrayList<>();
+         if (mc.getConnection() != null) {
+            for (PlayerInfo p : mc.getConnection().getOnlinePlayers()) {
+               Component name = p.getTabListDisplayName();
+               if (name != null) {
+                  tab.add(Skyblock.strip(name.getString()));
                }
             }
          }
-         if (!in) {
-            Minecraft mc = Minecraft.getInstance();
-            if (mc.getConnection() != null) {
-               for (PlayerInfo p : mc.getConnection().getOnlinePlayers()) {
-                  Component name = p.getTabListDisplayName();
-                  if (name != null && TAB_AREA.matcher(letters(name.getString())).find()) {
-                     in = true;
-                     break;
-                  }
-               }
-            }
-         }
+         Objective obj = level.getScoreboard().getDisplayObjective(DisplaySlot.SIDEBAR);
+         boolean skyblock = obj == null || Skyblock.strip(obj.getDisplayName().getString()).toUpperCase(java.util.Locale.ROOT).contains("SKYBLOCK");
+         STATE.read(sidebar, tab, skyblock, now);
       } catch (Throwable ignored) {
       }
-      inDungeon = in;
-      floor = in ? f : -1;
-      master = in && m7;
+   }
+
+   /** When this run began (ms), from the sidebar's "Time Elapsed", or 0 if unknown. */
+   public static long runStart() {
+      refreshLocation();
+      return STATE.runStart();
    }
 
    /** Master Mode run (from "The Catacombs (M7)"). */
    public static boolean master() {
       refreshLocation();
-      return master;
+      return STATE.master();
    }
 
    public static boolean inDungeon() {
       refreshLocation();
-      return inDungeon;
+      return STATE.in();
    }
 
    /** 1-7 from "The Catacombs (M7)", 0 for Entrance, -1 when unknown. */
    public static int floor() {
       refreshLocation();
-      return floor;
+      return STATE.floor();
    }
 
    public static boolean inBoss() {
       Minecraft mc = Minecraft.getInstance();
       int f = floor();
-      if (mc.player == null || f < 1 || f > 7) {
+      if (mc.player == null || !STATE.in() || f == 0) {
+         return false;
+      }
+      // Every room sits at negative x and z, so past that you are in a boss room whatever the floor is.
+      if (mc.player.getX() > 0 || mc.player.getZ() > 0) {
+         return true;
+      }
+      if (f < 1 || f > 7) {
          return false;
       }
       return BOSS[f - 1].contains(mc.player.position());
@@ -192,7 +199,7 @@ public final class Dungeon {
    public static void dump() {
       locAt = 0L;
       teamAt = 0L;
-      Chat.mod("§7In dungeon: §f" + inDungeon() + " §7floor: §f" + floor() + " §7boss: §f" + inBoss());
+      Chat.mod("§7In dungeon: §f" + inDungeon() + " §7floor: §f" + floor() + " §7master: §f" + master() + " §7boss: §f" + inBoss());
       for (String raw : com.vibeaddons.features.tunnelmaps.Area.sidebarLines()) {
          String l = Skyblock.strip(raw).trim();
          if (!l.isEmpty()) {

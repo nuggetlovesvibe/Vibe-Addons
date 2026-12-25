@@ -1,6 +1,15 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.38
+- Dungeons: the mod no longer loses track of the floor during a run. Boss features (F7/M7 phases, terminals, relics, timers, Livid) could switch off mid-fight because of it.
+- Dungeon Map: turns off in the boss room on every floor ("Off in boss room" in its settings, on by default). Player heads no longer float outside the map.
+- Splits: work when you join or rejoin mid-run, and reset properly when you requeue straight into another run.
+- Blaze solver: shows whenever the blazes are there, even if the room wasn't recognised.
+- Wither Dragons: also catches spawns sent inside grouped packets.
+- Relics Helper: relics that were already picked up are no longer marked.
+- Render Optimiser: Hide Particles now really leaves particles on for the M7 dragons.
+
 ## 1.34.37
 - Auto Excavator fixed: it no longer pauses between clicks. Since 1.34.30 it was clicking already-dug tiles as if they were highlighted tiles, then waiting for the board to change.
 
