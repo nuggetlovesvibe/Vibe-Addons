@@ -281,7 +281,7 @@ public final class ChatSearch extends Feature {
             BUTTONS[i] = new int[]{x, x + w};
             boolean hover = mx >= x && mx < x + w && my >= y && my < y + BTN_H;
             Draw.roundFill(g, x, y, w, BTN_H, 3, channel == i ? Theme.accent() : hover ? 0xB0404050 : 0x90101018);
-            Fonts.text(g, mc.font, CHANNELS[i], x + 4, y + 2, channel == i || hover ? 0xFFFFFFFF : 0xFFB8B8C4, false);
+            Fonts.text(g, mc.font, CHANNELS[i], x + 4, y + 1, channel == i || hover ? 0xFFFFFFFF : 0xFFB8B8C4, false);
             x += w + 2;
          }
       }
