@@ -47,6 +47,14 @@ The whole mod needs a license key. Make keys on the Vibe dashboard (License keys
 | Dojo (`dojo`) | Combat | Helpers for the Crimson Isle Dojo. Force: highlight and block minus-point mobs. Discipline: highlight mobs for your sword, block wrong hits, swap swords. Mastery: lines to the wool to shoot next, optional auto shoot. Swiftness: the wool path. Control: the real skeleton position, optional auto aim. Tenacity: fireball paths and landing spots. Port of quoi! by jcnlk, GPL-3.0: see `features/dojo/LICENSE-GPL-3.0.txt`. |
 | Dark Mode (`darkmode`) | Visual | Adjustable black tint over the world, optionally the HUD too. Port of NoammAddons (Noamm9), CC0-1.0. |
 | Player ESP (`player_esp`) | Visual | Fills and outlines other real players through walls, in your Galaxy Hand style colours. Optional player name filter (comma separated, empty = everyone) and Party ESP to highlight your party. |
+| Custom Sky (`customsky`) | Visual | Replaces the sky with an animated style (gradient, starfield, aurora, nebula, Milky Way, black hole, sunset, retro grid) in your own colours. Steps aside while a shader pack is on. |
+| Custom Weather (`customweather`) | Visual | Shows the weather you pick: clear, rain, storm, snow, blizzard, petals, embers, ash or fireflies. |
+| Time Changer (`timechanger`) | Visual | Sets the time of day you see: fixed, your PC's clock, or your own day length. |
+| Custom Crosshair (`customcrosshair`) | Visual | Seven shapes with size, gap, thickness, outline and colours, or your own drawing on a 15x15 grid. |
+| Screen Filters (`screenfilters`) | Visual | Colour looks and sliders for the world: glow, saturation, warmth, tint, sharpen, vignette, film grain. The HUD is left alone. |
+| Motion Blur (`motionblur`) | Visual | Trails when you turn or move, the same strength at any FPS. |
+| Held Item Name (`helditemname`) | Visual | Moves, resizes or hides the item name above the hotbar. |
+| Instant Sneak (`instantsneak`) | Visual | Removes the camera slide when you sneak. |
 | Armor Hider (`armor_hider`) | Visual | Hide your own armor, other players' armor, or just chosen pieces (helmet incl. skull heads, chestplate, leggings, boots). Client-side only. |
 | Kippy Hat (`kippy_hat`) | Visual | A woven straw hat on your own head in third person. Only you see it. |
 | Cape (`cape`) | Visual | Wear any image or GIF as a cape: paste a Discord, Giphy, Tenor, Imgur, Klipy (etc.) link in the Cape settings or run `/vibe cape <link>` (`/vibe cape off` removes it). The Cape settings screen has a fit editor: the Cape screen is a wardrobe (your character from behind, arrows to flip through saved capes, Save/Delete) with an Edit button that opens the fit editor: drag, resize or zoom a box over the image, or use the Horizontal, Vertical, Width and Height sliders, "Stretch whole image" and "Fit without stretching". Synced through the Vibe API so other Vibe Addons users see it. |
