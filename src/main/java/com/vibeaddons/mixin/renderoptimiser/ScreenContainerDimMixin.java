@@ -20,7 +20,7 @@ public class ScreenContainerDimMixin {
       if (!((Object) this instanceof AbstractContainerScreen<?>)) {
          return;
       }
-      boolean clear = CustomInventory.transparent((Screen) (Object) this);
+      boolean clear = CustomInventory.hidesDarkening((Screen) (Object) this);
       if (!clear && !RenderOptimiser.INSTANCE.isEnabled()) {
          return;
       }
