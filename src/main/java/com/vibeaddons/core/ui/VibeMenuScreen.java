@@ -58,7 +58,9 @@ public class VibeMenuScreen extends VibeBaseScreen {
    private int updateY;
    private EditBox search;
    private String query = "";
-   private double scroll;
+   private double scroll = Theme.lastScroll();
+   /** Scroll of the category list from before a search, to go back to when the search is cleared. */
+   private double browseScroll;
    private int contentH;
    private long lastFrame = System.nanoTime();
    private float dt;
@@ -103,8 +105,11 @@ public class VibeMenuScreen extends VibeBaseScreen {
       this.search.setBordered(false);
       this.search.setValue(this.query);
       this.search.setResponder(v -> {
+         if (!this.searching()) {
+            this.browseScroll = this.scroll;
+         }
          this.query = v;
-         this.scroll = 0.0;
+         this.scroll = this.searching() ? 0.0 : this.browseScroll;
          this.layout();
       });
       this.addRenderableWidget(this.search);
@@ -708,6 +713,7 @@ public class VibeMenuScreen extends VibeBaseScreen {
       if (cat >= 0) {
          selected = Category.values()[cat];
          this.scroll = 0.0;
+         this.browseScroll = 0.0;
          if (this.searching()) {
             this.search.setValue("");
          } else {
@@ -798,7 +804,7 @@ public class VibeMenuScreen extends VibeBaseScreen {
 
    @Override
    public void removed() {
-      Theme.rememberCategory(selected);
+      Theme.rememberPlace(selected, this.searching() ? this.browseScroll : this.scroll);
       super.removed();
    }
 

@@ -1,10 +1,16 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
-## 1.34.50
+## 1.34.53
 - Custom Inventory: the Transparent background is now thin rounded outlines around the window and every slot, with nothing filled in. Covers chests, Pets and other menus
 - Custom Inventory: the game behind is darkened again on Transparent so the outlines stand out. Turn off "Darken the game behind" to undo it. Line opacity and corner roundness have sliders too
 - Equipment Display matches the Transparent look next to your inventory
+
+## 1.34.52
+- Motion Blur is much lighter: trails are short and fade fast, and it costs less FPS. Strength still sets how much
+- The Vibe menu opens where you left off scrolling, even after a restart. Clearing a search goes back there too
+- Item Pickup Log: items picked up off the ground that go to a sack show right away instead of waiting for Hypixel's sack message
+- Enchant Colours: ultimate enchants are rainbow again. Pick your own colour or Hypixel's pink in its settings
 
 ## 1.34.49
 - Profile Viewer is unlocked: turn it on in the Misc tab, then /pv or /pv <name> shows a player's SkyBlock profile, items and networth. It uses your own Hypixel API key (/vibe hypixelkey <key>)

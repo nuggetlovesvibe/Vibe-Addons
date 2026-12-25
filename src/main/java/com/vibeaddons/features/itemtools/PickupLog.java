@@ -9,7 +9,9 @@ import com.vibeaddons.core.hud.TextHud;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.ChatBus;
 import com.vibeaddons.core.util.ItemData;
+import com.vibeaddons.core.util.PacketHooks;
 import com.vibeaddons.core.util.Skyblock;
+import com.vibeaddons.core.util.Ticks;
 import com.vibeaddons.features.itemvalue.ItemValue;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -23,6 +25,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.protocol.game.ClientboundTakeItemEntityPacket;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
@@ -52,6 +56,7 @@ public final class PickupLog extends Feature {
    private final int[] counts = new int[SLOTS];
    private final String[] keys = new String[SLOTS];
    private final String[] names = new String[SLOTS];
+   private final SackPickups sackPickups = new SackPickups();
    private Object level;
    private long quietUntil;
    private boolean baseline;
@@ -101,11 +106,31 @@ public final class PickupLog extends Feature {
             this.sacks(msg);
          }
       });
+      PacketHooks.register(packet -> {
+         if (packet instanceof ClientboundTakeItemEntityPacket t && this.isEnabled() && this.baseline && c().sacks) {
+            this.taken(t);
+         }
+         return false;
+      });
+   }
+
+   /** An item on the ground was picked up: the packet comes before the inventory changes. */
+   private void taken(ClientboundTakeItemEntityPacket t) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.player == null || mc.level == null || t.getPlayerId() != mc.player.getId() || !(mc.level.getEntity(t.getItemId()) instanceof ItemEntity e)) {
+         return;
+      }
+      String key = ItemValue.priceKey(e.getItem());
+      // Sacks only hold Bazaar items. Others that vanish on pickup, like dungeon blessings, didn't go to one.
+      if (key != null && t.getAmount() > 0 && ItemValue.onBazaar(key)) {
+         this.sackPickups.taken(key, ItemData.formatted(e.getItem().getHoverName()), t.getAmount(), Ticks.now());
+      }
    }
 
    private void tick(Minecraft mc) {
       if (!this.isEnabled() || mc.player == null || !Skyblock.inSkyblock()) {
          this.baseline = false;
+         this.sackPickups.clear();
          return;
       }
       long now = System.currentTimeMillis();
@@ -114,6 +139,7 @@ public final class PickupLog extends Feature {
          this.level = mc.level;
          this.quietUntil = now + 3000L;
          this.baseline = false;
+         this.sackPickups.clear();
       }
       Inventory inv = mc.player.getInventory();
       Map<String, long[]> diff = null;
@@ -153,7 +179,17 @@ public final class PickupLog extends Feature {
          this.names[i] = name;
       }
       boolean count = this.baseline && now > this.quietUntil && (c().menus || !(mc.gui.screen() instanceof AbstractContainerScreen<?>) || mc.player.containerMenu == mc.player.inventoryMenu);
+      if (diff != null && this.baseline) {
+         diff.forEach((key, n) -> {
+            if (n[0] > 0) {
+               this.sackPickups.gained(key, n[0], Ticks.now());
+            }
+         });
+      }
       this.baseline = true;
+      for (SackPickups.Pickup p : this.sackPickups.sacked(Ticks.now(), now)) {
+         this.add("sack:" + p.key(), p.name() + " §8(sack)", p.amount());
+      }
       if (diff != null && count) {
          for (Map.Entry<String, long[]> e : diff.entrySet()) {
             this.add(e.getKey(), diffNames.get(e.getKey()), e.getValue()[0]);
@@ -191,7 +227,9 @@ public final class PickupLog extends Feature {
                String name = m.group(3).trim();
                String id = ItemValue.idByName(name);
                long n = Long.parseLong(m.group(2).replace(",", ""));
-               this.add("sack:" + (id == null ? name : id), "§f" + name + " §8(sack)", m.group(1).equals("+") ? n : -n);
+               String key = id == null ? name : id;
+               boolean plus = m.group(1).equals("+");
+               this.add("sack:" + key, "§f" + name + " §8(sack)", plus ? this.sackPickups.unseen(key, n, System.currentTimeMillis()) : -n);
             }
          }
       }
