@@ -286,8 +286,8 @@ public final class CommissionHud extends Feature {
    private static void drawPanel(GuiGraphicsExtractor g, List<CommissionEntry> entries) {
       CommissionHudConfig c = c();
       int[] sz = size(entries);
-      if (com.vibeaddons.core.hud.HudStyle.themed()) {
-         com.vibeaddons.core.hud.HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
+      if (HudStyle.clear(c.transparent) || HudStyle.themed()) {
+         com.vibeaddons.core.hud.HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline, c.transparent);
       } else {
       if (c.background) {
          int a = Math.round(Math.max(0, Math.min(100, c.opacity)) * 2.55F);
@@ -364,7 +364,7 @@ public final class CommissionHud extends Feature {
       int maxWidth = sz[0];
       g.pose().pushMatrix();
       if (c.background) {
-         HudStyle.box(g, sz[0], sz[1], c.opacity, c.outline);
+         HudStyle.box(g, sz[0], sz[1], c.opacity, c.outline, c.transparent);
          g.pose().translate(HudStyle.PAD_X, HudStyle.PAD_Y);
          maxWidth -= HudStyle.PAD_X * 2;
       }

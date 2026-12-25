@@ -1,6 +1,7 @@
 package com.vibeaddons.core.opts;
 
 import com.vibeaddons.core.JsonConfig;
+import com.vibeaddons.core.ui.Palette;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -39,9 +40,21 @@ public final class Opts {
       return (int)Math.round(n(id, key, def));
    }
 
+   /** Opaque ARGB of a colour option, whatever the picker stored (palette entry, chroma or custom colour). */
    public static int color(String id, String key, int def) {
+      return Palette.argb(stored(id, key, def));
+   }
+
+   /** The colour picker's own value. */
+   static int stored(String id, String key, int def) {
       Integer v = get().colors.get(id + "." + key);
       return v == null ? def : v;
+   }
+
+   /** Saves a yes/no option from outside its settings screen. */
+   public static void set(String id, String key, boolean value) {
+      get().bools.put(id + "." + key, value);
+      save();
    }
 
    static void reset(String id) {

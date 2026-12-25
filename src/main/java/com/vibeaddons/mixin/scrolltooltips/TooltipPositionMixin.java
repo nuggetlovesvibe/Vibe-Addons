@@ -12,6 +12,6 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public abstract class TooltipPositionMixin {
    @ModifyVariable(method = "tooltip", at = @At("HEAD"), argsOnly = true)
    private ClientTooltipPositioner vibe$scrollTooltip(ClientTooltipPositioner original) {
-      return (sw, sh, mx, my, tw, th) -> ScrollableTooltips.position(original.positionTooltip(sw, sh, mx, my, tw, th), sh, th);
+      return (sw, sh, mx, my, tw, th) -> ScrollableTooltips.position(original.positionTooltip(sw, sh, mx, my, tw, th), sw, sh, tw, th);
    }
 }

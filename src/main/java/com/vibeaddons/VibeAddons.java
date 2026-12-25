@@ -194,6 +194,15 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.itemvalue.TradeHelpers.Value.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.itemvalue.TradeHelpers.Protection.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.itemvalue.AuctionPriceInput.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemvalue.AuctionGuard.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemvalue.BazaarOrders.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemvalue.SearchSuggestions.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemtools.ItemFinder.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemtools.MissingAccessories.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemtools.MissingMuseum.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemtools.MissingEnchants.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemtools.PickupLog.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemtools.ItemReminders.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.equipment.EquipmentDisplay.INSTANCE);
 
 
@@ -202,6 +211,12 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.powder.Powder.Display.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.powder.Powder.Tracker.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.DoorEsp.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.ClickedSecrets.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.DungeonRecap.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.SackRefill.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.ArchitectDraft.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.BossDrops.SpiritBow.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.BossDrops.HideWitherborn.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.LeapMenu.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.MageBeam.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.DungeonMap.INSTANCE);
@@ -224,6 +239,12 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.timers.RagAxeTimer.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.timers.MaskTimers.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.partyfinder.PartyFinderHelper.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.partyfinder.PartyFinderOverlay.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.partyfinder.PartyQueueDisplay.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.partyfinder.PartyJoinProfile.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.partyfinder.PartyRequirements.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.partyfinder.PartyBlacklist.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.partyfinder.PositionMessages.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.timers.SkyblockKick.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.bobber.BobberTimer.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.chocolate.ChocolateFactory.INSTANCE);

@@ -10,6 +10,8 @@ public final class BlockCoordsConfig {
    public boolean hideWhenNone = true;
    public boolean onlyInSkyblock = false;
    public boolean outline = true;
+   /** No box or outline, just the content. */
+   public boolean transparent = false;
    public int background = 70;
    public double range = 20.0;
    public HudPos pos = new HudPos(0.5F, 0.55F);

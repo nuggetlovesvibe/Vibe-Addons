@@ -26,6 +26,7 @@ public class MusicDisplayScreen extends VibeScreen {
       this.rows.add(new Toggle("Show time played / left", () -> c.showTimes, v -> c.showTimes = v));
       this.rows.add(new Toggle("Hide when paused", () -> c.hideWhenPaused, v -> c.hideWhenPaused = v));
       this.rows.add(new Toggle("Hide when nothing is playing", () -> c.hideWhenNothing, v -> c.hideWhenNothing = v));
+      this.rows.add(new Toggle("Transparent", () -> c.transparent, v -> c.transparent = v));
       this.rows.add(new Slider("Background", 0.0, 100.0, 5.0, () -> c.background, v -> c.background = (int)Math.round(v), v -> Math.round(v) + "%"));
       this.rows.add(new ColorPicker("Bar color", () -> c.barColor, v -> c.barColor = v));
       this.rows.add(new Header("Lyrics"));
@@ -46,6 +47,7 @@ public class MusicDisplayScreen extends VibeScreen {
       timing.locked = () -> c.autoSync;
       this.rows.add(timing);
       this.rows.add(new Toggle("Center lyrics", () -> c.lyricsCentered, v -> c.lyricsCentered = v));
+      this.rows.add(new Toggle("Transparent lyrics", () -> c.lyricsTransparent, v -> c.lyricsTransparent = v));
       this.rows.add(new Slider("Lyrics background", 0.0, 100.0, 5.0, () -> c.lyricsBackground, v -> c.lyricsBackground = (int)Math.round(v), v -> Math.round(v) + "%"));
       this.rows.add(new ColorPicker("Current line color", () -> c.lyricsColor, v -> c.lyricsColor = v));
    }

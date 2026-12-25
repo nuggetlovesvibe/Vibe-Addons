@@ -1,5 +1,6 @@
 package com.vibeaddons.mixin.dungeons;
 
+import com.vibeaddons.features.dungeons.BossDrops;
 import com.vibeaddons.features.dungeons.LeapMenu;
 import com.vibeaddons.features.dungeons.MageBeam;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -19,7 +20,7 @@ public class DungeonEntityRenderMixin<T extends Entity> {
    //#else
    private void vibe$dungeonHide(T entity, Frustum frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> cir) {
    //#endif
-      if (MageBeam.hideEntity(entity) || LeapMenu.hidePlayer(entity)) {
+      if (MageBeam.hideEntity(entity) || LeapMenu.hidePlayer(entity) || BossDrops.HideWitherborn.hide(entity)) {
          cir.setReturnValue(false);
       }
    }

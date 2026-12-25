@@ -265,7 +265,7 @@ public final class ItemRenameScreen extends Screen {
       super.extractRenderState(g, mx, my, dt);
       if (this.pop) {
          g.nextStratum();
-         Theme.panel(g, this.popX, this.popY, POP_W, POP_H);
+         Theme.popup(g, this.popX, this.popY, POP_W, POP_H);
          g.fill(this.popX, this.popY, this.popX + POP_W, this.popY + 12, 0x44000000);
          g.text(this.font, "§fColour codes §8(drag)", this.popX + 4, this.popY + 2, 0xFFFFFFFF, false);
          g.text(this.font, "§c✕", this.popX + POP_W - 10, this.popY + 2, 0xFFFFFFFF, false);

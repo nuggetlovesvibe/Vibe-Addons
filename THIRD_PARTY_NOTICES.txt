@@ -8,6 +8,8 @@ GPL-3.0 (full text: features/quoi/LICENSE-GPL-3.0.txt and the other LICENSE-GPL-
   Used in: Render Optimiser, Item Animations, Auto Book Combine, Chat Replacements, Dojo, Auto Fish,
   Auto Close Chest, Mining Ability Alert, Splits, Tick Timers, Score Calculator, Dungeon Map, F7 Devices,
   and the packet hook (mixin/core/PacketProcessorMixin).
+  NoammAddons by Noamm9 (https://github.com/Noamm9/NoammAddons), GPL-3.0 since it left CC0.
+  Used in: Blood Camp Helper, Tick Timers (Maxor start), Clicked Secrets and Architect Draft (timings, ids and message formats).
   Waypointer by Babbur (https://github.com/ethanrjs/waypointer), GPL-3.0-only.
   Used in: Waypoints (features/waypointer, its mixins and assets/waypointer).
 
@@ -19,7 +21,8 @@ LGPL-2.1 (full text: features/tunnelmaps/LICENSE-LGPL-2.1.txt)
 BSD-3-Clause (full text: features/*/LICENSE-BSD-3-Clause.txt, dungeons/qmap/LICENSE-Odin-BSD-3.txt)
   Odin, Copyright (c) 2025, odtheking and the Odin contributors (https://github.com/odtheking/Odin);
   Etherwarp voxel traversal by Bloom.
-  Used in: Player Display, Chat Commands, Command Keybinds, Etherwarp Overlay, Dungeon Map scanner.
+  Used in: Player Display, Chat Commands, Command Keybinds, Etherwarp Overlay, Dungeon Map scanner,
+  Blood Camp Helper (Watcher lines and flight values).
 
 BSD-3-Clause (full text: licenses/LICENSE-wabisabi.txt)
   wabisabi: the "Wabi" HUD style.

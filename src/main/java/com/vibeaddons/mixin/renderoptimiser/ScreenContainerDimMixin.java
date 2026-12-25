@@ -1,6 +1,7 @@
 // Ported from quoi! 1.6.0 by jcnlk (https://github.com/jcnlk/quoi), GPL-3.0.
 package com.vibeaddons.mixin.renderoptimiser;
 
+import com.vibeaddons.features.custominventory.CustomInventory;
 import com.vibeaddons.features.renderoptimiser.RenderOptimiser;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -16,10 +17,14 @@ public class ScreenContainerDimMixin {
       at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fillGradient(IIIIII)V")
    )
    private void vibe$containerDim(Args args) {
-      if (!((Object) this instanceof AbstractContainerScreen<?>) || !RenderOptimiser.INSTANCE.isEnabled()) {
+      if (!((Object) this instanceof AbstractContainerScreen<?>)) {
          return;
       }
-      float opacity = RenderOptimiser.c().containerDim / 100.0F;
+      boolean clear = CustomInventory.transparent((Screen) (Object) this);
+      if (!clear && !RenderOptimiser.INSTANCE.isEnabled()) {
+         return;
+      }
+      float opacity = clear ? 0.0F : RenderOptimiser.c().containerDim / 100.0F;
       for (int i = 4; i <= 5; i++) {
          int colour = args.get(i);
          int alpha = Math.round((colour >>> 24) * opacity);

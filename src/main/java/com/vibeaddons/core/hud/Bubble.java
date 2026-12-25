@@ -31,6 +31,8 @@ public final class Bubble {
       public boolean icon = true;
       public boolean accent = true;
       public boolean outline = true;
+      /** No box or outline, just the content. */
+      public boolean transparent = false;
       public boolean textShadow = true;
       public int opacity = 60;
       public int titleColor = 6;
@@ -119,7 +121,9 @@ public final class Bubble {
       // One fully rounded pill, the same at both ends.
       float op = Math.max(0, Math.min(100, Math.round(HudStyle.opacity(s.opacity) * alpha))) / 100.0F;
       int st = HudStyle.style();
-      if (st == HudStyle.NA) {
+      if (HudStyle.clear(s.transparent)) {
+         // Text and icon only.
+      } else if (st == HudStyle.NA) {
          g.fill(0, 0, w, h, Math.round(Math.min(1.0F, 0.35F + op * 0.6F) * a) << 24 | 0x0B0B0F);
          g.fill(0, 0, w, 1, withAlpha(Theme.accent() | 0xFF000000, a));
       } else if (st == HudStyle.SKYHANNI) {
@@ -158,6 +162,7 @@ public final class Bubble {
       rows.add(screen.new Toggle("Bubble icon", () -> s.icon, v -> s.icon = v));
       rows.add(screen.new ColorPicker("Bubble title colour", () -> s.titleColor, v -> s.titleColor = v));
       rows.add(screen.new ColorPicker("Bubble text colour", () -> s.subColor, v -> s.subColor = v));
+      rows.add(screen.new Toggle("Bubble transparent", () -> s.transparent, v -> s.transparent = v));
       rows.add(screen.new Slider("Bubble opacity", 0.0, 100.0, 5.0, () -> s.opacity, v -> s.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
       rows.add(screen.new Toggle("Bubble outline", () -> s.outline, v -> s.outline = v));
       rows.add(screen.new Toggle("Bubble text shadow", () -> s.textShadow, v -> s.textShadow = v));

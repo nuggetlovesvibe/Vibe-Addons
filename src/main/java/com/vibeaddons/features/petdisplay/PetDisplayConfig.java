@@ -8,6 +8,8 @@ public final class PetDisplayConfig {
 
    public boolean showLevel = true;
    public boolean outline = true;
+   /** No box or outline, just the content. */
+   public boolean transparent = false;
    public boolean hideWhenNone = false;
    public boolean onlyInSkyblock = true;
    public int background = 70;
