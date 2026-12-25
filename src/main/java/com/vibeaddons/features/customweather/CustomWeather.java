@@ -4,7 +4,7 @@ import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.JsonConfig;
 import com.vibeaddons.core.ui.VibeScreen;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import com.vibeaddons.core.util.SafeEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -99,17 +99,14 @@ public final class CustomWeather extends Feature {
    @Override
    public void init() {
       Config.get();
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (!this.isEnabled() || mc.level == null || mc.player == null || mc.isPaused()) {
             return;
          }
-         try {
-            if (mode() == STORM) {
-               this.lightning(mc);
-            } else if (mode() >= PETALS) {
-               particles(mc, mc.level);
-            }
-         } catch (Throwable ignored) {
+         if (mode() == STORM) {
+            this.lightning(mc);
+         } else if (mode() >= PETALS) {
+            particles(mc, mc.level);
          }
       });
    }
