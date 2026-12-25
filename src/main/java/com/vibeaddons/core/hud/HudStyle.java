@@ -84,12 +84,27 @@ public final class HudStyle {
       return c.globalHudOpacity ? c.hudOpacity : own;
    }
 
+   /** Same box for a HUD with its own Transparent setting. */
+   public static void box(GuiGraphicsExtractor g, int w, int h, int opacity, boolean outline, boolean transparent) {
+      if (!transparent) {
+         box(g, 0, 0, w, h, opacity, outline);
+      }
+   }
+
+   /** True when a HUD draws no box: its own Transparent setting, or the one for every HUD in Menu Settings. */
+   public static boolean clear(boolean own) {
+      return own || Theme.get().transparentHuds;
+   }
+
    public static void box(GuiGraphicsExtractor g, int x, int y, int w, int h, int opacity, boolean outline) {
       box(g, x, y, w, h, opacity, outline, -1);
    }
 
    /** {@code radius}: corner radius for the rounded styles (Wabi, Vibe), -1 for the style's default; e.g. a HUD's own Corner Roundness setting. */
    public static void box(GuiGraphicsExtractor g, int x, int y, int w, int h, int opacity, boolean outline, int radius) {
+      if (clear(false)) {
+         return;
+      }
       opacity = opacity(opacity);
       float a = Math.max(0, Math.min(100, opacity)) / 100.0F;
       if (wabi()) {

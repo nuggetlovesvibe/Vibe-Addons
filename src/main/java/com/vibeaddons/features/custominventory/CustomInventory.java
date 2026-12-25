@@ -75,6 +75,14 @@ public final class CustomInventory extends Feature {
          || com.vibeaddons.features.storageoverlay.StorageOverlay.INSTANCE.takesOver(cs));
    }
 
+   /** The Transparent background: no panel and no darkening, just the slots over the game. */
+   public static boolean transparent(Screen s) {
+      if (s instanceof AbstractContainerScreen<?> cs && com.vibeaddons.features.storageoverlay.StorageOverlay.INSTANCE.takesOver(cs)) {
+         return com.vibeaddons.features.storageoverlay.StorageOverlay.transparent();
+      }
+      return c().background == com.vibeaddons.core.ui.PanelBackground.TRANSPARENT && active(s) && !takenOver(s);
+   }
+
    public static void setInLabels(boolean v) {
       inLabels = v;
    }
@@ -95,9 +103,10 @@ public final class CustomInventory extends Feature {
       int w = s.imageWidth;
       int h = s.imageHeight;
       com.vibeaddons.core.ui.PanelBackground.draw(g, x, y, w, h, c.background, c.gradientTop, c.gradientBottom, c.opacity, c.radius, c.outline, c.accentOutline);
+      boolean clear = c.background == com.vibeaddons.core.ui.PanelBackground.TRANSPARENT;
       if (s instanceof InventoryScreen && c.playerFrame) {
          // Where vanilla's black character box is.
-         Draw.roundFill(g, x + 26, y + 8, 49, 70, 4, 0xFF08080B);
+         Draw.roundFill(g, x + 26, y + 8, 49, 70, 4, clear ? 0x4008080B : 0xFF08080B);
          Draw.roundOutline(g, x + 26, y + 8, 49, 70, 4, 0x28FFFFFF);
       }
       int slotCol = slotColor();
@@ -115,10 +124,19 @@ public final class CustomInventory extends Feature {
       }
    }
 
+   /** Slots are see-through too on the Transparent background (Slot opacity); the Outline style stays solid. */
+   private static int slotAlpha() {
+      Config c = c();
+      if (c.background != com.vibeaddons.core.ui.PanelBackground.TRANSPARENT || c.slotStyle == 2) {
+         return 0xFF;
+      }
+      return Math.round(Math.max(0, Math.min(100, c.slotOpacity)) * 2.55F);
+   }
+
    private static int slotColor() {
       int v = Math.max(0, Math.min(100, c().slotBrightness));
       int shade = 0x14 + Math.round(v * 0.6F);
-      return 0xFF000000 | shade << 16 | shade << 8 | (shade + 6);
+      return slotAlpha() << 24 | shade << 16 | shade << 8 | (shade + 6);
    }
 
    public static final class Config {
@@ -130,9 +148,11 @@ public final class CustomInventory extends Feature {
       public int slotStyle = 0;
       /** 0-100: how light the slot squares are. */
       public int slotBrightness = 35;
+      /** 0-100, only used on the Transparent background. */
+      public int slotOpacity = 35;
       public int labelColor = 7;
       public boolean playerFrame = true;
-      /** PanelBackground type: Dark, Gradient, Galaxy, Menu theme. */
+      /** PanelBackground type: Dark, Gradient, Galaxy, Menu theme, Transparent. */
       public int background = 0;
       /** Gradient colours (Palette values). */
       public int gradientTop = 17;
@@ -170,7 +190,9 @@ public final class CustomInventory extends Feature {
             this.rows.add(new ColorPicker("Gradient top color", () -> c.gradientTop, v -> c.gradientTop = v));
             this.rows.add(new ColorPicker("Gradient bottom color", () -> c.gradientBottom, v -> c.gradientBottom = v));
          }
-         this.rows.add(new Slider("Opacity", 20.0, 100.0, 2.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
+         if (c.background != com.vibeaddons.core.ui.PanelBackground.TRANSPARENT) {
+            this.rows.add(new Slider("Opacity", 20.0, 100.0, 2.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
+         }
          this.rows.add(new Slider("Corner roundness", 0.0, 10.0, 1.0, () -> c.radius, v -> c.radius = (int)Math.round(v), v -> String.valueOf(Math.round(v))));
          this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));
          this.rows.add(new Toggle("Outline in accent color", () -> c.accentOutline, v -> c.accentOutline = v));
@@ -179,6 +201,9 @@ public final class CustomInventory extends Feature {
          this.rows.add(new Header("Slots"));
          this.rows.add(new Dropdown("Slot style", SLOT_STYLES, () -> c.slotStyle, v -> c.slotStyle = v));
          this.rows.add(new Slider("Slot brightness", 0.0, 100.0, 5.0, () -> c.slotBrightness, v -> c.slotBrightness = (int)Math.round(v), v -> Math.round(v) + "%"));
+         if (c.background == com.vibeaddons.core.ui.PanelBackground.TRANSPARENT) {
+            this.rows.add(new Slider("Slot opacity", 0.0, 100.0, 5.0, () -> c.slotOpacity, v -> c.slotOpacity = (int)Math.round(v), v -> Math.round(v) + "%"));
+         }
       }
 
       @Override

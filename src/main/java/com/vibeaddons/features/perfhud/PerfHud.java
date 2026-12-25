@@ -201,7 +201,7 @@ public final class PerfHud extends Feature {
       var font = Minecraft.getInstance().font;
       int[] sz = size(stats);
       if (c.background) {
-         HudStyle.box(g, sz[0], sz[1], c.opacity, c.outline);
+         HudStyle.box(g, sz[0], sz[1], c.opacity, c.outline, c.transparent);
       }
       int x = HudStyle.PAD_X;
       int y = HudStyle.PAD_Y;
@@ -245,6 +245,8 @@ public final class PerfHud extends Feature {
       public boolean background = true;
       public int opacity = 60;
       public boolean outline = true;
+      /** No box or outline, just the content. */
+      public boolean transparent = false;
       public boolean textShadow = true;
       public HudPos pos = new HudPos(0.01F, 0.01F);
       public HudPos fpsPos = new HudPos(0.01F, 0.01F);
@@ -289,6 +291,7 @@ public final class PerfHud extends Feature {
          this.rows.add(new Toggle("Colour by value", () -> c.colorByValue, v -> c.colorByValue = v));
          this.rows.add(new ColorPicker("Label colour", () -> c.labelColor, v -> c.labelColor = v));
          this.rows.add(new ColorPicker("Value colour", () -> c.valueColor, v -> c.valueColor = v));
+         this.rows.add(new Toggle("Transparent", () -> c.transparent, v -> c.transparent = v));
          this.rows.add(new Toggle("Background", () -> c.background, v -> c.background = v));
          this.rows.add(new Slider("Background opacity", 0.0, 100.0, 5.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));

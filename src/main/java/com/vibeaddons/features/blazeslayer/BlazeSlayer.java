@@ -978,7 +978,7 @@ public final class BlazeSlayer extends Feature {
       Font f = Minecraft.getInstance().font;
       int[] sz = this.size(lines);
       if (c.background || HudStyle.themed()) {
-         HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
+         HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline, c.transparent);
       }
       int y = HudStyle.padY();
       boolean first = true;
@@ -1150,6 +1150,8 @@ public final class BlazeSlayer extends Feature {
       public boolean background = true;
       public int opacity = 60;
       public boolean outline = true;
+      /** No box or outline, just the content. */
+      public boolean transparent = false;
       public boolean textShadow = true;
       public HudPos pos = new HudPos(0.02F, 0.30F);
       public boolean popup = true;
@@ -1225,6 +1227,7 @@ public final class BlazeSlayer extends Feature {
          this.rows.add(new Toggle("Fire Pillar timer", () -> c.showPillar, v -> c.showPillar = v));
          this.rows.add(new Toggle("Gummy Bear time", () -> c.showGummy, v -> c.showGummy = v));
          this.rows.add(new Toggle("Title divider", () -> c.divider, v -> c.divider = v));
+         this.rows.add(new Toggle("Transparent", () -> c.transparent, v -> c.transparent = v));
          this.rows.add(new Toggle("Background", () -> c.background, v -> c.background = v));
          this.rows.add(new Slider("Background opacity", 0.0, 100.0, 5.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));

@@ -17,6 +17,8 @@ public final class MusicDisplayConfig {
    public boolean hideWhenPaused = false;
    public boolean hideWhenNothing = true;
    public int background = 60;
+   /** No box or outline, just the content. */
+   public boolean transparent = false;
    /** Colour index into Colors (Light Purple). */
    public int barColor = 13;
    public HudPos pos = new HudPos(0.01F, 0.30F);
@@ -29,6 +31,7 @@ public final class MusicDisplayConfig {
    public boolean autoSync = true;
    public boolean lyricsCentered = true;
    public int lyricsBackground = 40;
+   public boolean lyricsTransparent = false;
    /** Colour index of the line being sung (Light Purple). */
    public int lyricsColor = 13;
    /** Fill the current line with colour as it's sung, karaoke style (timed lyrics only). */

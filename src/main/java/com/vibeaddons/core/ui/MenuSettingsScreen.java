@@ -27,7 +27,9 @@ public class MenuSettingsScreen extends VibeScreen {
          this.rows.add(new ColorPicker("Gradient bottom color", () -> c.gradientBottom, v -> c.gradientBottom = v));
       }
       this.rows.add(new Slider("Corner roundness", 0.0, Theme.MAX_RADIUS, 1.0, () -> c.radius, v -> c.radius = (int)Math.round(v), v -> Long.toString(Math.round(v))));
-      this.rows.add(new Slider("Menu opacity", 40.0, 100.0, 1.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
+      if (c.background != Theme.TRANSPARENT) {
+         this.rows.add(new Slider("Menu opacity", 40.0, 100.0, 1.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
+      }
       this.rows.add(new Slider("Dim game behind menu", 0.0, 80.0, 5.0, () -> c.dim, v -> c.dim = (int)Math.round(v), v -> Math.round(v) + "%"));
       this.rows.add(new Toggle("Smooth edges", () -> c.smooth, v -> c.smooth = v));
       this.rows.add(new Header("Fonts"));
@@ -36,6 +38,7 @@ public class MenuSettingsScreen extends VibeScreen {
       this.rows.add(new Toggle("Use font everywhere (chat, HUD)", () -> c.fontEverywhere, v -> c.fontEverywhere = v));
       this.rows.add(new Header("HUD"));
       this.rows.add(new Dropdown("HUD style", com.vibeaddons.core.hud.HudStyle.NAMES, () -> c.hudStyle, v -> c.hudStyle = v));
+      this.rows.add(new Toggle("Transparent HUDs and bubbles (all)", () -> c.transparentHuds, v -> c.transparentHuds = v));
       this.rows.add(new Toggle("One opacity for every HUD and bubble", () -> c.globalHudOpacity, v -> {
          c.globalHudOpacity = v;
          this.rebuild();

@@ -399,7 +399,7 @@ public final class ProfitTracker extends Feature {
       List<Object[]> ls = this.lines(preview);
       int[] sz = size(ls);
       if (c.background || HudStyle.themed()) {
-         HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
+         HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline, c.transparent);
       }
       int y = HudStyle.textY(HudStyle.lineBoxH());
       for (Object[] l : ls) {
@@ -439,6 +439,8 @@ public final class ProfitTracker extends Feature {
       public boolean background = true;
       public int opacity = 60;
       public boolean outline = true;
+      /** No box or outline, just the content. */
+      public boolean transparent = false;
       public boolean textShadow = true;
       public HudPos pos = new HudPos(0.78F, 0.30F);
 
@@ -484,6 +486,7 @@ public final class ProfitTracker extends Feature {
          this.rows.add(new ColorPicker("Item colour", () -> c.itemColor, v -> c.itemColor = v));
          this.rows.add(new ColorPicker("Value colour", () -> c.valueColor, v -> c.valueColor = v));
          this.rows.add(new ColorPicker("Total colour", () -> c.totalColor, v -> c.totalColor = v));
+         this.rows.add(new Toggle("Transparent", () -> c.transparent, v -> c.transparent = v));
          this.rows.add(new Toggle("Background", () -> c.background, v -> c.background = v));
          this.rows.add(new Slider("Background opacity", 0.0, 100.0, 5.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));
