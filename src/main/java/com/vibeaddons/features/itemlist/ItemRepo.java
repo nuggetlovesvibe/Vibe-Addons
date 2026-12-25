@@ -2,6 +2,8 @@ package com.vibeaddons.features.itemlist;
 
 import com.vibeaddons.core.FeatureConfig;
 import com.vibeaddons.core.util.Http;
+import com.vibeaddons.features.packdisabler.PackDisabler;
+import com.vibeaddons.features.profileviewer.PvModels;
 import com.google.common.collect.ImmutableMultimap;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -51,6 +53,7 @@ import org.slf4j.LoggerFactory;
 public final class ItemRepo {
    static final Logger LOG = LoggerFactory.getLogger("Vibe Addons/Item List");
    private static final String REPO = "NotEnoughUpdates/NotEnoughUpdates-REPO";
+   private static final Pattern ITEM_MODEL = Pattern.compile("ItemModel:\"([^\"]+)\"");
    private static final Pattern TEXTURE = Pattern.compile("Value:\"([A-Za-z0-9+/=]+)\"");
 
    public enum Kind { ITEM, PET, MOB, NPC, ENCHANT, RUNE }
@@ -70,7 +73,10 @@ public final class ItemRepo {
       public String requires = "";
       /** Leather dye colour from the repo's nbt, or -1. */
       public int color = -1;
+      /** The item model Hypixel gives this item (its SkyBlock pack or a vanilla one), or null. */
+      public Identifier model;
       private ItemStack stack;
+      private int stackGeneration;
 
       Entry(String id, String name, String itemId, int damage, List<String> lore, String texture, boolean glint, Kind kind, String wiki) {
          this.id = id;
@@ -86,7 +92,10 @@ public final class ItemRepo {
       }
 
       public ItemStack stack() {
-         if (this.stack == null) {
+         // Built again when packs or the classic item table load, or the icon would keep its placeholder look.
+         int gen = PvModels.generation();
+         if (this.stack == null || this.stackGeneration != gen) {
+            this.stackGeneration = gen;
             this.stack = build(this);
          }
          return this.stack;
@@ -295,6 +304,10 @@ public final class ItemRepo {
          String wiki = o.get("info") instanceof JsonArray a && !a.isEmpty() ? a.get(0).getAsString() : null;
          Entry ent = new Entry(id, str(o, "displayname"), str(o, "itemid"), o.has("damage") ? o.get("damage").getAsInt() : 0, lore,
             m.find() ? m.group(1) : null, nbt.contains("ench:[") || nbt.contains("ench:{"), kind, wiki);
+         Matcher mm = ITEM_MODEL.matcher(nbt);
+         if (mm.find()) {
+            ent.model = Identifier.tryParse(mm.group(1));
+         }
          Matcher cm = java.util.regex.Pattern.compile("color:(\\d+)").matcher(nbt);
          if (cm.find()) {
             try {
@@ -552,11 +565,7 @@ public final class ItemRepo {
             lines.add(Component.literal("§r" + l));
          }
          s.set(DataComponents.LORE, new ItemLore(lines));
-         if (e.texture != null && it == Items.PLAYER_HEAD) {
-            s.set(DataComponents.PROFILE, ResolvableProfile.createResolved(new GameProfile(
-               UUID.nameUUIDFromBytes(e.texture.getBytes(StandardCharsets.UTF_8)), "VibeItem",
-               new PropertyMap(ImmutableMultimap.of("textures", new Property("textures", e.texture))))));
-         }
+         String texture = e.texture;
          if (e.glint) {
             s.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
          }
@@ -566,10 +575,24 @@ public final class ItemRepo {
          if (e.color >= 0) {
             s.set(DataComponents.DYED_COLOR, new net.minecraft.world.item.component.DyedItemColor(e.color));
          }
-         // SkyBlock pack model for this id (when the pack is loaded); Pack Disabler maps it back when that is on.
-         net.minecraft.resources.Identifier model = com.vibeaddons.features.profileviewer.PvModels.find(e.id.replace(':', '-'));
+         // The repo lists many items as plain paper or a pickaxe, so the look comes from the model: Hypixel's vanilla
+         // pick, else its SkyBlock pack model (Pack Disabler maps it back when on), else the classic look.
+         String key = e.id.replace(':', '-');
+         Identifier model = e.model != null && "minecraft".equals(e.model.getNamespace()) && BuiltInRegistries.ITEM.containsKey(e.model)
+            ? e.model : PvModels.find(key);
+         if (model == null) {
+            model = PackDisabler.skyblockModels().get(key);
+            if (texture == null) {
+               texture = PackDisabler.headTexture(key);
+            }
+         }
          if (model != null) {
             s.set(DataComponents.ITEM_MODEL, model);
+         }
+         if (texture != null) {
+            s.set(DataComponents.PROFILE, ResolvableProfile.createResolved(new GameProfile(
+               UUID.nameUUIDFromBytes(texture.getBytes(StandardCharsets.UTF_8)), "VibeItem",
+               new PropertyMap(ImmutableMultimap.of("textures", new Property("textures", texture))))));
          }
       } catch (Exception ignored) {
       }
