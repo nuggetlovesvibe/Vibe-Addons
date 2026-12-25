@@ -110,4 +110,31 @@ class ItemToolsTest {
       assertEquals(java.util.List.of(bee, lion, wolf), PetsGrid.arrange(all, "", true));
       assertEquals(java.util.List.of(wolf), PetsGrid.arrange(all, "80 wol", false));
    }
+
+   @Test
+   void itemsThatSkipTheInventoryWentToASack() {
+      SackPickups s = new SackPickups();
+      s.taken("COBBLESTONE", "Cobblestone", 5, 10);
+      s.gained("COBBLESTONE", 2, 11);
+      assertTrue(s.sacked(13, 0).isEmpty());
+      assertEquals(List.of(new SackPickups.Pickup("COBBLESTONE", "Cobblestone", 3)), s.sacked(14, 0));
+      assertTrue(s.sacked(15, 0).isEmpty());
+      // Hypixel's message for the same items only adds what wasn't shown yet.
+      assertEquals(4, s.unseen("COBBLESTONE", 7, 5_000));
+      assertEquals(7, s.unseen("COBBLESTONE", 7, 5_000));
+   }
+
+   @Test
+   void itemsInTheInventoryAreNotSacked() {
+      SackPickups s = new SackPickups();
+      s.gained("COAL", 4, 10);
+      s.taken("COAL", "Coal", 4, 11);
+      assertTrue(s.sacked(30, 0).isEmpty());
+      // A gain from long ago doesn't explain a new pickup, and an old credit no longer counts.
+      s.gained("COAL", 1, 30);
+      s.sacked(40, 0);
+      s.taken("COAL", "Coal", 1, 41);
+      assertEquals(1, s.sacked(45, 0).size());
+      assertEquals(1, s.unseen("COAL", 1, SackPickups.CREDIT_MS + 1));
+   }
 }

@@ -37,7 +37,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
 
-/** Enchant Colours: colours enchantments in item lore by level (max, high, normal, low), with optional rainbow max. */
+/** Enchant Colours: colours enchantments in item lore by level (max, high, normal, low), ultimate enchants in rainbow. */
 public final class EnchantColors extends Feature {
    public static final EnchantColors INSTANCE = new EnchantColors();
    private static final String DATA_URL = "https://raw.githubusercontent.com/hannibal002/SkyHanni-REPO/main/constants/Enchants.json";
@@ -253,7 +253,7 @@ public final class EnchantColors extends Feature {
       for (Segment s : segs) {
          if (s.enchant == null) {
             line.append(Component.literal(s.text));
-         } else if (c.rainbowMax && s.level >= s.enchant.max && !s.enchant.ultimate() || c.rainbowUltimate && s.enchant.ultimate()) {
+         } else if (c.rainbowMax && s.level >= s.enchant.max && !s.enchant.ultimate() || c.ultimateRainbow && !c.customUltimate && s.enchant.ultimate()) {
             line.append(rainbow(s.text, c.boldMax || s.enchant.ultimate(), px, lineIndex));
          } else {
             line.append(Component.literal(s.text).withStyle(style(s.enchant, s.level)));
@@ -294,8 +294,9 @@ public final class EnchantColors extends Feature {
       public boolean numbers = false;
       public boolean boldMax = true;
       public boolean rainbowMax = false;
-      public boolean rainbowUltimate = false;
-      /** Off = Hypixel's pink. */
+      /** Not called rainbowUltimate: that name was saved as off in 1.34.41 to 1.34.48, when pink was the default. */
+      public boolean ultimateRainbow = true;
+      /** Wins over the rainbow. With both off, ultimate enchants are Hypixel's pink. */
       public boolean customUltimate = false;
       public int ultimateColor = 13;
       public float rainbowSpeed = 1.0F;
@@ -329,7 +330,7 @@ public final class EnchantColors extends Feature {
          this.rows.add(new Toggle("Levels as numbers", () -> c.numbers, v -> c.numbers = v));
          this.rows.add(new Toggle("Bold max level", () -> c.boldMax, v -> c.boldMax = v));
          this.rows.add(new Toggle("Rainbow max level", () -> c.rainbowMax, v -> c.rainbowMax = v));
-         this.rows.add(new Toggle("Rainbow ultimate enchants", () -> c.rainbowUltimate, v -> c.rainbowUltimate = v));
+         this.rows.add(new Toggle("Rainbow ultimate enchants", () -> c.ultimateRainbow, v -> c.ultimateRainbow = v));
          this.rows.add(new Slider("Rainbow speed", 0.1, 3.0, 0.1, () -> c.rainbowSpeed, v -> c.rainbowSpeed = (float)v, v -> String.format("%.1fx", v)));
          this.rows.add(new Slider("Rainbow saturation", 0.0, 1.0, 0.05, () -> c.rainbowSaturation, v -> c.rainbowSaturation = (float)v, v -> Math.round(v * 100) + "%"));
          this.rows.add(new Header("Colours"));
