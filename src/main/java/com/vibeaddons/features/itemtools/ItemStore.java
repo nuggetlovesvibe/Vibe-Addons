@@ -317,7 +317,7 @@ public final class ItemStore {
       return menu.toLowerCase(Locale.ROOT).replace(' ', '_') + ":";
    }
 
-   private static int page(String title) {
+   static int page(String title) {
       Matcher m = PAGE.matcher(title);
       return m.find() ? Integer.parseInt(m.group(1)) : 1;
    }
