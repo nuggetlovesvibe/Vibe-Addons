@@ -20,13 +20,14 @@ final class PvCollections {
 
    /** Category name to its collections, in Hypixel's order. Empty until loaded. */
    static final Map<String, List<Coll>> CATEGORIES = new LinkedHashMap<>();
-   private static boolean started;
+   private static volatile boolean started;
+   private static volatile long retryAt;
 
    private PvCollections() {
    }
 
    static void load() {
-      if (started) {
+      if (started || System.currentTimeMillis() < retryAt) {
          return;
       }
       started = true;
@@ -53,6 +54,7 @@ final class PvCollections {
                CATEGORIES.putAll(out);
             }
          } catch (Exception e) {
+            retryAt = System.currentTimeMillis() + 30_000;
             started = false;
          }
       });

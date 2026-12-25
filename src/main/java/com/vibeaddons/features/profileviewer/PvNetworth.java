@@ -16,7 +16,8 @@ import net.minecraft.world.item.ItemStack;
  * purse and bank. Our own calculation, so it won't match other sites exactly.
  */
 final class PvNetworth {
-   record Valued(ItemStack stack, double value) {
+   /** An item, what it's worth and the storage it's in. */
+   record Valued(ItemStack stack, double value, String where) {
    }
 
    final Map<String, Double> categories = new LinkedHashMap<>();
@@ -30,13 +31,10 @@ final class PvNetworth {
       }
    }
 
-   void items(String cat, List<ItemStack> list) {
-      for (ItemStack s : list) {
-         double v = value(s);
-         if (v > 0) {
-            this.add(cat, v);
-            this.top.add(new Valued(s, v));
-         }
+   void item(String cat, ItemStack s, double v, String where) {
+      if (v > 0) {
+         this.add(cat, v);
+         this.top.add(new Valued(s, v, where));
       }
    }
 

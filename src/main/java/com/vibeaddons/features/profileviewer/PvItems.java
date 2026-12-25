@@ -58,21 +58,39 @@ public final class PvItems {
    private PvItems() {
    }
 
-   /** One entry per slot; empty slots are ItemStack.EMPTY. */
-   public static List<ItemStack> decode(String b64) {
-      List<ItemStack> out = new ArrayList<>();
+   /** The raw items, one per slot (empty tags for empty slots). Safe on any thread. */
+   static List<CompoundTag> tags(String b64) {
       if (b64 == null || b64.isEmpty()) {
-         return out;
+         return List.of();
       }
+      List<CompoundTag> out = new ArrayList<>();
       try {
-         CompoundTag root = NbtIo.readCompressed(new ByteArrayInputStream(Base64.getDecoder().decode(b64)), NbtAccounter.unlimitedHeap());
-         ListTag list = root.getListOrEmpty("i");
+         ListTag list = NbtIo.readCompressed(new ByteArrayInputStream(Base64.getDecoder().decode(b64)), NbtAccounter.unlimitedHeap()).getListOrEmpty("i");
          for (int i = 0; i < list.size(); i++) {
-            out.add(list.get(i) instanceof CompoundTag c ? stack(c) : ItemStack.EMPTY);
+            out.add(list.get(i) instanceof CompoundTag c ? c : new CompoundTag());
          }
       } catch (Exception ignored) {
       }
       return out;
+   }
+
+   static List<ItemStack> stacks(List<CompoundTag> tags) {
+      List<ItemStack> out = new ArrayList<>(tags.size());
+      for (CompoundTag c : tags) {
+         ItemStack s;
+         try {
+            s = stack(c);
+         } catch (Exception e) {
+            s = ItemStack.EMPTY;
+         }
+         out.add(s);
+      }
+      return out;
+   }
+
+   /** One entry per slot; empty slots are ItemStack.EMPTY. */
+   public static List<ItemStack> decode(String b64) {
+      return stacks(tags(b64));
    }
 
    private static CompoundTag display0(CompoundTag tag) {
@@ -137,6 +155,8 @@ public final class PvItems {
             }
          }
       }
+      // SkyBlock lore already lists the stats, vanilla's "When in Main Hand" lines are wrong.
+      s.set(DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY);
       if (tag.getCompoundOrEmpty("ench").size() > 0 || tag.contains("ench")) {
          s.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
       }

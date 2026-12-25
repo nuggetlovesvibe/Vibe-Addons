@@ -161,27 +161,19 @@ public final class HypixelStats {
    }
 
    /**
-    * Loads every SkyBlock profile of a player for the Profile Viewer, always fresh. Calls back on the client thread with
-    * the answer and the player's {name, uuid}, or with an error to show.
+    * Loads every SkyBlock profile of a player for the Profile Viewer, always fresh. Calls back on a worker thread, so the
+    * answer (often several MB) can be taken apart without a stutter.
     */
    public static void profiles(String name, ProfilesCallback done) {
       WORKERS.execute(() -> {
-         JsonObject root = null;
          Account who = null;
-         String error = null;
          try {
             who = account(name.toLowerCase(Locale.ROOT));
-            root = request(who.uuid());
-         } catch (LookupException e) {
-            error = e.getMessage();
+            JsonObject root = request("profiles?uuid=" + who.uuid());
+            done.accept(root, who.name(), who.uuid(), null);
          } catch (Exception e) {
-            error = "lookup failed";
+            done.accept(null, who == null ? name : who.name(), "", e instanceof LookupException ? e.getMessage() : "lookup failed");
          }
-         JsonObject o = root;
-         String n = who == null ? name : who.name();
-         String id = who == null ? "" : who.uuid();
-         String err = error;
-         Minecraft.getInstance().execute(() -> done.accept(o, n, id, err));
       });
    }
 
@@ -190,9 +182,21 @@ public final class HypixelStats {
       void accept(JsonObject root, String name, String uuid, String error);
    }
 
+   /** Any other skyblock/ endpoint, such as "garden?profile=...". Calls back on a worker thread, with null if it failed. */
+   public static void data(String query, Consumer<JsonObject> done) {
+      WORKERS.execute(() -> {
+         JsonObject root = null;
+         try {
+            root = request(query);
+         } catch (Exception ignored) {
+         }
+         done.accept(root);
+      });
+   }
+
    private static PlayerStats fetch(String name) throws Exception {
       Account who = account(name);
-      PlayerStats s = PlayerStats.parse(request(who.uuid()), who.uuid());
+      PlayerStats s = PlayerStats.parse(request("profiles?uuid=" + who.uuid()), who.uuid());
       if (s == null) {
          throw new LookupException("no SkyBlock profile");
       }
@@ -211,11 +215,11 @@ public final class HypixelStats {
       }
    }
 
-   /** Hypixel's skyblock/profiles answer for a player. */
-   private static JsonObject request(String uuid) throws Exception {
+   /** Hypixel's answer to a skyblock/ request such as "profiles?uuid=...". */
+   private static JsonObject request(String query) throws Exception {
       checkReady();
       String k = key();
-      HttpResponse<String> res = send(HttpRequest.newBuilder(URI.create("https://api.hypixel.net/v2/skyblock/profiles?uuid=" + uuid)).header("API-Key", k));
+      HttpResponse<String> res = send(HttpRequest.newBuilder(URI.create("https://api.hypixel.net/v2/skyblock/" + query)).header("API-Key", k));
       int code = res.statusCode();
       if (code == 403) {
          keyRejected = true;
