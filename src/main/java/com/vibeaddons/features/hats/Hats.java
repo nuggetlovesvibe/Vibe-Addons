@@ -81,8 +81,12 @@ public final class Hats extends Feature {
       if (hat < 0 || hat >= HatModels.NAMES.length) {
          return -1;
       }
-      int rgb = RGB[flags >> 6 & 15];
-      return hat << 24 | (rgb < 0 ? HatModels.defaultColor(hat) : rgb);
+      return hat << 24 | rgb(hat, flags >> 6 & 15);
+   }
+
+   /** A hat's main colour with this colour setting. */
+   static int rgb(int hat, int color) {
+      return RGB[color] < 0 ? HatModels.defaultColor(hat) : RGB[color];
    }
 
    static int look(int entityId) {
@@ -123,7 +127,7 @@ public final class Hats extends Feature {
       protected void buildRows() {
          Config c = Config.get();
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
-         this.rows.add(new Dropdown("Hat", HatModels.NAMES, () -> c.hat, v -> c.hat = v));
+         this.rows.add(new PictureGrid("Hat", HatModels.NAMES, () -> c.hat, v -> c.hat = v, HatIcons::draw));
          this.rows.add(new Dropdown("Colour", COLORS, () -> c.color, v -> c.color = v));
          this.rows.add(new Slider("Size", 0.6, 1.5, 0.05, () -> c.size, v -> c.size = (float)v, v -> Math.round(v * 100.0) + "%"));
          this.rows.add(new Slider("Height", -2.0, 4.0, 0.25, () -> c.height, v -> c.height = (float)v, v -> String.format(Locale.ROOT, "%.2f", v)));

@@ -19,8 +19,8 @@ public final class HatLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("vibeaddons", "textures/entity/hat.png");
    private static final int FULL_BRIGHT = 0xF000F0;
    /** Corner numbers of each face: bit 0 = x1, bit 1 = y1, bit 2 = z1. */
-   private static final int[][] FACES = {{0, 2, 3, 1}, {4, 5, 7, 6}, {0, 1, 5, 4}, {2, 6, 7, 3}, {0, 4, 6, 2}, {1, 3, 7, 5}};
-   private static final float[][] NORMALS = {{0, 0, -1}, {0, 0, 1}, {0, -1, 0}, {0, 1, 0}, {-1, 0, 0}, {1, 0, 0}};
+   static final int[][] FACES = {{0, 2, 3, 1}, {4, 5, 7, 6}, {0, 1, 5, 4}, {2, 6, 7, 3}, {0, 4, 6, 2}, {1, 3, 7, 5}};
+   static final float[][] NORMALS = {{0, 0, -1}, {0, 0, 1}, {0, -1, 0}, {0, 1, 0}, {-1, 0, 0}, {1, 0, 0}};
    private static boolean failed;
 
    public HatLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) {
@@ -109,7 +109,7 @@ public final class HatLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
       }
    }
 
-   private static int shade(int color, int main) {
+   static int shade(int color, int main) {
       return switch (color) {
          case HatModels.MAIN -> main;
          case HatModels.DARK -> scale(main, 0.72F);
@@ -118,7 +118,7 @@ public final class HatLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
       };
    }
 
-   private static int scale(int rgb, float f) {
+   static int scale(int rgb, float f) {
       int r = Math.min(255, Math.round((rgb >> 16 & 255) * f));
       int g = Math.min(255, Math.round((rgb >> 8 & 255) * f));
       int b = Math.min(255, Math.round((rgb & 255) * f));
