@@ -25,4 +25,21 @@ class HatsTest {
       assertEquals(-1, Hats.unpack(CosmeticFlags.KIPPY_HAT | CatSync.EARS));
       assertEquals(-1, Hats.unpack(31 << 1), "a hat from a newer version");
    }
+
+   @Test
+   void everyHatHasAPictureInsideItsOwnCell() {
+      int t = 32;
+      int[] sheet = HatIcons.render(t, 0);
+      for (int h = 0; h < HatModels.NAMES.length; h++) {
+         int drawn = 0;
+         for (int y = 0; y < t; y++) {
+            for (int x = 0; x < t; x++) {
+               boolean on = sheet[(h / HatIcons.COLS * t + y) * t * HatIcons.COLS + h % HatIcons.COLS * t + x] != 0;
+               drawn += on ? 1 : 0;
+               assertTrue(!on || x > 0 && y > 0 && x < t - 1 && y < t - 1, HatModels.NAMES[h] + " is cut off");
+            }
+         }
+         assertTrue(drawn > 40, HatModels.NAMES[h] + " is empty");
+      }
+   }
 }
