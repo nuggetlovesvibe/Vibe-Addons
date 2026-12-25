@@ -32,6 +32,17 @@ public class MenuSettingsScreen extends VibeScreen {
       }
       this.rows.add(new Slider("Dim game behind menu", 0.0, 80.0, 5.0, () -> c.dim, v -> c.dim = (int)Math.round(v), v -> Math.round(v) + "%"));
       this.rows.add(new Toggle("Smooth edges", () -> c.smooth, v -> c.smooth = v));
+      this.rows.add(new Header("Use this look everywhere"));
+      this.rows.add(new Toggle("Apply menu look to overlays", () -> c.syncLook, v -> {
+         c.syncLook = v;
+         this.rebuild();
+      }));
+      if (c.syncLook) {
+         this.rows.add(new Toggle("Custom Scoreboard", () -> c.syncScoreboard, v -> c.syncScoreboard = v));
+         this.rows.add(new Toggle("Storage Overlay", () -> c.syncStorage, v -> c.syncStorage = v));
+         this.rows.add(new Toggle("Inventory, chests and Pets", () -> c.syncInventory, v -> c.syncInventory = v));
+         this.rows.add(new Toggle("Other HUDs and bubbles", () -> c.syncHuds, v -> c.syncHuds = v));
+      }
       this.rows.add(new Header("Fonts"));
       this.rows.add(new Dropdown("Menu font", Fonts.NAMES, () -> c.font, v -> c.font = v));
       this.rows.add(new Dropdown("HUD font", Fonts.HUD_NAMES, () -> c.hudFont, v -> c.hudFont = v));

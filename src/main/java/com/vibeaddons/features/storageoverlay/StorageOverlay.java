@@ -540,9 +540,14 @@ public final class StorageOverlay extends Feature {
       return com.vibeaddons.core.ui.PanelBackground.alpha(argb, a);
    }
 
+   /** PanelBackground type in use: the module's own, or the menu's look. */
+   private static int background() {
+      return com.vibeaddons.core.ui.PanelBackground.type(c().background, com.vibeaddons.core.ui.Theme.Sync.STORAGE);
+   }
+
    /** The Transparent background: no panel, page boxes or darkening, just the slots over the game. */
    public static boolean transparent() {
-      return c().background == com.vibeaddons.core.ui.PanelBackground.TRANSPARENT;
+      return background() == com.vibeaddons.core.ui.PanelBackground.TRANSPARENT;
    }
 
    /** Page / inventory box colour at the "Page box opacity" setting. */
@@ -552,7 +557,7 @@ public final class StorageOverlay extends Feature {
 
    private static void drawBackground(GuiGraphicsExtractor g, int x, int y, int w, int h) {
       Config c = c();
-      com.vibeaddons.core.ui.PanelBackground.draw(g, x, y, w, h, c.background, c.gradientTop, c.gradientBottom, c.opacity, c.radius, c.outline, c.accentOutline);
+      com.vibeaddons.core.ui.PanelBackground.draw(g, x, y, w, h, background(), c.gradientTop, c.gradientBottom, c.opacity, c.radius, c.outline, c.accentOutline);
    }
 
    /** Slot square colour at the "Slot brightness" setting (25% = the original 0x23232B); the open page is tinted purple. */
@@ -907,21 +912,25 @@ public final class StorageOverlay extends Feature {
          this.rows.add(new Toggle("Keep overlay open on pages", () -> c.keepOpen, v -> c.keepOpen = v));
          this.rows.add(new Slider("Pages per row", 1.0, 5.0, 1.0, () -> c.columns, v -> c.columns = (int)Math.round(v), v -> String.valueOf(Math.round(v))));
          this.rows.add(new Header("Background"));
-         this.rows.add(new Dropdown("Background", BACKGROUNDS, () -> c.background, v -> {
-            c.background = v;
-            this.rebuild();
-         }));
-         if (c.background == 1) {
-            this.rows.add(new ColorPicker("Gradient top color", () -> c.gradientTop, v -> c.gradientTop = v));
-            this.rows.add(new ColorPicker("Gradient bottom color", () -> c.gradientBottom, v -> c.gradientBottom = v));
-         }
-         if (c.background != 3) {
-            if (!transparent()) {
-               this.rows.add(new Slider("Background opacity", 20.0, 100.0, 1.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
+         if (com.vibeaddons.core.ui.Theme.syncs(com.vibeaddons.core.ui.Theme.Sync.STORAGE)) {
+            this.rows.add(com.vibeaddons.core.ui.PanelBackground.syncRow(this));
+         } else {
+            this.rows.add(new Dropdown("Background", BACKGROUNDS, () -> c.background, v -> {
+               c.background = v;
+               this.rebuild();
+            }));
+            if (c.background == 1) {
+               this.rows.add(new ColorPicker("Gradient top color", () -> c.gradientTop, v -> c.gradientTop = v));
+               this.rows.add(new ColorPicker("Gradient bottom color", () -> c.gradientBottom, v -> c.gradientBottom = v));
             }
-            this.rows.add(new Slider("Corner roundness", 0.0, 14.0, 1.0, () -> c.radius, v -> c.radius = (int)Math.round(v), v -> String.valueOf(Math.round(v))));
-            this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));
-            this.rows.add(new Toggle("Outline in accent color", () -> c.accentOutline, v -> c.accentOutline = v));
+            if (c.background != 3) {
+               if (!transparent()) {
+                  this.rows.add(new Slider("Background opacity", 20.0, 100.0, 1.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
+               }
+               this.rows.add(new Slider("Corner roundness", 0.0, 14.0, 1.0, () -> c.radius, v -> c.radius = (int)Math.round(v), v -> String.valueOf(Math.round(v))));
+               this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));
+               this.rows.add(new Toggle("Outline in accent color", () -> c.accentOutline, v -> c.accentOutline = v));
+            }
          }
          this.rows.add(new ColorPicker("Page name colour", () -> c.labelColor, v -> c.labelColor = v));
          this.rows.add(new Header("Slots"));

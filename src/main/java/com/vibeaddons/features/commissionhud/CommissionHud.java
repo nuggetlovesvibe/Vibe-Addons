@@ -286,7 +286,7 @@ public final class CommissionHud extends Feature {
    private static void drawPanel(GuiGraphicsExtractor g, List<CommissionEntry> entries) {
       CommissionHudConfig c = c();
       int[] sz = size(entries);
-      if (HudStyle.clear(c.transparent) || HudStyle.themed()) {
+      if (HudStyle.clear(c.transparent) || HudStyle.themed() || HudStyle.menuLook()) {
          com.vibeaddons.core.hud.HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline, c.transparent);
       } else {
       if (c.background) {

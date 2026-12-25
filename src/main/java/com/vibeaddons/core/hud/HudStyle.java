@@ -96,6 +96,22 @@ public final class HudStyle {
       return own || Theme.get().transparentHuds;
    }
 
+   /** True when HUD boxes use the menu's background instead of their own (Menu Settings). */
+   public static boolean menuLook() {
+      return Theme.syncs(Theme.Sync.HUDS);
+   }
+
+   /** The menu's background as a HUD box. Follows the menu's opacity, or the all-HUDs opacity when that's on. */
+   public static void menuBox(GuiGraphicsExtractor g, int w, int h, float fade) {
+      menuBox(g, 0, 0, w, h, fade);
+   }
+
+   private static void menuBox(GuiGraphicsExtractor g, int x, int y, int w, int h, float fade) {
+      if (!clear(false)) {
+         Theme.hudPanel(g, x, y, w, h, opacity(Theme.get().opacity), Math.max(0.0F, Math.min(1.0F, fade)));
+      }
+   }
+
    public static void box(GuiGraphicsExtractor g, int x, int y, int w, int h, int opacity, boolean outline) {
       box(g, x, y, w, h, opacity, outline, -1);
    }
@@ -103,6 +119,11 @@ public final class HudStyle {
    /** {@code radius}: corner radius for the rounded styles (Wabi, Vibe), -1 for the style's default; e.g. a HUD's own Corner Roundness setting. */
    public static void box(GuiGraphicsExtractor g, int x, int y, int w, int h, int opacity, boolean outline, int radius) {
       if (clear(false)) {
+         return;
+      }
+      // Opacity 0 = this HUD's background is off, so it stays off.
+      if (menuLook() && opacity > 0) {
+         menuBox(g, x, y, w, h, 1.0F);
          return;
       }
       opacity = opacity(opacity);

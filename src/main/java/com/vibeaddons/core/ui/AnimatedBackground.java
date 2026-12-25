@@ -22,7 +22,11 @@ public final class AnimatedBackground {
    private static final Identifier ID = VibeAddons.id("dynamic/menu_background");
    private static DynamicTexture tex;
    private static Worker worker;
-   private static int users;
+   private static volatile int users;
+   /** When it was last drawn, so panels outside our own screens (HUDs, storage, inventory) keep it running too. */
+   private static volatile long lastDrawn;
+   private static final long IDLE_NANOS = 2_000_000_000L;
+   private static boolean haveFrame;
 
    private AnimatedBackground() {
    }
@@ -41,57 +45,74 @@ public final class AnimatedBackground {
       s.vaporSpeed = 0.5F + r.nextFloat();
       s.brightness = 0.8F + r.nextFloat() * 0.5F;
       s.clamp();
+      settings = s;
       Worker w = worker;
       if (w != null) {
          w.settings = s;
-      } else {
-         pending = s;
       }
    }
 
-   private static GalaxySettings pending;
+   /** The current look. */
+   private static GalaxySettings settings;
 
    static void acquire() {
+      users++;
+      start();
+   }
+
+   /** The worker stops by itself once nothing has drawn it for a moment. */
+   static void release() {
+      if (users > 0) {
+         users--;
+      }
+   }
+
+   private static void start() {
+      lastDrawn = System.nanoTime();
+      if (worker != null && worker.running) {
+         return;
+      }
       if (tex == null) {
          tex = new DynamicTexture(() -> "vibeaddons menu background", W, H, false);
          Minecraft.getInstance().getTextureManager().register(ID, tex);
       }
-      if (users++ == 0) {
-         worker = new Worker(pending != null ? pending : randomDefault());
-         pending = null;
-         Thread th = new Thread(worker, "Vibe Addons background");
-         th.setDaemon(true);
-         th.setPriority(Thread.MIN_PRIORITY + 1);
-         th.start();
+      if (settings == null) {
+         reroll();
       }
+      worker = new Worker(settings);
+      Thread th = new Thread(worker, "Vibe Addons background");
+      th.setDaemon(true);
+      th.setPriority(Thread.MIN_PRIORITY + 1);
+      th.start();
    }
 
-   static void release() {
-      if (users > 0 && --users == 0 && worker != null) {
-         pending = worker.settings;
-         worker.running = false;
-         worker = null;
+   /** Draws the animated galaxy stretched over a rounded rectangle, then a darkening overlay on top. {@code alpha} fades all of it. */
+   public static void drawIn(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int overlay, float alpha) {
+      if (w <= 0 || h <= 0) {
+         return;
       }
+      start();
+      worker.upload();
+      r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+      if (!haveFrame) {
+         Draw.roundFill(g, x, y, w, h, r, VibeScreen.alpha(0xF0050A0C, alpha));
+         return;
+      }
+      int tint = PanelBackground.alpha(0xFFFFFF, alpha);
+      // Corner rows are pulled in one by one; the texture is treated as w x h so each row picks its own strip.
+      for (int i = 0; i < r; i++) {
+         int in = Draw.inset(r, i);
+         strip(g, x, y, w, h, in, i, 1, tint);
+         strip(g, x, y, w, h, in, h - 1 - i, 1, tint);
+      }
+      strip(g, x, y, w, h, 0, r, h - 2 * r, tint);
+      Draw.roundFill(g, x, y, w, h, r, VibeScreen.alpha(overlay, alpha));
    }
 
-   private static GalaxySettings randomDefault() {
-      reroll();
-      GalaxySettings s = pending;
-      pending = null;
-      return s;
-   }
-
-   /** Draws the animated galaxy stretched over a rectangle, then a darkening overlay on top. */
-   public static void drawIn(GuiGraphicsExtractor g, int x, int y, int w, int h, int overlay) {
-      Worker wk = worker;
-      if (wk != null) {
-         wk.upload();
-      }
-      if (wk != null && wk.haveFrame) {
-         g.blit(RenderPipelines.GUI_TEXTURED, ID, x, y, 0.0F, 0.0F, w, h, W, H, W, H);
-         g.fill(x, y, x + w, y + h, overlay);
-      } else {
-         g.fill(x, y, x + w, y + h, 0xF0050A0C);
+   private static void strip(GuiGraphicsExtractor g, int x, int y, int w, int h, int inset, int row, int rows, int tint) {
+      int sw = w - 2 * inset;
+      if (sw > 0 && rows > 0) {
+         g.blit(RenderPipelines.GUI_TEXTURED, ID, x + inset, y + row, (float)inset, (float)row, sw, rows, sw, rows, w, h, tint);
       }
    }
 
@@ -102,7 +123,6 @@ public final class AnimatedBackground {
       private int[] back = new int[W * H];
       private int[] front = new int[W * H];
       private boolean fresh;
-      boolean haveFrame;
 
       Worker(GalaxySettings s) {
          this.settings = s;
@@ -112,6 +132,10 @@ public final class AnimatedBackground {
       public void run() {
          while (this.running) {
             long begin = System.nanoTime();
+            if (users == 0 && begin - lastDrawn > IDLE_NANOS) {
+               this.running = false;
+               return;
+            }
             GalaxySettings s = this.settings;
             double t = (begin - this.start) / 1.0E9;
             try {
@@ -150,7 +174,7 @@ public final class AnimatedBackground {
             }
          }
          tex.upload();
-         this.haveFrame = true;
+         haveFrame = true;
       }
    }
 }

@@ -65,6 +65,12 @@ public final class Theme {
       public int hudOpacity = 60;
       /** No box or outline on any HUD or bubble, whatever their own settings. */
       public boolean transparentHuds = false;
+      /** Overlays below are drawn with the menu's own background instead of their own (see {@link #syncs}). */
+      public boolean syncLook = false;
+      public boolean syncScoreboard = true;
+      public boolean syncStorage = true;
+      public boolean syncInventory = true;
+      public boolean syncHuds = true;
       public int background = GLASS;
       /** Gradient background colours (Palette values). */
       public int gradientTop = 17;
@@ -139,6 +145,22 @@ public final class Theme {
       get().lastScroll = scroll;
    }
 
+   /** Things that can take over the menu's look. */
+   public enum Sync {
+      SCOREBOARD, STORAGE, INVENTORY, HUDS
+   }
+
+   /** True when this overlay uses the menu's background, colours, opacity and corners instead of its own. */
+   public static boolean syncs(Sync what) {
+      Config c = get();
+      return c.syncLook && switch (what) {
+         case SCOREBOARD -> c.syncScoreboard;
+         case STORAGE -> c.syncStorage;
+         case INVENTORY -> c.syncInventory;
+         case HUDS -> c.syncHuds;
+      };
+   }
+
    public static int accent() {
       return Palette.argb(get().accent);
    }
@@ -202,28 +224,33 @@ public final class Theme {
 
    /** Fills a window/panel with the chosen background, rounded. */
    public static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-      panel(g, x, y, w, h, get().background);
+      panel(g, x, y, w, h, get().background, get().opacity, 1.0F);
+   }
+
+   /** The same panel for a HUD, at its own opacity (0-100); {@code fade} 0-1 fades all of it for animations. */
+   public static void hudPanel(GuiGraphicsExtractor g, int x, int y, int w, int h, int opacity, float fade) {
+      panel(g, x, y, w, h, get().background, opacity, fade);
    }
 
    /** A panel drawn over other content: never transparent, so what's underneath doesn't show through. */
    public static void popup(GuiGraphicsExtractor g, int x, int y, int w, int h) {
       int bg = get().background;
-      panel(g, x, y, w, h, bg == TRANSPARENT ? GLASS : bg);
+      panel(g, x, y, w, h, bg == TRANSPARENT ? GLASS : bg, get().opacity, 1.0F);
    }
 
-   private static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h, int background) {
+   private static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h, int background, int opacity, float fade) {
       Config c = get();
       int r = radius() + 2;
-      float a = c.opacity / 100.0F;
+      float a = opacity / 100.0F;
       int base = mix(0xFF0E0E13, accent() | 0xFF000000, 0.05F);
       switch (background) {
          case TRANSPARENT -> {
          }
-         case GALAXY -> AnimatedBackground.drawIn(g, x, y, w, h, withAlpha(0x000000, Math.min(0.92F, a * 0.85F)));
-         case GRADIENT -> Draw.roundGradient(g, x, y, w, h, r, withAlpha(mix(base, Palette.argb(c.gradientTop), 0.55F), a), withAlpha(mix(base, Palette.argb(c.gradientBottom), 0.55F), a));
-         default -> Draw.roundFill(g, x, y, w, h, r, withAlpha(base, a));
+         case GALAXY -> AnimatedBackground.drawIn(g, x, y, w, h, r, withAlpha(0x000000, Math.min(0.92F, a * 0.85F)), fade);
+         case GRADIENT -> Draw.roundGradient(g, x, y, w, h, r, withAlpha(mix(base, Palette.argb(c.gradientTop), 0.55F), a * fade), withAlpha(mix(base, Palette.argb(c.gradientBottom), 0.55F), a * fade));
+         default -> Draw.roundFill(g, x, y, w, h, r, withAlpha(base, a * fade));
       }
-      Draw.roundOutline(g, x, y, w, h, r, 0x24FFFFFF);
+      Draw.roundOutline(g, x, y, w, h, r, VibeScreen.alpha(0x24FFFFFF, fade));
    }
 
    /** Dims the game behind a menu. */
