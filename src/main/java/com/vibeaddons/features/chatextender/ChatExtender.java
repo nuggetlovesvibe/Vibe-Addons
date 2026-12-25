@@ -14,6 +14,8 @@ public final class ChatExtender extends Feature {
 
    public static final class Config {
       public int size = 3;
+      /** Keep the messages when you leave a server. */
+      public boolean keep = false;
    }
 
    private static Config config;
@@ -44,6 +46,10 @@ public final class ChatExtender extends Feature {
       c();
    }
 
+   public static boolean keep() {
+      return INSTANCE.isEnabled() && c().keep;
+   }
+
    /** The chat line limit to use in place of vanilla's 100. */
    public static int limit(int vanilla) {
       if (!INSTANCE.isEnabled()) {
@@ -61,6 +67,7 @@ public final class ChatExtender extends Feature {
             Config c = c();
             this.rows.add(new Toggle("Enabled", ChatExtender.INSTANCE::isEnabled, ChatExtender.INSTANCE::setEnabled));
             this.rows.add(new Dropdown("Chat saved", SIZES, () -> c.size, v -> c.size = v));
+            this.rows.add(new Toggle("Keep chat after disconnecting", () -> c.keep, v -> c.keep = v));
          }
 
          @Override

@@ -24,9 +24,10 @@ public final class SoundToggles extends Feature {
    /** muted() per sound id for the current muted set, so no id/group strings are built for every sound played. */
    private static final java.util.Map<Identifier, Boolean> ID_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
    private static Set<String> idCacheFor;
+   private static final java.util.Map<Identifier, Level> LEVEL_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
 
    private SoundToggles() {
-      super("soundtoggles", "Sound Toggles", "Turn Minecraft sounds off all at once, by group, or one by one (with search)", Category.MISC, false);
+      super("soundtoggles", "Sound Toggles", "Turn sounds off all at once, by group or one by one, or right-click one to change its volume and pitch", Category.MISC, false);
    }
 
    @Override
@@ -98,6 +99,45 @@ public final class SoundToggles extends Feature {
       return hit;
    }
 
+   /** Volume and pitch multipliers for this sound (its own times its group's), or null when they're unchanged. */
+   private static Level level(SoundInstance sound) {
+      if (!INSTANCE.isEnabled() || sound == null || c().levels.isEmpty()) {
+         return null;
+      }
+      Identifier id = sound.getIdentifier();
+      if (id == null) {
+         return null;
+      }
+      Level l = LEVEL_CACHE.get(id);
+      if (l == null) {
+         Level own = c().levels.get(id.toString());
+         Level grp = c().levels.get("group:" + group(id));
+         l = new Level();
+         l.volume = (own == null ? 1.0F : own.volume) * (grp == null ? 1.0F : grp.volume);
+         l.pitch = (own == null ? 1.0F : own.pitch) * (grp == null ? 1.0F : grp.pitch);
+         if (LEVEL_CACHE.size() > 4096) {
+            LEVEL_CACHE.clear();
+         }
+         LEVEL_CACHE.put(id, l);
+      }
+      return l;
+   }
+
+   public static float volume(SoundInstance sound, float volume) {
+      Level l = level(sound);
+      return l == null ? volume : volume * l.volume;
+   }
+
+   public static float pitch(SoundInstance sound, float pitch) {
+      Level l = level(sound);
+      return l == null ? pitch : pitch * l.pitch;
+   }
+
+   private static void changed() {
+      mutedCache = null;
+      LEVEL_CACHE.clear();
+   }
+
    /** Every sound the game knows: built-in ones plus resource-pack (server pack) sounds. */
    static List<Identifier> allSounds() {
       Set<Identifier> out = new TreeSet<>();
@@ -109,16 +149,26 @@ public final class SoundToggles extends Feature {
       return new ArrayList<>(out);
    }
 
+   /** Multipliers, 1 = as the game plays it. */
+   public static final class Level {
+      public float volume = 1.0F;
+      public float pitch = 1.0F;
+   }
+
    public static final class Config {
       private static Config instance;
       public boolean muteAll = false;
       /** Sound ids ("minecraft:block.stone.break") and groups ("group:block"). */
       public List<String> muted = new ArrayList<>();
+      /** Volume and pitch by the same keys as {@link #muted}. */
+      public java.util.Map<String, Level> levels = new java.util.concurrent.ConcurrentHashMap<>();
 
       public static Config get() {
          if (instance == null) {
             instance = JsonConfig.load("soundtoggles", Config.class, Config::new);
             if (instance.muted == null) instance.muted = new ArrayList<>();
+            // Played from the sound thread too, so it must stay a concurrent map after loading.
+            instance.levels = instance.levels == null ? new java.util.concurrent.ConcurrentHashMap<>() : new java.util.concurrent.ConcurrentHashMap<>(instance.levels);
          }
          return instance;
       }
@@ -131,6 +181,8 @@ public final class SoundToggles extends Feature {
    static final class SettingsScreen extends VibeScreen {
       private String query = "";
       private TextInput search;
+      /** Rows that open a volume and pitch screen on right-click. */
+      private final java.util.Map<Row, String[]> levelRows = new java.util.IdentityHashMap<>();
 
       SettingsScreen(Screen parent) {
          super("Sound Toggles", parent);
@@ -143,19 +195,42 @@ public final class SoundToggles extends Feature {
 
       private Toggle toggle(String label, String key) {
          Config c = Config.get();
-         return new Toggle(label, () -> !c.muted.contains(key), v -> {
+         Level l = c.levels.get(key);
+         String shown = l == null ? label : label + " §7(" + describe(l) + ")";
+         Toggle t = new Toggle(shown, () -> !c.muted.contains(key), v -> {
             c.muted.remove(key);
             if (!v) {
                c.muted.add(key);
             }
             mutedCache = null;
          });
+         this.levelRows.put(t, new String[]{label, key});
+         return t;
+      }
+
+      private static String describe(Level l) {
+         String v = Math.round(l.volume * 100.0F) + "%";
+         return l.pitch == 1.0F ? v : v + ", pitch " + Math.round(l.pitch * 100.0F) + "%";
+      }
+
+      @Override
+      public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent e, boolean doubleClick) {
+         if (com.vibeaddons.core.util.Keys.button(e) == 1 && this.openDropdown == null) {
+            Row r = this.rowAt(e.x(), e.y());
+            String[] sound = r == null ? null : this.levelRows.get(r);
+            if (sound != null) {
+               this.minecraft.gui.setScreen(new LevelScreen(this, sound[0], sound[1]));
+               return true;
+            }
+         }
+         return super.mouseClicked(e, doubleClick);
       }
 
       @Override
       protected void buildRows() {
          Config c = Config.get();
          List<Identifier> sounds = allSounds();
+         this.levelRows.clear();
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Toggle("Mute ALL sounds", () -> c.muteAll, v -> c.muteAll = v));
          this.rows.add(new Link("Unmute everything", () -> c.muted.size() + " muted", () -> {
@@ -164,7 +239,13 @@ public final class SoundToggles extends Feature {
             this.rebuild();
             return null;
          }));
-         this.rows.add(new Header("Groups (on = plays)"));
+         this.rows.add(new Link("Reset every volume and pitch", () -> c.levels.size() + " changed", () -> {
+            c.levels.clear();
+            changed();
+            this.rebuild();
+            return null;
+         }));
+         this.rows.add(new Header("Groups (right-click: volume and pitch)"));
          Set<String> groups = new TreeSet<>();
          for (Identifier id : sounds) {
             groups.add(group(id));
@@ -177,7 +258,7 @@ public final class SoundToggles extends Feature {
             this.rebuild();
             this.typing = this.search;
          });
-         this.rows.add(new Header("Single sounds (on = plays)"));
+         this.rows.add(new Header("Single sounds (right-click: volume and pitch)"));
          this.rows.add(this.search);
          String[] words = this.query.toLowerCase(Locale.ROOT).trim().split("\\s+");
          int shown = 0;
@@ -214,7 +295,7 @@ public final class SoundToggles extends Feature {
       @Override
       protected boolean reset() {
          JsonConfig.assign(Config.get(), new Config());
-         mutedCache = null;
+         changed();
          this.rebuild();
          return true;
       }
@@ -222,7 +303,66 @@ public final class SoundToggles extends Feature {
       @Override
       protected void save() {
          Config.get().save();
-         mutedCache = null;
+         changed();
+      }
+   }
+
+   /** Volume and pitch of one sound or group. */
+   static final class LevelScreen extends VibeScreen {
+      private final String key;
+
+      LevelScreen(Screen parent, String label, String key) {
+         super(label, parent);
+         this.key = key;
+      }
+
+      private Level level() {
+         Level l = Config.get().levels.get(this.key);
+         return l == null ? new Level() : l;
+      }
+
+      private void set(float volume, float pitch) {
+         if (volume == 1.0F && pitch == 1.0F) {
+            Config.get().levels.remove(this.key);
+         } else {
+            Level l = new Level();
+            l.volume = volume;
+            l.pitch = pitch;
+            Config.get().levels.put(this.key, l);
+         }
+         changed();
+      }
+
+      @Override
+      protected void buildRows() {
+         this.rows.add(new Slider("Volume", 0.0, 2.0, 0.05, () -> this.level().volume, v -> this.set((float)v, this.level().pitch), v -> Math.round(v * 100.0) + "%"));
+         this.rows.add(new Slider("Pitch", 0.5, 2.0, 0.05, () -> this.level().pitch, v -> this.set(this.level().volume, (float)v), v -> Math.round(v * 100.0) + "%"));
+         if (!this.key.startsWith("group:")) {
+            this.rows.add(new Action("Play it", () -> {
+               Identifier id = Identifier.tryParse(this.key);
+               if (id != null) {
+                  Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                     net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id), 1.0F, 1.0F));
+               }
+            }));
+         }
+      }
+
+      @Override
+      protected boolean canReset() {
+         return true;
+      }
+
+      @Override
+      protected boolean reset() {
+         this.set(1.0F, 1.0F);
+         this.rebuild();
+         return true;
+      }
+
+      @Override
+      protected void save() {
+         Config.get().save();
       }
    }
 }

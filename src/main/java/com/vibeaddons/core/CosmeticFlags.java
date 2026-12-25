@@ -70,7 +70,7 @@ public final class CosmeticFlags {
    }
 
    private static int own() {
-      return (KippyHatFeature.INSTANCE.isEnabled() ? KIPPY_HAT : 0) | com.vibeaddons.features.catcosmetics.CatSync.flags();
+      return (KippyHatFeature.INSTANCE.isEnabled() && !com.vibeaddons.features.hats.Hats.INSTANCE.isEnabled() ? KIPPY_HAT : 0) | com.vibeaddons.features.hats.Hats.flags() | com.vibeaddons.features.catcosmetics.CatSync.flags();
    }
 
    /** Whether another player (by entity id) has this cosmetic on. */

@@ -143,6 +143,40 @@ public final class CapeLoader {
       });
    }
 
+   /** Longest side of a picture on the HUD, and of a GIF there (each frame is its own texture, so it stays smaller). */
+   private static final int PICTURE_SIDE = 1024;
+   private static final int GIF_SIDE = 320;
+
+   /** Loads a link (page links too) or a file on this PC, sized for the HUD. */
+   public static void loadPicture(String source, CapeImage img) {
+      POOL.execute(() -> {
+         try {
+            byte[] data;
+            if (source.regionMatches(true, 0, "http", 0, 4)) {
+               String url = normalize(source);
+               data = fetch(Files.exists(cacheFile(url)) ? url : resolve(url));
+            } else {
+               Path f = Path.of(source);
+               if (!Files.isRegularFile(f)) {
+                  throw new Exception("file not found");
+               }
+               if (Files.size(f) > MAX_BYTES) {
+                  throw new Exception("file is over 28 MB");
+               }
+               data = Files.readAllBytes(f);
+            }
+            boolean gif = data.length > 6 && data[0] == 'G' && data[1] == 'I' && data[2] == 'F';
+            Decoded d = decode(data, gif ? GIF_SIDE : PICTURE_SIDE, MAX_FRAMES);
+            Minecraft.getInstance().execute(() -> upload(source, d, img));
+         } catch (Throwable t) {
+            img.error = t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage();
+            img.state = CapeImage.State.FAILED;
+            // Not the source: a file path can hold the player's real name.
+            LOG.warn("Picture HUD: couldn't load a picture: {}", t.getClass().getSimpleName());
+         }
+      });
+   }
+
    public static void release(CapeImage img) {
       img.released = true;
       Identifier[] ids = img.ids;

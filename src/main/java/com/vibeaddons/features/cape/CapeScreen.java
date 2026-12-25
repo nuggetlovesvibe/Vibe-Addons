@@ -8,17 +8,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 /** Cape wardrobe: your character from behind wearing the cape, arrows to flip through saved capes, Edit for the fit. */
 public class CapeScreen extends CapeBaseScreen {
    private static final int CARD_W = 170;
    private static final int BTN = 16;
-   private static final float DEG = (float)(Math.PI / 180.0);
    /** Body rotation of the preview; 0 shows the back. Drag to spin. */
    private float spin;
    private boolean spinning;
@@ -107,7 +101,7 @@ public class CapeScreen extends CapeBaseScreen {
       g.text(this.font, count, x + w - 8 - this.font.width(count), y + 8, TEXT_DIM, false);
 
       this.view = new int[]{x + 4, y + 22, x + w - 4, y + h - 26};
-      this.drawPlayer(g, this.view[0], this.view[1], this.view[2], this.view[3]);
+      com.vibeaddons.core.ui.PlayerPreview.draw(g, this.view[0], this.view[1], this.view[2], this.view[3], this.spin);
       if (c.url.isEmpty()) {
          String t = "No cape on";
          g.text(this.font, t, x + (w - this.font.width(t)) / 2, y + h / 2, TEXT_DIM, false);
@@ -133,30 +127,6 @@ public class CapeScreen extends CapeBaseScreen {
       Draw.roundOutline(g, r[0], r[1], r[2] - r[0], r[3] - r[1], 3, BORDER);
       int tw = this.font.width(label);
       g.text(this.font, label, r[0] + (r[2] - r[0] - tw) / 2, r[1] + (r[3] - r[1] - 8) / 2, active ? TEXT : TEXT_DIM, false);
-   }
-
-   /** Your character, seen from behind by default, inside the given box. */
-   private void drawPlayer(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) {
-      Minecraft mc = Minecraft.getInstance();
-      LocalPlayer p = mc.player;
-      if (p == null) {
-         return;
-      }
-      try {
-         EntityRenderState st = mc.getEntityRenderDispatcher().getRenderer(p).createRenderState(p, 1.0F);
-         st.nameTag = null;
-         if (st instanceof LivingEntityRenderState l) {
-            l.bodyRot = this.spin;
-            l.yRot = 0.0F;
-            l.xRot = 0.0F;
-         }
-         float size = (y1 - y0) * 0.4F;
-         Vector3f offset = new Vector3f(0.0F, p.getBbHeight() / 2.0F + 0.0625F * p.getScale(), 0.0F);
-         Quaternionf cam = new Quaternionf().rotateX(8.0F * DEG);
-         Quaternionf rot = new Quaternionf().rotateZ((float)Math.PI).mul(cam);
-         g.entity(st, size / p.getScale(), offset, rot, cam, x0, y0, x1, y1);
-      } catch (Throwable ignored) {
-      }
    }
 
    private static boolean in(int[] r, double mx, double my) {

@@ -78,6 +78,8 @@ public final class Theme {
       public boolean categoryCounts = true;
       /** The little symbols next to each category / tab name. */
       public boolean categoryIcons = true;
+      /** Category the menu was last on, so it opens there again. */
+      public String lastCategory = "";
    }
 
    private static Config config;
@@ -105,8 +107,26 @@ public final class Theme {
       JsonConfig.save("menu", get());
    }
 
+   /** The category the menu was on when it was last used, or null. */
+   static com.vibeaddons.core.Category lastCategory() {
+      try {
+         return get().lastCategory == null || get().lastCategory.isEmpty() ? null : com.vibeaddons.core.Category.valueOf(get().lastCategory);
+      } catch (IllegalArgumentException e) {
+         return null;
+      }
+   }
+
+   static void rememberCategory(com.vibeaddons.core.Category c) {
+      if (c != null && !c.name().equals(get().lastCategory)) {
+         get().lastCategory = c.name();
+         save();
+      }
+   }
+
    public static void reset() {
+      String category = get().lastCategory;
       JsonConfig.assign(get(), new Config());
+      get().lastCategory = category;
    }
 
    public static int accent() {

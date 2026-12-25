@@ -30,7 +30,7 @@ public final class KippyHatLayer extends RenderLayer<AvatarRenderState, PlayerMo
                return;
             }
             boolean self = var4.id == var7.player.getId();
-            if (self ? !KippyHatFeature.INSTANCE.isEnabled() : !com.vibeaddons.core.CosmeticFlags.has(var4.id, com.vibeaddons.core.CosmeticFlags.KIPPY_HAT)) {
+            if (self ? !KippyHatFeature.INSTANCE.isEnabled() || com.vibeaddons.features.hats.Hats.INSTANCE.isEnabled() : !com.vibeaddons.core.CosmeticFlags.has(var4.id, com.vibeaddons.core.CosmeticFlags.KIPPY_HAT)) {
                return;
             }
 

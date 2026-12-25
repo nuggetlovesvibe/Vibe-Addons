@@ -29,7 +29,7 @@ public class VibeTabsScreen extends VibeBaseScreen {
    private static final int LABEL = 0xFF6E6680;
    private static final String[] FILTERS = {"All", "Enabled", "Disabled"};
 
-   private static Category selected = Category.ALL;
+   private static Category selected;
    private static int filter;
    private static Feature focused;
    private static String query = "";
@@ -62,6 +62,10 @@ public class VibeTabsScreen extends VibeBaseScreen {
    public VibeTabsScreen(Screen parent) {
       super(Component.literal(VibeAddons.NAME), parent);
       this.parent = parent;
+      if (selected == null) {
+         Category last = Theme.lastCategory();
+         selected = last == null ? Category.ALL : last;
+      }
    }
 
    @Override
@@ -526,6 +530,12 @@ public class VibeTabsScreen extends VibeBaseScreen {
          return true;
       }
       return super.mouseScrolled(mx, my, sx, sy);
+   }
+
+   @Override
+   public void removed() {
+      Theme.rememberCategory(selected);
+      super.removed();
    }
 
    @Override

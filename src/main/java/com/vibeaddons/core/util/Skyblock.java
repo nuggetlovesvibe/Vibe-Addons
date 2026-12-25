@@ -150,6 +150,20 @@ public final class Skyblock {
       return inMineshaft;
    }
 
+   /** Connected to Hypixel, in any lobby or game. */
+   public static boolean onHypixel() {
+      net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+      if (mc.getConnection() == null) {
+         return false;
+      }
+      String brand = mc.getConnection().serverBrand();
+      if (brand != null && brand.toLowerCase(java.util.Locale.ROOT).contains("hypixel")) {
+         return true;
+      }
+      net.minecraft.client.multiplayer.ServerData s = mc.getCurrentServer();
+      return s != null && s.ip.toLowerCase(java.util.Locale.ROOT).contains("hypixel.net");
+   }
+
    public static boolean inSkyblock() {
       refresh();
       return inSkyblock;
