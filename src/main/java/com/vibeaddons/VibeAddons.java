@@ -189,6 +189,7 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.dungeons.MoreHelpers.SeaCreatures.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.PickedHelpers.Teammates.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.PickedHelpers.TrophyFish.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.trophyfish.TrophyFishMenu.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.itemvalue.ContainerValue.SackValue.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.itemvalue.ContainerValue.StorageValue.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.itemvalue.TradeHelpers.Value.INSTANCE);
