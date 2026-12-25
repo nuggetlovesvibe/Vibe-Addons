@@ -48,6 +48,7 @@ public class ItemListScreen extends VibeScreen {
       this.rows.add(new KeyCapture("View recipe", () -> c.keyRecipe, v -> c.keyRecipe = v));
       this.rows.add(new KeyCapture("View usage", () -> c.keyUsage, v -> c.keyUsage = v));
       this.rows.add(new KeyCapture("Favorite item", () -> c.keyFavorite, v -> c.keyFavorite = v));
+      this.rows.add(new KeyCapture("Open on Bazaar / Auction House", () -> c.keyMarket, v -> c.keyMarket = v));
       this.rows.add(new KeyCapture("Back to previous recipe", () -> c.keyBack, v -> c.keyBack = v));
       this.rows.add(new KeyCapture("Hide overlay (with Ctrl)", () -> c.keyToggle, v -> c.keyToggle = v));
    }

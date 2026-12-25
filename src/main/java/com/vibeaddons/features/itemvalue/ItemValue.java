@@ -143,6 +143,12 @@ public final class ItemValue extends Feature {
       return key != null && bazaar.containsKey(bazaarId(key));
    }
 
+   /** False until the Bazaar's product list has arrived, when {@link #onBazaar} can't tell yet. */
+   public static boolean bazaarLoaded() {
+      refresh(false);
+      return !bazaar.isEmpty();
+   }
+
    /** Bazaar product id of a price-list key: ENCHANTMENT_NAME_LEVEL for books, else the key itself. */
    static String bazaarId(String key) {
       String[] p = key.split(";");

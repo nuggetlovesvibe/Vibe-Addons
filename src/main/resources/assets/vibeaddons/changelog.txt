@@ -1,6 +1,13 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.59
+- Item List: the recipe and usage view is now its own clean window. Your inventory, its buttons and item icons no longer show through it
+- Craft helper shows full item names, and long ones are shortened at the end instead of losing their start
+- New key (B by default, change it in Item List settings): opens the item you're hovering on the Bazaar if it's sold there, or searches the Auction House if not. It works in the item list, your inventory, chests and recipes, and recipes have a button for it too
+- Minecraft 26.3: left and right click in the item list do the right action again (left click opened usages)
+- Forge times under a minute show seconds instead of 0m
+
 ## 1.34.58
 - New module Trophy Fish Menu (Fishing): /tf or /trophyfish shows all 18 trophy fish. Hover one to see each tier, whether you have it, how many you caught, and how and where to catch it
 - Your counts load with your Hypixel key (/vibe hypixelkey) or by opening Odger's Trophy Fish menu, then go up live as you catch more. Kept separately for each profile

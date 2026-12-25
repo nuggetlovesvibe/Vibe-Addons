@@ -12,7 +12,7 @@ public final class ItemListConfig {
    private static ItemListConfig instance;
 
    public static final String[] SIDES = {"Right", "Left"};
-   public static final String[] CLICK_ACTIONS = {"Open Recipe", "Open Usage", "Open Wiki", "Favorite", "Nothing"};
+   public static final String[] CLICK_ACTIONS = {"Open Recipe", "Open Usage", "Open Wiki", "Favorite", "Nothing", "Open Bazaar / Auction House"};
    public static final String[] HIDE_WHEN = {"Not Searching", "Never"};
    public static final String[] FILTERS = {"All", "Items", "Pets", "Mobs", "NPCs", "Enchantments"};
 
@@ -48,6 +48,8 @@ public final class ItemListConfig {
    public int keyRecipe = GLFW.GLFW_KEY_R;
    public int keyUsage = GLFW.GLFW_KEY_U;
    public int keyFavorite = GLFW.GLFW_KEY_F;
+   /** Opens the item on the Bazaar, or the Auction House when the Bazaar doesn't sell it. */
+   public int keyMarket = GLFW.GLFW_KEY_B;
    public int keyBack = GLFW.GLFW_KEY_BACKSPACE;
    public int keyToggle = GLFW.GLFW_KEY_O;
    public boolean hidden = false;

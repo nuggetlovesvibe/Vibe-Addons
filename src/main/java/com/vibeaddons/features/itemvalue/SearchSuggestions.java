@@ -188,7 +188,7 @@ public final class SearchSuggestions extends Feature {
    }
 
    /** An enchanted book is called "Enchanted Book"; what it holds is the first lore line ending in a level. */
-   private static String bookName(List<String> lore) {
+   public static String bookName(List<String> lore) {
       for (String l : lore) {
          if (LEVEL.matcher(Skyblock.strip(l).trim()).matches()) {
             return l;
