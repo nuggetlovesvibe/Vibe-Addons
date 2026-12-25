@@ -12,6 +12,7 @@ import com.vibeaddons.core.util.ChatBus;
 import com.vibeaddons.core.util.Dungeon;
 import com.vibeaddons.core.util.F7;
 import com.vibeaddons.core.util.ItemData;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.features.tunnelmaps.Area;
 import java.util.ArrayList;
@@ -24,8 +25,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
@@ -71,6 +70,9 @@ public final class MoreHelpers {
       public static final Mimic INSTANCE = new Mimic();
       private final Set<Integer> seen = new HashSet<>();
       private boolean done;
+      /** Set when we saw the Mimic die this run; read by Score Calculator. */
+      static boolean killed;
+      private Object level;
 
       private Mimic() {
          super("mimicdetect", "Mimic Detection", "Alerts when the Mimic is killed (and tells your party) for the +2 score", Category.DUNGEONS, false);
@@ -81,12 +83,35 @@ public final class MoreHelpers {
          return "☗";
       }
 
+      /** "CHARM You charmed a Mimic and captured ...": counts as a kill for the score. */
+      public static boolean isCharm(String line) {
+         String s = line.toLowerCase(Locale.ROOT);
+         return s.startsWith("charm you charmed a mimic and captured ");
+      }
+
+      public static boolean killedThisRun() {
+         return killed;
+      }
+
+      private void announce(String title, String party) {
+         this.done = true;
+         killed = true;
+         HudMessage.show(title, 2500L);
+         if (Cfg.get().mimicParty) Chat.command("pc " + party);
+      }
+
       @Override
       public void init() {
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            if (!this.isEnabled() || mc.level == null || mc.player == null || !Dungeon.inDungeon() || Dungeon.floor() < 6) {
+         ChatBus.listen((msg, overlay) -> {
+            if (overlay || !this.isEnabled() || this.done || !Dungeon.inClear() || Dungeon.floor() < 6) return;
+            if (isCharm(Skyblock.strip(msg.getString()).trim())) this.announce("§c§lMIMIC CHARMED!", "Mimic Killed! (charmed)");
+         });
+         SafeEvents.END_CLIENT_TICK.register(mc -> {
+            if (mc.level != this.level || !this.isEnabled() || mc.level == null || mc.player == null || !Dungeon.inDungeon() || Dungeon.floor() < 6) {
+               this.level = mc.level;
                this.seen.clear();
                this.done = false;
+               killed = false;
                return;
             }
             if (this.done || mc.player.tickCount % 2 != 0) return;
@@ -96,9 +121,7 @@ public final class MoreHelpers {
             for (int id : this.seen) {
                Entity e = mc.level.getEntity(id);
                if (e == null || !e.isAlive()) {
-                  this.done = true;
-                  HudMessage.show("§c§lMIMIC KILLED!", 2500L);
-                  if (Cfg.get().mimicParty) Chat.command("pc Mimic Killed!");
+                  this.announce("§c§lMIMIC KILLED!", "Mimic Killed!");
                   break;
                }
             }
@@ -128,7 +151,7 @@ public final class MoreHelpers {
             if (st.getBlock() instanceof FlowerPotBlock) this.pots.put(pos, System.currentTimeMillis() + (Dungeon.master() ? 12000L : 15000L));
          };
          F7.BLOCKS.add(hook);
-         LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+         SafeEvents.COLLECT_SUBMITS.register(ctx -> {
             if (!this.isEnabled() || this.pots.isEmpty()) return;
             long now = System.currentTimeMillis();
             this.pots.values().removeIf(t -> t < now);
@@ -161,7 +184,7 @@ public final class MoreHelpers {
 
       @Override
       public void init() {
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         SafeEvents.END_CLIENT_TICK.register(mc -> {
             if (!this.isEnabled() || mc.player == null) {
                this.ticks = 0;
                return;
@@ -208,7 +231,7 @@ public final class MoreHelpers {
                this.told = false;
             }
          });
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         SafeEvents.END_CLIENT_TICK.register(mc -> {
             if (this.useAt < 0) return;
             long now = System.currentTimeMillis();
             if (!this.told && now >= this.useAt) {
@@ -256,7 +279,7 @@ public final class MoreHelpers {
 
       @Override
       public void init() {
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         SafeEvents.END_CLIENT_TICK.register(mc -> {
             if (!this.isEnabled() || mc.player == null || mc.player.tickCount % 20 != 0) return;
             long c = counter(mc.player.getMainHandItem());
             this.gains[this.idx++ % this.gains.length] = c >= 0 && this.lastCount >= 0 && c >= this.lastCount ? c - this.lastCount : 0;
@@ -298,7 +321,7 @@ public final class MoreHelpers {
 
       @Override
       public void init() {
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         SafeEvents.END_CLIENT_TICK.register(mc -> {
             if (!this.isEnabled() || mc.player == null || mc.player.tickCount % 10 != 0) return;
             List<String> side = Area.sidebarLines();
             List<String> out = new ArrayList<>();

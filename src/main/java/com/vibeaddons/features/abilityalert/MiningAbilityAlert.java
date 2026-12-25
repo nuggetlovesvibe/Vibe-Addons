@@ -16,6 +16,7 @@ import com.vibeaddons.core.ui.Theme;
 import com.vibeaddons.core.ui.Fonts;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.ItemData;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -23,8 +24,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -120,7 +119,7 @@ public final class MiningAbilityAlert extends Feature {
       def.copy(new Config().pos);
       HudLayout.register(new PosElement("Ability Cooldown", () -> c().pos, def, () -> this.size()[0], () -> this.size()[1],
          g -> this.draw(g, true), () -> c().save(), () -> this.isEnabled() && c().hud));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("ability_cooldown"), (g, delta) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("ability_cooldown"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || !c().hud || mc.player == null || mc.gui.screen() instanceof HudEditorScreen || !this.shouldShow()) {
             return;
@@ -138,7 +137,7 @@ public final class MiningAbilityAlert extends Feature {
       bdef.copy(new Config().bubblePos);
       HudLayout.register(new PosElement("Ability Ready Bubble", () -> c().bubblePos, bdef, () -> this.bubbleSize()[0], () -> this.bubbleSize()[1],
          g -> this.drawBubble(g, "Mining Speed Boost", 1.0F), () -> c().save(), () -> this.isEnabled() && c().title && c().alertStyle == Config.BUBBLE));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("ability_bubble"), (g, delta) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("ability_bubble"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (this.bubbleAt < 0L || !this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen) {
             return;
@@ -172,7 +171,7 @@ public final class MiningAbilityAlert extends Feature {
          this.drawBubble(g, this.bubbleName, Math.max(0.05F, k));
          g.pose().popMatrix();
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (this.isEnabled() && mc.player != null && this.pendingAlert != null && isMiningTool(mc.player.getMainHandItem())) {
             if (this.remaining() == 0) {
                this.alert(this.pendingAlert);
@@ -452,7 +451,7 @@ public final class MiningAbilityAlert extends Feature {
       int w = Fonts.width(f, p[0] + p[1]) + HudStyle.padX() * 2;
       int h = HudStyle.lineBoxH();
       if (c.background || HudStyle.themed()) {
-         HudStyle.box(g, w, h, c.background ? c.opacity : 0, c.outline);
+         HudStyle.box(g, w, h, c.background ? c.opacity : 0, c.outline, c.transparent);
       }
       int x = HudStyle.padX();
       int y = HudStyle.textY(h);
@@ -504,7 +503,7 @@ public final class MiningAbilityAlert extends Feature {
       int w = sz[0];
       int h = sz[1];
       int a = Math.round(alpha * 255.0F);
-      HudStyle.box(g, 0, 0, w, h, Math.round(c.opacity * alpha), c.outline);
+      HudStyle.box(g, w, h, Math.round(c.opacity * alpha), c.outline, c.transparent);
       int accent = Theme.accent();
       int x = 0;
       if (c.bubbleAccent) {
@@ -559,6 +558,8 @@ public final class MiningAbilityAlert extends Feature {
       public boolean background = true;
       public int opacity = 60;
       public boolean outline = true;
+      /** No box or outline, just the content. */
+      public boolean transparent = false;
       public boolean textShadow = true;
       public HudPos pos = new HudPos(0.45F, 0.62F);
       public static final int BUBBLE = 0;
@@ -627,6 +628,7 @@ public final class MiningAbilityAlert extends Feature {
          this.rows.add(new ColorPicker("Name colour", () -> c.nameColor, v -> c.nameColor = v));
          this.rows.add(new ColorPicker("Cooldown colour", () -> c.cooldownColor, v -> c.cooldownColor = v));
          this.rows.add(new ColorPicker("Ready colour", () -> c.readyColor, v -> c.readyColor = v));
+         this.rows.add(new Toggle("Transparent", () -> c.transparent, v -> c.transparent = v));
          this.rows.add(new Toggle("Background", () -> c.background, v -> c.background = v));
          this.rows.add(new Slider("Background opacity", 0.0, 100.0, 5.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));

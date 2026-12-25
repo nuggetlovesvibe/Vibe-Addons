@@ -7,11 +7,11 @@ import com.vibeaddons.core.ui.Palette;
 import com.vibeaddons.core.util.ChatBus;
 import com.vibeaddons.core.util.Dungeon;
 import com.vibeaddons.core.util.ItemData;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
@@ -62,7 +62,7 @@ public final class GyroOverlay extends Feature {
    @Override
    public void init() {
       GyroConfig.get();
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      SafeEvents.COLLECT_SUBMITS.register(ctx -> {
          try {
             this.render(ctx);
          } catch (Throwable ignored) {

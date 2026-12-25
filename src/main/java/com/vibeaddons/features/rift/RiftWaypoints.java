@@ -4,6 +4,7 @@ import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.render.WorldBoxes;
 import com.vibeaddons.core.util.ChatBus;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.features.tunnelmaps.Area;
 import com.google.gson.JsonElement;
@@ -15,7 +16,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -88,7 +88,7 @@ public final class RiftWaypoints {
             for (Spot s : this.spots) if (best == null || s.pos.distanceToSqr(mc.player.position()) < best.pos.distanceToSqr(mc.player.position())) best = s;
             if (best != null && best.pos.distanceToSqr(mc.player.position()) < 100) this.found.add(best.pos);
          });
-         LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+         SafeEvents.COLLECT_SUBMITS.register(ctx -> {
             Minecraft mc = Minecraft.getInstance();
             if (!this.isEnabled() || mc.player == null || !Rift.inRift()) return;
             try {
@@ -122,7 +122,7 @@ public final class RiftWaypoints {
       public void init() {
          this.spots = list("RiftEffigies.json");
          Rift.startReader();
-         LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+         SafeEvents.COLLECT_SUBMITS.register(ctx -> {
             Minecraft mc = Minecraft.getInstance();
             if (!this.isEnabled() || mc.player == null || !Rift.inRift()) return;
             try {
@@ -172,7 +172,7 @@ public final class RiftWaypoints {
       public void init() {
          this.lava = list("RiftLavaMazeParkour.json");
          this.upside = list("RiftUpsideDownParkour.json");
-         LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+         SafeEvents.COLLECT_SUBMITS.register(ctx -> {
             Minecraft mc = Minecraft.getInstance();
             if (!this.isEnabled() || mc.player == null || !Rift.inRift()) return;
             try {

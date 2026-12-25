@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.LayeringTransform;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -66,56 +67,60 @@ public final class WorldBoxes {
    private WorldBoxes() {
    }
 
+   /** False for boxes completely outside the view, which are not worth sending to the renderer. */
+   private static boolean visible(LevelRenderContext ctx, AABB box) {
+      var cam = ctx.levelState().cameraRenderState;
+      Frustum f = cam.cullFrustum;
+      // Only trust a frustum that was set up for this camera.
+      if (f == null || Math.abs(f.getCamX() - cam.pos.x) > 0.01 || Math.abs(f.getCamY() - cam.pos.y) > 0.01 || Math.abs(f.getCamZ() - cam.pos.z) > 0.01) {
+         return true;
+      }
+      return f.isVisible(box.inflate(0.5));
+   }
+
    /** @param argb colour with alpha; @param throughWalls draw even when blocked */
    public static void filled(LevelRenderContext ctx, AABB box, int argb, boolean throughWalls) {
+      if (!visible(ctx, box)) {
+         return;
+      }
       Vec3 cam = ctx.levelState().cameraRenderState.pos;
-      PoseStack pose = ctx.poseStack();
-      float r = (argb >> 16 & 0xFF) / 255.0F;
-      float g = (argb >> 8 & 0xFF) / 255.0F;
-      float b = (argb & 0xFF) / 255.0F;
-      float a = (argb >>> 24) / 255.0F;
       float x0 = (float)(box.minX - cam.x);
       float y0 = (float)(box.minY - cam.y);
       float z0 = (float)(box.minZ - cam.z);
       float x1 = (float)(box.maxX - cam.x);
       float y1 = (float)(box.maxY - cam.y);
       float z1 = (float)(box.maxZ - cam.z);
-      ctx.submitNodeCollector().submitCustomGeometry(pose, throughWalls ? FILLED_XRAY : FILLED, (p, buf) -> strip(p, buf, x0, y0, z0, x1, y1, z1, r, g, b, a));
+      ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(), throughWalls ? FILLED_XRAY : FILLED, (p, buf) -> strip(p, buf, x0, y0, z0, x1, y1, z1, argb));
    }
 
    public static void outline(LevelRenderContext ctx, AABB box, int argb, float width, boolean throughWalls) {
+      if (!visible(ctx, box)) {
+         return;
+      }
       Vec3 cam = ctx.levelState().cameraRenderState.pos;
-      PoseStack pose = ctx.poseStack();
-      float r = (argb >> 16 & 0xFF) / 255.0F;
-      float g = (argb >> 8 & 0xFF) / 255.0F;
-      float b = (argb & 0xFF) / 255.0F;
-      float a = (argb >>> 24) / 255.0F;
       float x0 = (float)(box.minX - cam.x);
       float y0 = (float)(box.minY - cam.y);
       float z0 = (float)(box.minZ - cam.z);
       float x1 = (float)(box.maxX - cam.x);
       float y1 = (float)(box.maxY - cam.y);
       float z1 = (float)(box.maxZ - cam.z);
-      float[][] e = {
-         {x0, y0, z0, x1, y0, z0}, {x0, y0, z1, x1, y0, z1}, {x0, y1, z0, x1, y1, z0}, {x0, y1, z1, x1, y1, z1},
-         {x0, y0, z0, x0, y1, z0}, {x1, y0, z0, x1, y1, z0}, {x0, y0, z1, x0, y1, z1}, {x1, y0, z1, x1, y1, z1},
-         {x0, y0, z0, x0, y0, z1}, {x1, y0, z0, x1, y0, z1}, {x0, y1, z0, x0, y1, z1}, {x1, y1, z0, x1, y1, z1}
-      };
-      ctx.submitNodeCollector().submitCustomGeometry(pose, throughWalls ? LINES_XRAY : LINES, (p, buf) -> {
-         for (float[] l : e) {
-            float nx = l[3] - l[0];
-            float ny = l[4] - l[1];
-            float nz = l[5] - l[2];
-            float len = (float)Math.sqrt(nx * nx + ny * ny + nz * nz);
-            if (len > 0.0F) {
-               nx /= len;
-               ny /= len;
-               nz /= len;
-            }
-            buf.addVertex(p, l[0], l[1], l[2]).setColor(r, g, b, a).setNormal(p, nx, ny, nz).setLineWidth(width);
-            buf.addVertex(p, l[3], l[4], l[5]).setColor(r, g, b, a).setNormal(p, nx, ny, nz).setLineWidth(width);
+      ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(), throughWalls ? LINES_XRAY : LINES, (p, buf) -> {
+         // The four edges along each axis.
+         for (int i = 0; i < 4; i++) {
+            float x = (i & 1) == 0 ? x0 : x1;
+            float y = (i & 1) == 0 ? y0 : y1;
+            float yy = (i & 2) == 0 ? y0 : y1;
+            float z = (i & 2) == 0 ? z0 : z1;
+            edge(p, buf, x0, y, z, x1, y, z, 1.0F, 0.0F, 0.0F, argb, width);
+            edge(p, buf, x, y0, z, x, y1, z, 0.0F, 1.0F, 0.0F, argb, width);
+            edge(p, buf, x, yy, z0, x, yy, z1, 0.0F, 0.0F, 1.0F, argb, width);
          }
       });
+   }
+
+   private static void edge(Pose p, VertexConsumer b, float x0, float y0, float z0, float x1, float y1, float z1, float nx, float ny, float nz, int argb, float width) {
+      b.addVertex(p, x0, y0, z0).setColor(argb).setNormal(p, nx, ny, nz).setLineWidth(width);
+      b.addVertex(p, x1, y1, z1).setColor(argb).setNormal(p, nx, ny, nz).setLineWidth(width);
    }
 
    /** A single line between two world positions (tracers). */
@@ -189,15 +194,12 @@ public final class WorldBoxes {
       });
    }
 
-   private static void strip(Pose p, VertexConsumer b, float x0, float y0, float z0, float x1, float y1, float z1, float r, float g, float bl, float a) {
-      float[][] v = {
-         {x0, y0, z0}, {x0, y0, z0}, {x0, y0, z0}, {x0, y0, z1}, {x0, y1, z0}, {x0, y1, z1}, {x0, y1, z1}, {x0, y0, z1},
-         {x1, y1, z1}, {x1, y0, z1}, {x1, y0, z1}, {x1, y0, z0}, {x1, y1, z1}, {x1, y1, z0}, {x1, y1, z0}, {x1, y0, z0},
-         {x0, y1, z0}, {x0, y0, z0}, {x0, y0, z0}, {x1, y0, z0}, {x0, y0, z1}, {x1, y0, z1}, {x1, y0, z1}, {x0, y1, z0},
-         {x0, y1, z0}, {x0, y1, z1}, {x1, y1, z0}, {x1, y1, z1}, {x1, y1, z1}, {x1, y1, z1}
-      };
-      for (float[] q : v) {
-         b.addVertex(p, q[0], q[1], q[2]).setColor(r, g, bl, a);
+   /** Corner of each strip vertex: bit 0 = max x, bit 1 = max y, bit 2 = max z. */
+   private static final byte[] STRIP = {0, 0, 0, 4, 2, 6, 6, 4, 7, 5, 5, 1, 7, 3, 3, 1, 2, 0, 0, 1, 4, 5, 5, 2, 2, 6, 3, 7, 7, 7};
+
+   private static void strip(Pose p, VertexConsumer b, float x0, float y0, float z0, float x1, float y1, float z1, int argb) {
+      for (byte c : STRIP) {
+         b.addVertex(p, (c & 1) == 0 ? x0 : x1, (c & 2) == 0 ? y0 : y1, (c & 4) == 0 ? z0 : z1).setColor(argb);
       }
    }
 

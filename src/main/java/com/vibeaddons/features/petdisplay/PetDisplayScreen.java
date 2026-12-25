@@ -17,6 +17,7 @@ public class PetDisplayScreen extends VibeScreen {
       this.rows.add(new Link("Move / resize", () -> "Edit GUI", () -> new HudEditorScreen(this)));
       this.rows.add(new Header("Display"));
       this.rows.add(new Toggle("Show level", () -> c.showLevel, v -> c.showLevel = v));
+      this.rows.add(new Toggle("Transparent", () -> c.transparent, v -> c.transparent = v));
       this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));
       this.rows.add(new Slider("Background", 0.0, 100.0, 5.0, () -> c.background, v -> c.background = (int)Math.round(v), v -> Math.round(v) + "%"));
       this.rows.add(new Toggle("Hide when no pet", () -> c.hideWhenNone, v -> c.hideWhenNone = v));

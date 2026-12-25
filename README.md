@@ -65,6 +65,15 @@ The whole mod needs a license key. Make keys on the Vibe dashboard (License keys
 | Storage Overlay (`storageoverlay`) | Misc | Replaces the /storage menu with a full-screen view of every Ender Chest page and backpack (3 per row by default), remembered from when you last opened each one. Scroll, hover for tooltips, click a page to open it. |
 | Command Shortcuts (`commandshortcuts`) | Misc | Your own short commands (/d = /warp dungeon_hub; anything after the shortcut is passed on, /pt Steve = /party transfer Steve), each with an optional key (G = /storage). SkyBlock presets (warps, menus, party, f1-f7, m1-m7, Kuudra t1-t5) you can turn on and off one by one. |
 | Item Value (`itemvalue`) | Misc | Adds the price to the bottom of item tooltips: Bazaar instant buy / sell (Hypixel API, every minute) or the lowest Auction House BIN (lb.tricked.dev and Coflnet, every 5 minutes). Pets by tier and enchanted books by level. Optional whole-stack price. |
+| Item Finder (`itemfinder`) | Misc | `/finditem [item]` searches everything you own that you have opened once (ender chest, backpacks, sacks, wardrobe, accessory bag, island chests) and marks the slot or chest it is in. |
+| Missing Accessories (`missingaccessories`) | Misc | `/missingmp` or the button in the Accessory Bag: accessories, upgrades and recombs you lack, by coins per Accessory Power. |
+| Missing Museum (`missingmuseum`) | Misc | `/missingmuseum`: undonated items by coins per museum XP. Reads the museum pages you open. |
+| Missing Enchants (`missingenchants`) | Misc | Hold Shift on an item to see the enchants it lacks or does not have maxed. |
+| Item Pickup Log (`pickuplog`) | Misc | HUD list of items gained and lost, with value. |
+| Forge & Cake Reminders (`itemreminders`) | Misc | Timers and alerts for the Forge, Kat and Century Cakes. |
+| Auction Price Guard (`auctionguard`) | Misc | Blocks listing far below or buying far above the lowest BIN. Hold Ctrl to override. |
+| Bazaar Orders (`bazaarorders`) | Misc | Order totals, and marks beaten orders with the price to be first again. |
+| Search Suggestions (`searchsuggestions`) | Misc | Item suggestions with prices beside Auction House and Bazaar search signs. |
 | Toggle Sprint (`togglesprint`) | Misc | Always sprint when moving forward. |
 | Enchant Colours (`enchantcolors`) | Visual | Colours enchants in item lore by level (max, above good, good, below good), bold or rainbow max level, levels as numbers. Port of NoammAddons' Enchant Colors, CC0-1.0; enchant data from the SkyHanni-REPO. |
 | Mining Ability Alert (`abilityalert`) | Mining | Big title and a sound when your pickaxe ability is available again. Port of quoi!'s Ability Alert, GPL-3.0. |
@@ -91,11 +100,24 @@ The whole mod needs a license key. Make keys on the Vibe dashboard (License keys
 | F7 Titles (`f7titles`) | Dungeons | F7 crystal, wither stun / death, lightning and terminal / device / lever titles as bubble notifications, plus a lightning timer. Port of NoammAddons (Noamm9), CC0-1.0. |
 | Terminal Waypoints (`terminalwaypoints`) | Dungeons | Highlights inactive terminals in your Goldor section, with a label and a flash on click. Port of NoammAddons (Noamm9), CC0-1.0. |
 | Splits (`splits`) | Dungeons | Run splits for blood, portal and each boss phase, with server tick times and a run done bubble. Port of quoi! by jcnlk, GPL-3.0: see `features/quoi/LICENSE-GPL-3.0.txt`. |
-| Tick Timers (`ticktimers`) | Dungeons | Death tick (clear), Storm pad, Goldor start and Goldor death tick timers. Port of quoi! by jcnlk, GPL-3.0. |
+| Tick Timers (`ticktimers`) | Dungeons | Death tick (clear), Maxor start, Storm pad, Goldor start and Goldor death tick timers. Port of quoi! by jcnlk, GPL-3.0. |
+| Clicked Secrets (`clickedsecrets`) | Dungeons | Box and chime on every secret you collect (chests, levers, essence, items, bats), red box when the chest is locked. |
+| Dungeon Recap (`dungeonrecap`) | Dungeons | Chat summary after a run: rooms each player cleared (hover for names), puzzles, deaths, your secrets and the team's, new best room times and time lost to lag. |
+| Sack Refill (`sackrefill`) | Dungeons | Refills pearls, leaps, superboom and jerries from your sacks (`/gfs`) when they run low in a dungeon. Only items you brought. |
+| Architect Draft (`architectdraft`) | Dungeons | Gets an Architect's First Draft from your sacks when you fail a puzzle. |
+| Spirit Bow Highlight (`spiritbow`) | Dungeons | F4/M4: box, tracer and alert when the Spirit Bow drops. |
+| Hide Witherborn (`hidewitherborn`) | Dungeons | Hides the small wither from wither armor. |
+| Blood Camp Helper (`bloodcamp`) | Dungeons | Where and when each blood mob lands, a kill timer and Kill Mobs title, and a highlight on the mobs. Flight values and head textures from NoammAddons (GPL-3.0) and Odin (BSD-3-Clause). |
 | Score Calculator (`scorecalculator`) | Dungeons | Live dungeon score with breakdown, secrets needed for 300, and 270 / 300 bubbles. Port of quoi! by jcnlk, GPL-3.0. |
 | Rag Axe Timer (`ragaxetimer`) | Dungeons | Ragnarock Axe cast, buff and cooldown timer with start, end and cancel bubbles. |
 | Mask Timers (`masktimers`) | Dungeons | Bonzo's Mask, Spirit Mask and Phoenix cooldowns with proc and ready bubbles. Idea from wabisabi. |
 | Party Finder Helper (`partyfinderhelper`) | Dungeons | Missing class letters and level requirement on each party, members coloured by class level and a Missing list in tooltips, highlights parties that need your class. Port of NoammAddons (Noamm9), CC0-1.0. |
+| Party Finder Overlay (`partyfinderoverlay`) | Dungeons | Shows Hypixel's dungeon Party Finder as cards with floor, classes, requirement and note. Hover a party for its full note and members. Filters for parties that need your class or that you can join. Member stats need your own Hypixel API key. |
+| Party Queue Display (`partyqueuedisplay`) | Dungeons | HUD with your group's classes, levels and missing classes while it's queued. |
+| Party Join Profile (`partyjoinprofile`) | Dungeons | Mini profile when someone joins your group: class, S / S+ times, magical power, secrets, armor and hotbar (stats need a Hypixel API key: `/vibe hypixelkey <key>`). |
+| Party Requirements (`partyrequirements`) | Dungeons | While you lead, kicks joiners below the floor's class level, Catacombs level, S+ time, secrets, magical power or item requirements. Optional duplicate class kick. Never kicks someone whose stats couldn't be loaded. |
+| Party Blacklist (`partyblacklist`) | Dungeons | Kicks blacklisted players when they join your group and warns you when you join theirs. `/vibe blacklist add <name> [reason]`, `remove`, `list`. |
+| Position Messages (`positionmessages`) | Dungeons | Sends a party message once per run when you reach a saved spot in a boss room. `/vibe posmsg add <message>`, `remove <number>`, `list`. |
 | Skyblock Kick (`skyblockkick`) | Misc | Countdown until you can rejoin SkyBlock after a kick, plus a warp cooldown timer. |
 | Screen Stretch (`screenstretch`) | Visual | Stretched resolution in game: 4:3, 5:4, 5:3, 16:10 or custom. Optionally keeps mod HUDs in place when the resolution or aspect ratio changes. |
 | Chat Tweaks (`chattweaks`) | Misc | Hides useless Hypixel messages (NoammAddons' list), repeated blank lines and your own regex hiders, and shows Explosive Shot damage per hit. Port of NoammAddons (Noamm9), CC0-1.0. |

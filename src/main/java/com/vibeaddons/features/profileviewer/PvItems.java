@@ -25,7 +25,7 @@ import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.ResolvableProfile;
 
 /** Turns Hypixel's base64 item data (gzipped 1.8 NBT) into stacks with their SkyBlock names and lore. */
-final class PvItems {
+public final class PvItems {
    private static final Map<Integer, Item> OLD = Map.ofEntries(
       Map.entry(397, Items.PLAYER_HEAD), Map.entry(144, Items.PLAYER_HEAD),
       Map.entry(298, Items.LEATHER_HELMET), Map.entry(299, Items.LEATHER_CHESTPLATE), Map.entry(300, Items.LEATHER_LEGGINGS), Map.entry(301, Items.LEATHER_BOOTS),
@@ -59,7 +59,7 @@ final class PvItems {
    }
 
    /** One entry per slot; empty slots are ItemStack.EMPTY. */
-   static List<ItemStack> decode(String b64) {
+   public static List<ItemStack> decode(String b64) {
       List<ItemStack> out = new ArrayList<>();
       if (b64 == null || b64.isEmpty()) {
          return out;

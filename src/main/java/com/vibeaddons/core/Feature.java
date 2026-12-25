@@ -44,8 +44,21 @@ public abstract class Feature {
       return this.enabledByDefault;
    }
 
+   /** Config version (upper bits) and the on/off state read at it (lowest bit): this is asked for thousands of times a frame. */
+   private volatile int state = -1;
+
    public boolean isEnabled() {
-      return License.allowed() && FeatureConfig.get().isEnabled(this.id);
+      if (!License.allowed()) {
+         return false;
+      }
+      FeatureConfig c = FeatureConfig.get();
+      int version = c.version();
+      int s = this.state;
+      if (s >> 1 != version) {
+         s = version << 1 | (c.isEnabled(this.id) ? 1 : 0);
+         this.state = s;
+      }
+      return (s & 1) != 0;
    }
 
    public void setEnabled(boolean enabled) {

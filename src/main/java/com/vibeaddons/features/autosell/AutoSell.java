@@ -14,6 +14,7 @@ import com.vibeaddons.core.util.Chat;
 import com.vibeaddons.core.util.ContainerHooks;
 import com.vibeaddons.core.util.ItemData;
 import com.vibeaddons.core.util.Keys;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -24,7 +25,6 @@ import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -79,7 +79,7 @@ public final class AutoSell extends Feature {
       toggleKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.vibeaddons.autosell", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), VibeAddons.KEY_CATEGORY));
       ContainerHooks.KEYS.add((screen, e) -> this.isEnabled() && Keys.matches(toggleKey, e.key(), false) && this.toggleHovered(screen));
       ContainerHooks.CLICKS.add((screen, e) -> this.isEnabled() && Keys.matches(toggleKey, e.button(), true) && this.toggleHovered(screen));
-      ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+      SafeEvents.END_CLIENT_TICK.register(this::tick);
 
       ClientCommandRegistrationCallback.EVENT.register((dispatcher, ctx) -> dispatcher.register(
          ClientCommands.literal("autosell")

@@ -9,6 +9,7 @@ import com.vibeaddons.core.util.ChatBus;
 import com.vibeaddons.core.util.Dungeon;
 import com.vibeaddons.core.util.F7;
 import com.vibeaddons.core.util.ItemData;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.core.util.Ticks;
 import java.util.ArrayDeque;
@@ -19,8 +20,6 @@ import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -120,13 +119,13 @@ public final class AutoI4 extends Feature {
          }
       });
       // A bug in either handler skips one tick/frame instead of crashing the game.
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          try {
             this.clientTick();
          } catch (Throwable ignored) {
          }
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      SafeEvents.COLLECT_SUBMITS.register(ctx -> {
          try {
             this.stepAim();
          } catch (Throwable ignored) {

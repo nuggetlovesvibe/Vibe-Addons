@@ -100,8 +100,8 @@ public final class RenderOptimiser extends Feature {
       cachedAt = now;
       try {
          cachedGarden = sidebarContains("The Garden") || sidebarContains("Plot -");
-         cachedDungeon = sidebarContains("The Catacombs");
-         cachedFloor7 = sidebarContains("The Catacombs (F7)") || sidebarContains("The Catacombs (M7)");
+         cachedDungeon = com.vibeaddons.core.util.Dungeon.inDungeon();
+         cachedFloor7 = com.vibeaddons.core.util.F7.inBoss();
          cachedDiana = dianaSpadeInHotbar();
       } catch (Throwable t) {
          cachedGarden = cachedDungeon = cachedFloor7 = cachedDiana = false;
@@ -206,9 +206,9 @@ public final class RenderOptimiser extends Feature {
          return false;
       }
       if (c.hideHealerOrbs) {
-         String name = com.vibeaddons.core.util.Skyblock.strip(stand.getName().getString());
+         String name = com.vibeaddons.core.util.PlainText.name(stand);
          for (String n : HEALER_ORB_NAMES) {
-            if (name.startsWith(n)) {
+            if (name != null && name.startsWith(n)) {
                return true;
             }
          }

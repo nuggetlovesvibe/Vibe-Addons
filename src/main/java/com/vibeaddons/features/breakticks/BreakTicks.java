@@ -12,6 +12,7 @@ import com.vibeaddons.core.hud.PosElement;
 import com.vibeaddons.core.ui.Colors;
 import com.vibeaddons.core.ui.Fonts;
 import com.vibeaddons.core.ui.VibeScreen;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.ServerStats;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.ArrayList;
@@ -21,8 +22,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -123,7 +122,7 @@ public final class BreakTicks extends Feature {
       cdef.copy(new Config().countPos);
       HudLayout.register(new PosElement("Break Countdown", () -> c().countPos, cdef, () -> this.countSize(7)[0], () -> this.countSize(7)[1],
          g -> this.drawCount(g, 7), () -> c().save(), () -> this.isEnabled() && c().countdown && c().countBig));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("swipe_countdown"), (g, delta) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("swipe_countdown"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          int left = countdownLeft();
          if (!this.isEnabled() || !c().countdown || !c().countBig || mc.player == null || mc.gui.screen() instanceof HudEditorScreen || left == Integer.MIN_VALUE) {
@@ -138,7 +137,7 @@ public final class BreakTicks extends Feature {
          this.drawCount(g, left);
          g.pose().popMatrix();
       });
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("break_ticks"), (g, delta) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("break_ticks"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen || this.blockName == null) {
             return;
@@ -152,7 +151,7 @@ public final class BreakTicks extends Feature {
          this.draw(g, false);
          g.pose().popMatrix();
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (!this.isEnabled() || mc.player == null || mc.level == null) {
             this.blockName = null;
             return;
@@ -450,7 +449,7 @@ public final class BreakTicks extends Feature {
       Font f = Minecraft.getInstance().font;
       int[] sz = this.countSize(left);
       if (c.background || HudStyle.themed()) {
-         HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
+         HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline, c.transparent);
       }
       String t = countText(left);
       int color = Colors.argb(left <= 0 ? c.swipeColor : c.countColor);
@@ -483,7 +482,7 @@ public final class BreakTicks extends Feature {
       List<String[]> ls = this.lines(preview);
       int[] sz = size(ls);
       if (c.background || HudStyle.themed()) {
-         HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
+         HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline, c.transparent);
       }
       int y = HudStyle.textY(HudStyle.lineBoxH());
       for (String[] l : ls) {
@@ -530,6 +529,8 @@ public final class BreakTicks extends Feature {
       public boolean background = true;
       public int opacity = 60;
       public boolean outline = true;
+      /** No box or outline, just the content. */
+      public boolean transparent = false;
       public boolean textShadow = true;
       public HudPos pos = new HudPos(0.52F, 0.55F);
 
@@ -580,6 +581,7 @@ public final class BreakTicks extends Feature {
          this.rows.add(new Header("Look"));
          this.rows.add(new ColorPicker("Label colour", () -> c.nameColor, v -> c.nameColor = v));
          this.rows.add(new ColorPicker("Value colour", () -> c.valueColor, v -> c.valueColor = v));
+         this.rows.add(new Toggle("Transparent", () -> c.transparent, v -> c.transparent = v));
          this.rows.add(new Toggle("Background", () -> c.background, v -> c.background = v));
          this.rows.add(new Slider("Background opacity", 0.0, 100.0, 5.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));

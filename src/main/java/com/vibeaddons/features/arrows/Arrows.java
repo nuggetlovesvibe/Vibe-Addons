@@ -15,12 +15,11 @@ import com.vibeaddons.core.ui.Colors;
 import com.vibeaddons.core.ui.Fonts;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.ItemData;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -88,7 +87,7 @@ public final class Arrows extends Feature {
       pdef.copy(new Config().popupPos);
       this.popup.register("Low Arrows Popup", "arrows_low", () -> this.isEnabled() && c().popup, () -> c().save(),
          "§c§lLOW ARROWS", "Flint Arrow: 64 left", pdef);
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("arrows_hud"), (g, delta) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("arrows_hud"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || !c().hud || mc.player == null || mc.gui.screen() instanceof HudEditorScreen || !this.shouldShow()) {
             return;
@@ -102,7 +101,7 @@ public final class Arrows extends Feature {
          this.draw(g, false);
          g.pose().popMatrix();
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (!this.isEnabled() || mc.player == null) {
             return;
          }
@@ -243,7 +242,7 @@ public final class Arrows extends Feature {
       String[] p = this.parts(preview);
       int[] sz = this.size(preview);
       if (c.background || HudStyle.themed()) {
-         HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
+         HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline, c.transparent);
       }
       int x = HudStyle.padX();
       int y = HudStyle.textY(sz[1]);
@@ -278,6 +277,8 @@ public final class Arrows extends Feature {
       public boolean background = true;
       public int opacity = 60;
       public boolean outline = true;
+      /** No box or outline, just the content. */
+      public boolean transparent = false;
       public boolean textShadow = true;
       public HudPos pos = new HudPos(0.02F, 0.42F);
       public HudPos popupPos = new HudPos(0.44F, 0.40F);
@@ -332,6 +333,7 @@ public final class Arrows extends Feature {
          this.rows.add(new ColorPicker("Type colour", () -> c.typeColor, v -> c.typeColor = v));
          this.rows.add(new ColorPicker("Count colour", () -> c.countColor, v -> c.countColor = v));
          this.rows.add(new ColorPicker("Low colour", () -> c.lowColor, v -> c.lowColor = v));
+         this.rows.add(new Toggle("Transparent", () -> c.transparent, v -> c.transparent = v));
          this.rows.add(new Toggle("Background", () -> c.background, v -> c.background = v));
          this.rows.add(new Slider("Background opacity", 0.0, 100.0, 5.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));

@@ -17,6 +17,7 @@ import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.Chat;
 import com.vibeaddons.core.util.Dungeon;
 import com.vibeaddons.core.util.PacketHooks;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.features.dungeons.map.DungeonScan;
 import com.vibeaddons.features.dungeons.map.RoomDb;
@@ -32,11 +33,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -113,7 +111,7 @@ public final class PuzzleSolvers extends Feature {
    @Override
    public void init() {
       Config.get();
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          try {
             this.tick(mc);
          } catch (Throwable ignored) {
@@ -155,7 +153,7 @@ public final class PuzzleSolvers extends Feature {
          }
          return false;
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      SafeEvents.COLLECT_SUBMITS.register(ctx -> {
          try {
             this.render(ctx);
          } catch (Throwable ignored) {
@@ -164,7 +162,7 @@ public final class PuzzleSolvers extends Feature {
       HudPos def = new HudPos(0.5F, 0.3F);
       HudLayout.register(new PosElement("Puzzle Info", () -> c().hudPos, def, () -> 150, () -> 40,
          g -> g.text(Minecraft.getInstance().font, "§dQuiz §7(1/3): §b10.0s", 0, 0, 0xFFFFFFFF, true), () -> c().save(), this::isEnabled));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("puzzle_info"), (g, delta) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("puzzle_info"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen || !Dungeon.inDungeon()) {
             return;
@@ -194,6 +192,7 @@ public final class PuzzleSolvers extends Feature {
    private void tick(Minecraft mc) {
       if (mc.level != this.level) {
          this.level = mc.level;
+         this.blazeSideKnown = false;
          this.exitRoom();
          this.lividId = null;
          this.lividTimer = -1;
@@ -203,6 +202,7 @@ public final class PuzzleSolvers extends Feature {
       }
       this.tickLivid(mc);
       if (Dungeon.inBoss()) {
+         this.blazes.clear();
          this.exitRoom();
          return;
       }
@@ -211,16 +211,9 @@ public final class PuzzleSolvers extends Feature {
          this.exitRoom();
          this.room = now;
       }
-      // Blaze needs no rotation (it only reads name tags), and its tall pit often hides the corner marker the rotation
-      // scan looks for, so it runs as soon as the room is identified.
-      String blazeRoom = this.room != null && this.room.name != null && this.room.name.contains("Blaze") ? this.room.name : null;
-      if (blazeRoom != null) {
-         this.blazeReversed = blazeRoom.equalsIgnoreCase("Lower Blaze");
-         this.tickBlaze(mc);
-      } else if (!this.blazes.isEmpty()) {
-         this.blazes.clear();
-         this.blazeLast = 10;
-      }
+      // Blaze only reads name tags, so it needs neither the room's rotation nor its name: the room scan doesn't always
+      // recognise the blaze rooms. Only this puzzle has "Blaze" tags in a dungeon.
+      this.tickBlaze(mc);
       if (this.room != null && !this.entered && this.room.rotation != null && this.room.main != null) {
          this.entered = true;
          this.roomName = this.room.name;
@@ -283,8 +276,6 @@ public final class PuzzleSolvers extends Feature {
       this.entered = false;
       this.room = null;
       this.roomName = "";
-      this.blazes.clear();
-      this.blazeLast = 10;
       this.weirdoCorrect = null;
       this.weirdoWrong.clear();
       this.beams.clear();
@@ -353,20 +344,28 @@ public final class PuzzleSolvers extends Feature {
    // ---------------------------------------------------------------- Blaze
 
    // Hypixel tag: "[Lv15]  Blaze 1,234/5,678❤" (sometimes with an icon before "Blaze"). Each blaze has a different max HP.
-   private static final Pattern BLAZE_HP = Pattern.compile("^\\[Lv\\d+].*?Blaze ([\\d,.]+)/([\\d,.]+)❤$");
+   private static final Pattern BLAZE_HP = Pattern.compile("^\\[Lv\\d+].*?Blaze ([\\d,.]+[kKM]?)/([\\d,.]+[kKM]?)❤");
    /** Box to draw per blaze, ordered: kill the first one next. */
    private final List<AABB> blazes = new ArrayList<>();
    private boolean blazeReversed;
    private int blazeLast = 10;
+   private boolean blazeSideKnown;
+   private Vec3 lastBlaze;
 
    private void tickBlaze(Minecraft mc) {
       if (!c().blaze) {
          this.blazes.clear();
          return;
       }
+      // This runs in every room: only look twice a second until there are blazes to follow.
+      if (this.blazes.isEmpty() && mc.player.tickCount % 10 != 0) {
+         return;
+      }
       List<Object[]> found = new ArrayList<>();
       for (Entity e : mc.level.entitiesForRendering()) {
-         if (!(e instanceof ArmorStand s) || s.isRemoved() || s.getCustomName() == null) {
+         // Only the puzzle you're at, not one seen from another room.
+         if (!(e instanceof ArmorStand s) || s.isRemoved() || Math.abs(s.getX() - mc.player.getX()) > 34
+            || Math.abs(s.getZ() - mc.player.getZ()) > 34 || s.getCustomName() == null) {
             continue;
          }
          Matcher m = BLAZE_HP.matcher(Skyblock.strip(s.getCustomName().getString()).trim());
@@ -394,22 +393,55 @@ public final class PuzzleSolvers extends Feature {
          found.add(new Object[]{max, box});
       }
       found.sort(Comparator.comparingLong(o -> (Long)o[0]));
-      if (this.blazeReversed) {
+      if (!found.isEmpty() && this.blazeLower(mc, found)) {
          java.util.Collections.reverse(found);
       }
       this.blazes.clear();
       for (Object[] o : found) {
          this.blazes.add((AABB)o[1]);
       }
-      if (found.isEmpty() && this.blazeLast == 1 && c().blazeDoneMessage) {
+      // Only when the last one died in front of you, not when you walked away from it.
+      if (found.isEmpty() && this.blazeLast == 1 && c().blazeDoneMessage && this.lastBlaze != null
+         && this.lastBlaze.distanceTo(mc.player.position().multiply(1, 0, 1)) < 24) {
          Chat.command("pc Blaze Done!");
       }
-      this.blazeLast = found.size();
+      this.blazeLast = found.isEmpty() ? 10 : found.size();
+      this.lastBlaze = this.blazes.isEmpty() ? null : this.blazes.getFirst().getCenter().multiply(1, 0, 1);
+   }
+
+   /**
+    * Lower Blaze goes from the most health down, Higher Blaze from the least up. By room name when either dungeon scan
+    * knows it; else by height: Lower Blaze's pit is below the dungeon floor (y 69), Higher Blaze's tower above it. Kept
+    * per world once known, so it can't flip while the last blazes move around.
+    */
+   private boolean blazeLower(Minecraft mc, List<Object[]> found) {
+      for (String name : new String[]{this.room == null ? null : this.room.name, qRoom(mc)}) {
+         if (name != null && name.contains("Blaze")) {
+            this.blazeReversed = name.equalsIgnoreCase("Lower Blaze");
+            this.blazeSideKnown = true;
+         }
+      }
+      if (!this.blazeSideKnown && found.size() >= 3) {
+         double y = 0;
+         for (Object[] o : found) {
+            y += ((AABB)o[1]).getCenter().y;
+         }
+         this.blazeReversed = y / found.size() < 69;
+         this.blazeSideKnown = true;
+      }
+      return this.blazeReversed;
+   }
+
+   private static String qRoom(Minecraft mc) {
+      com.vibeaddons.features.dungeons.qmap.QScan.Room r = com.vibeaddons.features.dungeons.qmap.QScan.currentRoom;
+      return r == null || r.data == null ? null : r.data.name();
    }
 
    private static long parseHp(String s) {
       try {
-         return (long)Double.parseDouble(s.replace(",", ""));
+         char u = s.charAt(s.length() - 1);
+         double mult = u == 'k' || u == 'K' ? 1_000 : u == 'M' ? 1_000_000 : 1;
+         return (long)(Double.parseDouble((mult == 1 ? s : s.substring(0, s.length() - 1)).replace(",", "")) * mult);
       } catch (NumberFormatException e) {
          return -1;
       }
@@ -1387,6 +1419,17 @@ public final class PuzzleSolvers extends Feature {
                Vec3 second = Vec3.atCenterOf(this.leverPos((Lever)order.get(1)[0]));
                WorldBoxes.line(ctx, first, second, 0xFFFFFF55, 1.5F, true);
             }
+            if (c.waterTimes) {
+               // Every flick time floats above its lever, soonest at the bottom.
+               Map<Lever, Integer> stacked = new EnumMap<>(Lever.class);
+               for (Object[] o : order) {
+                  Lever l = (Lever)o[0];
+                  int row = stacked.merge(l, 1, Integer::sum) - 1;
+                  double left = this.waterStart < 0 ? (Double)o[1] : (Double)o[1] - (System.currentTimeMillis() - this.waterStart) / 1000.0;
+                  String s = left <= 0 ? "§a§lCLICK" : String.format(java.util.Locale.ROOT, "%s%.1fs", this.waterStart < 0 ? "§e" : left < 2 ? "§c" : left < 6 ? "§e" : "§a", left);
+                  WorldBoxes.text(ctx, Vec3.atCenterOf(this.leverPos(l)).add(0, 0.8 + row * 0.35, 0), s, 1.2F, true);
+               }
+            }
          }
       }
       if (c.ttt) {
@@ -1447,6 +1490,7 @@ public final class PuzzleSolvers extends Feature {
       public boolean maze = true;
       public boolean mazeTracer = true;
       public boolean water = true;
+      public boolean waterTimes = true;
       public boolean ttt = true;
       public boolean tttBlockWrong = false;
       public boolean icePath = true;
@@ -1492,6 +1536,7 @@ public final class PuzzleSolvers extends Feature {
          this.rows.add(new Toggle("Teleport Maze", () -> c.maze, v -> c.maze = v));
          this.rows.add(new Toggle("Teleport Maze tracer", () -> c.mazeTracer, v -> c.mazeTracer = v));
          this.rows.add(new Toggle("Water Board", () -> c.water, v -> c.water = v));
+         this.rows.add(new Toggle("Water Board: times above levers", () -> c.waterTimes, v -> c.waterTimes = v));
          this.rows.add(new Toggle("Tic Tac Toe", () -> c.ttt, v -> c.ttt = v));
          this.rows.add(new Toggle("Tic Tac Toe: block wrong buttons", () -> c.tttBlockWrong, v -> c.tttBlockWrong = v));
          this.rows.add(new Toggle("Ice Path", () -> c.icePath, v -> c.icePath = v));

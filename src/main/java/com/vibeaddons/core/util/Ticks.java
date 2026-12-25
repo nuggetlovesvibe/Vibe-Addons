@@ -14,6 +14,11 @@ public final class Ticks {
    private Ticks() {
    }
 
+   /** Client ticks so far. For values that are drawn every frame but only change once a tick. */
+   public static long now() {
+      return tick;
+   }
+
    public static void register() {
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
          tick++;

@@ -6,7 +6,7 @@ import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.JsonConfig;
 import com.vibeaddons.core.ui.VibeScreen;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import com.vibeaddons.core.util.SafeEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -62,7 +62,7 @@ public final class ChatPeek extends Feature {
       c();
       // Z by default.
       key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.vibeaddons.chatpeek", InputConstants.Type.KEYSYM, InputConstants.KEY_Z, VibeAddons.KEY_CATEGORY));
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          boolean on = peeking;
          if (!this.isEnabled() || mc.player == null) {
             on = false;

@@ -6,10 +6,10 @@ import com.vibeaddons.core.ui.Draw;
 import com.vibeaddons.core.ui.Fonts;
 import com.vibeaddons.core.ui.Theme;
 import com.vibeaddons.core.ui.VibeScreen;
+import com.vibeaddons.core.util.SafeEvents;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -31,6 +31,8 @@ public final class Bubble {
       public boolean icon = true;
       public boolean accent = true;
       public boolean outline = true;
+      /** No box or outline, just the content. */
+      public boolean transparent = false;
       public boolean textShadow = true;
       public int opacity = 60;
       public int titleColor = 6;
@@ -60,7 +62,7 @@ public final class Bubble {
    public void register(String name, String id, BooleanSupplier enabled, Runnable save, String sampleTop, String sampleSub, HudPos defaults) {
       HudLayout.register(new PosElement(name, this.pos, defaults, () -> size(this.style.get(), sampleTop, sampleSub)[0],
          () -> size(this.style.get(), sampleTop, sampleSub)[1], g -> draw(g, this.style.get(), this.icon, sampleTop, sampleSub, 1.0F), save, enabled));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id(id), (g, delta) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id(id), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (this.at < 0L || !enabled.getAsBoolean() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen) {
             return;
@@ -119,7 +121,9 @@ public final class Bubble {
       // One fully rounded pill, the same at both ends.
       float op = Math.max(0, Math.min(100, Math.round(HudStyle.opacity(s.opacity) * alpha))) / 100.0F;
       int st = HudStyle.style();
-      if (st == HudStyle.NA) {
+      if (HudStyle.clear(s.transparent)) {
+         // Text and icon only.
+      } else if (st == HudStyle.NA) {
          g.fill(0, 0, w, h, Math.round(Math.min(1.0F, 0.35F + op * 0.6F) * a) << 24 | 0x0B0B0F);
          g.fill(0, 0, w, 1, withAlpha(Theme.accent() | 0xFF000000, a));
       } else if (st == HudStyle.SKYHANNI) {
@@ -158,6 +162,7 @@ public final class Bubble {
       rows.add(screen.new Toggle("Bubble icon", () -> s.icon, v -> s.icon = v));
       rows.add(screen.new ColorPicker("Bubble title colour", () -> s.titleColor, v -> s.titleColor = v));
       rows.add(screen.new ColorPicker("Bubble text colour", () -> s.subColor, v -> s.subColor = v));
+      rows.add(screen.new Toggle("Bubble transparent", () -> s.transparent, v -> s.transparent = v));
       rows.add(screen.new Slider("Bubble opacity", 0.0, 100.0, 5.0, () -> s.opacity, v -> s.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
       rows.add(screen.new Toggle("Bubble outline", () -> s.outline, v -> s.outline = v));
       rows.add(screen.new Toggle("Bubble text shadow", () -> s.textShadow, v -> s.textShadow = v));

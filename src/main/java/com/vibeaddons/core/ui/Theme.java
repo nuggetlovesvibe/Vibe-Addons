@@ -5,10 +5,11 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Menu look, set in the menu's Settings tab. Saved as config/vibeaddons/menu.json. */
 public final class Theme {
-   public static final String[] BACKGROUNDS = {"Glass", "Gradient", "Galaxy"};
+   public static final String[] BACKGROUNDS = {"Glass", "Gradient", "Galaxy", "Transparent"};
    public static final int GLASS = 0;
    public static final int GRADIENT = 1;
    public static final int GALAXY = 2;
+   public static final int TRANSPARENT = 3;
    public static final int MODERN = 0;
    public static final int BUBBLE = 1;
    public static final int PIXEL = 2;
@@ -62,6 +63,8 @@ public final class Theme {
       /** When on, every HUD box and bubble uses hudOpacity instead of its own opacity setting. */
       public boolean globalHudOpacity = false;
       public int hudOpacity = 60;
+      /** No box or outline on any HUD or bubble, whatever their own settings. */
+      public boolean transparentHuds = false;
       public int background = GLASS;
       /** Gradient background colours (Palette values). */
       public int gradientTop = 17;
@@ -169,11 +172,23 @@ public final class Theme {
 
    /** Fills a window/panel with the chosen background, rounded. */
    public static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+      panel(g, x, y, w, h, get().background);
+   }
+
+   /** A panel drawn over other content: never transparent, so what's underneath doesn't show through. */
+   public static void popup(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+      int bg = get().background;
+      panel(g, x, y, w, h, bg == TRANSPARENT ? GLASS : bg);
+   }
+
+   private static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h, int background) {
       Config c = get();
       int r = radius() + 2;
       float a = c.opacity / 100.0F;
       int base = mix(0xFF0E0E13, accent() | 0xFF000000, 0.05F);
-      switch (c.background) {
+      switch (background) {
+         case TRANSPARENT -> {
+         }
          case GALAXY -> AnimatedBackground.drawIn(g, x, y, w, h, withAlpha(0x000000, Math.min(0.92F, a * 0.85F)));
          case GRADIENT -> Draw.roundGradient(g, x, y, w, h, r, withAlpha(mix(base, Palette.argb(c.gradientTop), 0.55F), a), withAlpha(mix(base, Palette.argb(c.gradientBottom), 0.55F), a));
          default -> Draw.roundFill(g, x, y, w, h, r, withAlpha(base, a));

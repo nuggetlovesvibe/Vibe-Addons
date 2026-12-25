@@ -15,6 +15,7 @@ import com.vibeaddons.core.ui.Fonts;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.ChatBus;
 import com.vibeaddons.core.util.ContainerHooks;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.SafeFiles;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.features.itemvalue.ItemValue;
@@ -28,7 +29,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -91,6 +91,8 @@ public final class ExcavatorProfitTracker extends Feature {
       public boolean background = true;
       public int opacity = 60;
       public boolean outline = true;
+      /** No box or outline, just the content. */
+      public boolean transparent = false;
       public HudPos pos = new HudPos(0.02F, 0.30F);
 
       public static Config get() {
@@ -132,6 +134,7 @@ public final class ExcavatorProfitTracker extends Feature {
             this.rows.add(new Toggle("Track Fossil Dust", () -> c.fossilDust, v -> c.fossilDust = v));
             this.rows.add(new Toggle("Track Glacite Powder", () -> c.glacitePowder, v -> c.glacitePowder = v));
             this.rows.add(new Slider("Items shown", 0.0, 30.0, 1.0, () -> c.maxItems, v -> c.maxItems = (int) Math.round(v), v -> String.valueOf(Math.round(v))));
+            this.rows.add(new Toggle("Transparent", () -> c.transparent, v -> c.transparent = v));
             this.rows.add(new Toggle("Background", () -> c.background, v -> c.background = v));
             this.rows.add(new Slider("Background opacity", 0.0, 100.0, 5.0, () -> c.opacity, v -> c.opacity = (int) Math.round(v), v -> Math.round(v) + "%"));
             this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));
@@ -192,7 +195,7 @@ public final class ExcavatorProfitTracker extends Feature {
       def.copy(new Config().pos);
       HudLayout.register(new PosElement("Excavator Profit Tracker", () -> c().pos, def, () -> size(this.lines(true))[0], () -> size(this.lines(true))[1],
          g -> this.draw(g, this.lines(true)), () -> c().save(), this::isEnabled));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("excavator_tracker"), (g, delta) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("excavator_tracker"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || mc.gui.screen() != null) return;
          if (!"Fossil Research Center".equals(Area.current())) return;
@@ -372,7 +375,7 @@ public final class ExcavatorProfitTracker extends Feature {
       Config c = c();
       Font f = Minecraft.getInstance().font;
       int[] sz = size(ls);
-      if (c.background || HudStyle.themed()) HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
+      if (c.background || HudStyle.themed()) HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline, c.transparent);
       int y = HudStyle.textY(HudStyle.lineBoxH());
       for (String[] l : ls) {
          Fonts.text(g, f, l[0], HudStyle.padX(), y, 0xFFFFFFFF, true);

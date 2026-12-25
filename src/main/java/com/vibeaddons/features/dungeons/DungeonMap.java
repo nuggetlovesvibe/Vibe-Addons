@@ -12,6 +12,7 @@ import com.vibeaddons.core.ui.Draw;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.Dungeon;
 import com.vibeaddons.core.util.ItemData;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.features.dungeons.map.DungeonScan;
 import com.vibeaddons.features.dungeons.qmap.QScan;
@@ -29,10 +30,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -97,13 +95,14 @@ public final class DungeonMap extends Feature {
       // NoammAddons' scanner still runs for the features built on its room data.
       DungeonScan.init();
       DungeonScan.wanted = () -> SecretWaypoints.INSTANCE.isEnabled() || PuzzleSolvers.INSTANCE.isEnabled()
-         || RoomNotifications.INSTANCE.isEnabled();
+         || RoomNotifications.INSTANCE.isEnabled()
+         || DungeonRecap.INSTANCE.isEnabled() || BloodCampHelper.INSTANCE.isEnabled() || DoorEsp.INSTANCE.isEnabled();
       QScan.init();
       QScan.wanted = () -> this.isEnabled() || LeapMenu.INSTANCE.isEnabled() && LeapMenu.c().layout == 2;
       HudPos def = new HudPos(0.005F, 0.01F);
       HudLayout.register(new PosElement("Dungeon Map", () -> c().pos, def, () -> 128, DungeonMap::height,
          g -> draw(g, true, false), () -> c().save(), this::isEnabled));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("dungeon_map"), (g, delta) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("dungeon_map"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen
             || !Dungeon.inDungeon() || c().hideInBoss && Dungeon.inBoss()) {
@@ -117,7 +116,7 @@ public final class DungeonMap extends Feature {
          draw(g, false, false);
          g.pose().popMatrix();
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          try {
             this.tickFarChunks(mc);
             if (mc.player != null && mc.player.tickCount % 20 == 0 && this.isEnabled() && c().info && Dungeon.inDungeon()) {
@@ -126,7 +125,7 @@ public final class DungeonMap extends Feature {
          } catch (Throwable ignored) {
          }
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      SafeEvents.COLLECT_SUBMITS.register(ctx -> {
          Config c = c();
          if (!this.isEnabled() || !c.mimicEsp || QScan.mimicKilled || QScan.mimicRoom == null || Dungeon.inBoss()) {
             return;
@@ -223,7 +222,7 @@ public final class DungeonMap extends Feature {
       Minecraft mc = Minecraft.getInstance();
       Font font = mc.font;
       int h = forLeap ? 128 : height();
-      if (!forLeap) {
+      if (!forLeap && !com.vibeaddons.core.hud.HudStyle.clear(c.transparent)) {
          Draw.roundFill(g, 0, 0, 128, h, c.radius, c.background);
          if (c.borderWidth > 0) {
             int t = c.borderWidth;
@@ -637,6 +636,8 @@ public final class DungeonMap extends Feature {
       public boolean classBorder = true;
       public boolean classNames = true;
       public int background = 0xCC000000;
+      /** No background or border, just the rooms. */
+      public boolean transparent = false;
       public int border = 0x40FFFFFF;
       public int borderWidth = 0;
       // Room colours (RGB), quoi!'s defaults.
@@ -677,7 +678,7 @@ public final class DungeonMap extends Feature {
          Config c = Config.get();
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Link("Move / resize", () -> "Edit GUI", () -> new HudEditorScreen(this)));
-         this.rows.add(new Toggle("Hide in boss", () -> c.hideInBoss, v -> c.hideInBoss = v));
+         this.rows.add(new Toggle("Off in boss room (every floor)", () -> c.hideInBoss, v -> c.hideInBoss = v));
          this.rows.add(new Toggle("Secrets / crypts / deaths line", () -> c.info, v -> c.info = v));
          this.rows.add(new Header("Rooms"));
          this.rows.add(new Dropdown("Room text", LABELS, () -> c.labels, v -> c.labels = v));
@@ -702,6 +703,7 @@ public final class DungeonMap extends Feature {
          this.rows.add(new Toggle("Class coloured border", () -> c.classBorder, v -> c.classBorder = v));
          this.rows.add(new Toggle("Class coloured names", () -> c.classNames, v -> c.classNames = v));
          this.rows.add(new Header("Look"));
+         this.rows.add(new Toggle("Transparent", () -> c.transparent, v -> c.transparent = v));
          this.rows.add(new Slider("Background opacity", 0, 100, 5, () -> (c.background >>> 24) * 100.0 / 255.0,
             v -> c.background = Math.round((float)(v * 2.55)) << 24, v -> Math.round(v) + "%"));
          this.rows.add(new Slider("Corner radius", 0, 10, 1, () -> c.radius, v -> c.radius = (int)Math.round(v), v -> Math.round(v) + "px"));

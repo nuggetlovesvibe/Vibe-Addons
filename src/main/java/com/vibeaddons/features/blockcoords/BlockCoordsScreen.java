@@ -20,6 +20,7 @@ public class BlockCoordsScreen extends VibeScreen {
       this.rows.add(new Slider("Range", 3.0, 100.0, 1.0, () -> c.range, v -> c.range = Math.round(v), v -> Math.round(v) + " blocks"));
       this.rows.add(new Toggle("Hide when not looking at a block", () -> c.hideWhenNone, v -> c.hideWhenNone = v));
       this.rows.add(new Toggle("Only in SkyBlock", () -> c.onlyInSkyblock, v -> c.onlyInSkyblock = v));
+      this.rows.add(new Toggle("Transparent", () -> c.transparent, v -> c.transparent = v));
       this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));
       this.rows.add(new Slider("Background", 0.0, 100.0, 5.0, () -> c.background, v -> c.background = (int)Math.round(v), v -> Math.round(v) + "%"));
    }

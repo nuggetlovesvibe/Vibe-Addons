@@ -8,6 +8,7 @@ import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.FeatureConfig;
 import com.vibeaddons.core.License;
+import com.vibeaddons.core.util.SafeEvents;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -17,7 +18,6 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import org.slf4j.Logger;
@@ -57,7 +57,7 @@ public final class CustomNames extends Feature {
       } catch (Exception e) {
          LOG.warn("Custom Names: cache unreadable", e);
       }
-      ClientTickEvents.END_CLIENT_TICK.register(client -> {
+      SafeEvents.END_CLIENT_TICK.register(client -> {
          // Name, prefix and name key are kept per account: follow whichever account is logged in.
          CustomNamesConfig c = CustomNamesConfig.get();
          if (c.useAccount(account(client))) {

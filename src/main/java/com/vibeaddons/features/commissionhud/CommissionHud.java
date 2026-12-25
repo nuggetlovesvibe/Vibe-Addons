@@ -12,6 +12,7 @@ import com.vibeaddons.core.ui.Colors;
 import com.vibeaddons.core.ui.Draw;
 import com.vibeaddons.core.ui.Fonts;
 import com.vibeaddons.core.util.ContainerHooks;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -23,8 +24,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -202,7 +201,7 @@ public final class CommissionHud extends Feature {
          () -> c().save(),
          this::isEnabled
       ));
-      HudElementRegistry.attachElementBefore(VanillaHudElements.SLEEP, VibeAddons.id("commission_hud"), (g, delta) -> {
+      SafeEvents.attachElementBefore(VanillaHudElements.SLEEP, VibeAddons.id("commission_hud"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || mc.level == null || mc.gui.screen() instanceof HudEditorScreen) {
             return;
@@ -224,7 +223,7 @@ public final class CommissionHud extends Feature {
             onCommissionComplete(message.getString());
          }
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (this.isEnabled()) {
             tick(mc);
          }
@@ -287,8 +286,8 @@ public final class CommissionHud extends Feature {
    private static void drawPanel(GuiGraphicsExtractor g, List<CommissionEntry> entries) {
       CommissionHudConfig c = c();
       int[] sz = size(entries);
-      if (com.vibeaddons.core.hud.HudStyle.themed()) {
-         com.vibeaddons.core.hud.HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
+      if (HudStyle.clear(c.transparent) || HudStyle.themed()) {
+         com.vibeaddons.core.hud.HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline, c.transparent);
       } else {
       if (c.background) {
          int a = Math.round(Math.max(0, Math.min(100, c.opacity)) * 2.55F);
@@ -365,7 +364,7 @@ public final class CommissionHud extends Feature {
       int maxWidth = sz[0];
       g.pose().pushMatrix();
       if (c.background) {
-         HudStyle.box(g, sz[0], sz[1], c.opacity, c.outline);
+         HudStyle.box(g, sz[0], sz[1], c.opacity, c.outline, c.transparent);
          g.pose().translate(HudStyle.PAD_X, HudStyle.PAD_Y);
          maxWidth -= HudStyle.PAD_X * 2;
       }

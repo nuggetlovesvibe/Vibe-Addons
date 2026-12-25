@@ -1,6 +1,63 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.41
+- New Clicked Secrets: a box and chime on every secret you collect, red box when the chest is locked
+- New Dungeon Recap: after a run, chat shows who cleared which rooms, puzzles, deaths, your secrets, new best room times and time lost to lag
+- New Sack Refill: tops up pearls, leaps, superboom and jerries from your sacks when they run low in a dungeon
+- New Architect Draft: gets a draft from your sacks when you fail a puzzle
+- New Spirit Bow Highlight (F4/M4) and Hide Witherborn (hides the small wither from wither armor)
+- Blood Camp Helper: shows where and when each blood mob lands, plus a kill timer and Kill Mobs title. It no longer highlights zombies outside the blood room
+- Door & Key ESP: marks the fairy room door, and an optional line from the entrance to blood
+- Tick Timers: Maxor start timer. Water Board: flick times float above the levers
+- Score Calculator: counts charmed Mimics and the bat bonus, plays a sound at 270 / 300, and you can write your own party messages
+- Fixed colours picked from the palette showing up black in Blood Camp Helper, Pest Tracker and Metal Detector
+- New Party Finder Overlay: dungeon parties as clean cards with floor, classes, requirement and note. Hover one for its full note and members. Filter to parties that need your class or that you can join.
+- New Party Queue Display: a HUD with everyone's class and level, and what's missing, while your group is queued.
+- New Party Join Profile: a mini profile when someone joins your group (S and S+ times, magical power, secrets, armor, hotbar).
+- New Party Requirements: per-floor auto-kick while you lead, by class level, Catacombs level, S+ time, secrets, magical power or items, plus an optional duplicate class kick.
+- New Party Blacklist: /vibe blacklist add <name> [reason]. Kicks them from your group and warns you when you join theirs.
+- New Position Messages: /vibe posmsg add <message> in a boss room sends it to party chat when you reach that spot, once per run.
+- Player stats need your own Hypixel API key: /vibe hypixelkey <key>. Everything else works without it.
+- New module, Item Finder: /finditem searches everything you own (ender chest, backpacks, sacks, wardrobe, accessory bag, island chests and more) and marks where it is. Open each menu once so it can remember it.
+- New module, Missing Accessories: /missingmp lists the accessories, upgrades and recombs you don't have, cheapest per Accessory Power first.
+- New module, Missing Museum: /missingmuseum lists what you haven't donated, cheapest per XP first.
+- New module, Missing Enchants: hold Shift on an item to see which enchants it lacks or doesn't have maxed.
+- New module, Item Pickup Log: shows items you gain and lose, with their value.
+- New module, Forge & Cake Reminders: timers for the Forge, Kat and Century Cakes.
+- New module, Auction Price Guard: blocks listing far below or buying far above the lowest BIN. Hold Ctrl to do it anyway.
+- New module, Bazaar Orders: totals for your orders and marks the ones that were beaten, with the price to be first again.
+- New module, Search Suggestions: item suggestions with prices next to Auction House and Bazaar search signs.
+- Scrollable Tooltips: Shift + scroll moves the tooltip sideways.
+- Enchant Colours: rainbow or custom colour for ultimate enchants.
+- New Transparent background for Custom Inventory (inventory, Pets, chests and every other menu) and Storage Overlay: no panel and no darkening, just see-through slots. Slot opacity sets how solid the slots are.
+- Custom Scoreboard: new Transparent background type (text only).
+- Every HUD with a box and every pop-up bubble has a Transparent toggle, and Menu Settings has one switch that makes them all transparent.
+- Menu Settings: Transparent background for the mod menu, tab list and side panels.
+
+## 1.34.40
+- Smoother FPS: modules share name tag and item lore readings instead of each reading them again
+- Custom Names checks text far faster, and no longer slows down as more people get custom names
+- HUD boxes, bubbles and menu cards are remembered instead of being rebuilt every frame
+- Highlight boxes outside your view are skipped
+- Custom Scoreboard and Fancy Tab List read the server's text once per tick instead of every frame
+- Galaxy Hand does less work per pixel, most of all with the outline or vapour turned off
+- An error in one module's tick, world or HUD code no longer closes the game
+- /vibe perf lists which modules take the most time on your PC
+
+## 1.34.39
+- Item search: drills, accessories and other items that showed as plain paper or a pickaxe now show their real icon
+- Item search icons update when the SkyBlock pack loads, instead of staying on the placeholder until a restart
+
+## 1.34.38
+- Dungeons: the mod no longer loses track of the floor during a run. Boss features (F7/M7 phases, terminals, relics, timers, Livid) could switch off mid-fight because of it.
+- Dungeon Map: turns off in the boss room on every floor ("Off in boss room" in its settings, on by default). Player heads no longer float outside the map.
+- Splits: work when you join or rejoin mid-run, and reset properly when you requeue straight into another run.
+- Blaze solver: shows whenever the blazes are there, even if the room wasn't recognised.
+- Wither Dragons: also catches spawns sent inside grouped packets.
+- Relics Helper: relics that were already picked up are no longer marked.
+- Render Optimiser: Hide Particles now really leaves particles on for the M7 dragons.
+
 ## 1.34.37
 - Auto Excavator fixed: it no longer pauses between clicks. Since 1.34.30 it was clicking already-dug tiles as if they were highlighted tiles, then waiting for the board to change.
 

@@ -11,12 +11,11 @@ import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.Chat;
 import com.vibeaddons.core.util.ChatBus;
 import com.vibeaddons.core.util.F7;
+import com.vibeaddons.core.util.SafeEvents;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
@@ -116,7 +115,7 @@ public final class SimonSays extends Feature {
          });
       F7.BLOCKS.add(this::onBlock);
       F7.SERVER_TICK.add(this::serverTick);
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (mc.level != this.level) {
             this.level = mc.level;
             this.resetSolver();
@@ -130,7 +129,7 @@ public final class SimonSays extends Feature {
             this.chat(F7Util.text(msg));
          }
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      SafeEvents.COLLECT_SUBMITS.register(ctx -> {
          if (!this.isEnabled() || F7.phase() != 3 || this.solution.isEmpty()) {
             return;
          }

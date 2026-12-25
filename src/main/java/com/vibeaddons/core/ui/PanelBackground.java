@@ -2,13 +2,14 @@ package com.vibeaddons.core.ui;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
-/** Shared panel background choice for Storage Overlay and Custom Inventory: Dark, Gradient (two colours), Galaxy or the menu theme. */
+/** Shared panel background choice for Storage Overlay and Custom Inventory: Dark, Gradient (two colours), Galaxy, the menu theme or Transparent. */
 public final class PanelBackground {
-   public static final String[] NAMES = {"Dark", "Gradient", "Galaxy", "Menu theme"};
+   public static final String[] NAMES = {"Dark", "Gradient", "Galaxy", "Menu theme", "Transparent"};
    public static final int DARK = 0;
    public static final int GRADIENT = 1;
    public static final int GALAXY = 2;
    public static final int THEME = 3;
+   public static final int TRANSPARENT = 4;
 
    private PanelBackground() {
    }
@@ -31,6 +32,8 @@ public final class PanelBackground {
          case THEME -> {
             Theme.panel(g, x, y, w, h);
             return;
+         }
+         case TRANSPARENT -> {
          }
          default -> Draw.roundFill(g, x, y, w, h, radius, alpha(0xFF0E0E12, a));
       }

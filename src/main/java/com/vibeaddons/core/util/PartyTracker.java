@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -74,7 +73,7 @@ public final class PartyTracker {
          return !(System.currentTimeMillis() < hideUntil
             && (plain.contains("Party Members (") || plain.contains("You are not currently in a party.")));
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (mc.level != lastLevel) {
             lastLevel = mc.level;
             refreshIn = mc.level == null ? -1 : 60;

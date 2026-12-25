@@ -2,6 +2,7 @@ package com.vibeaddons;
 
 import com.vibeaddons.core.FeatureManager;
 import com.vibeaddons.core.VibeCommand;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.features.galaxyhand.GalaxyHandFeature;
 import com.vibeaddons.features.renderoptimiser.RenderOptimiser;
 import com.vibeaddons.features.itemanimations.ItemAnimations;
@@ -22,7 +23,6 @@ import com.vibeaddons.core.ui.HudMessage;
 import com.vibeaddons.core.update.UpdatePopup;
 import com.vibeaddons.core.update.Updater;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
@@ -69,7 +69,7 @@ public final class VibeAddons implements ClientModInitializer {
          // CI only: start the game until the first resource load finishes (vanilla shaders, with the Galaxy Hand
          // patch, are compiled then), then quit. Shader errors land in the log.
          int[] ticks = {0};
-         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+         SafeEvents.END_CLIENT_TICK.register(client -> {
             // The title screen is shown once the first resource load has finished.
             if (client.gui.screen() instanceof net.minecraft.client.gui.screens.TitleScreen && ++ticks[0] > 40) {
                System.out.println("VIBE_SHADERS_LOADED");
@@ -194,6 +194,15 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.itemvalue.TradeHelpers.Value.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.itemvalue.TradeHelpers.Protection.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.itemvalue.AuctionPriceInput.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemvalue.AuctionGuard.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemvalue.BazaarOrders.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemvalue.SearchSuggestions.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemtools.ItemFinder.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemtools.MissingAccessories.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemtools.MissingMuseum.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemtools.MissingEnchants.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemtools.PickupLog.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemtools.ItemReminders.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.equipment.EquipmentDisplay.INSTANCE);
 
 
@@ -202,6 +211,12 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.powder.Powder.Display.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.powder.Powder.Tracker.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.DoorEsp.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.ClickedSecrets.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.DungeonRecap.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.SackRefill.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.ArchitectDraft.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.BossDrops.SpiritBow.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.BossDrops.HideWitherborn.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.LeapMenu.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.MageBeam.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.DungeonMap.INSTANCE);
@@ -224,6 +239,12 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.timers.RagAxeTimer.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.timers.MaskTimers.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.partyfinder.PartyFinderHelper.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.partyfinder.PartyFinderOverlay.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.partyfinder.PartyQueueDisplay.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.partyfinder.PartyJoinProfile.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.partyfinder.PartyRequirements.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.partyfinder.PartyBlacklist.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.partyfinder.PositionMessages.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.timers.SkyblockKick.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.bobber.BobberTimer.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.chocolate.ChocolateFactory.INSTANCE);
@@ -271,6 +292,7 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.chatimage.ChatImagePreview.INSTANCE);
       com.vibeaddons.core.util.PartyTracker.register();
       com.vibeaddons.core.util.Ticks.register();
+      com.vibeaddons.core.util.Dungeon.register();
       com.vibeaddons.core.util.F7.register();
       com.vibeaddons.core.util.ServerStats.register();
 
@@ -284,7 +306,7 @@ public final class VibeAddons implements ClientModInitializer {
       // Right Shift opens the main menu by default.
       menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.vibeaddons.menu", InputConstants.Type.KEYSYM, InputConstants.KEY_RSHIFT, KEY_CATEGORY));
       net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(VibeAddons::fixBadKeys);
-      ClientTickEvents.END_CLIENT_TICK.register(client -> {
+      SafeEvents.END_CLIENT_TICK.register(client -> {
          while (menuKey.consumeClick()) {
             openMenu = true;
          }

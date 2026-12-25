@@ -18,6 +18,7 @@ import com.vibeaddons.core.ui.Theme;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.Chat;
 import com.vibeaddons.core.util.ContainerHooks;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,7 +28,6 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -98,7 +98,7 @@ public final class StorageOverlay extends Feature {
    @Override
    public void init() {
       Config.get();
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (this.isEnabled() && mc.player != null && mc.player.tickCount % 5 == 0 && mc.gui.screen() instanceof AbstractContainerScreen<?> s) {
             this.capture(s);
          }
@@ -540,9 +540,14 @@ public final class StorageOverlay extends Feature {
       return com.vibeaddons.core.ui.PanelBackground.alpha(argb, a);
    }
 
+   /** The Transparent background: no panel, page boxes or darkening, just the slots over the game. */
+   public static boolean transparent() {
+      return c().background == com.vibeaddons.core.ui.PanelBackground.TRANSPARENT;
+   }
+
    /** Page / inventory box colour at the "Page box opacity" setting. */
    private static int tile(int argb) {
-      return alpha(argb, c().tileOpacity / 100.0F);
+      return alpha(argb, transparent() ? 0.0F : c().tileOpacity / 100.0F);
    }
 
    private static void drawBackground(GuiGraphicsExtractor g, int x, int y, int w, int h) {
@@ -554,7 +559,9 @@ public final class StorageOverlay extends Feature {
    private static int slotColor(boolean live) {
       int v = Math.max(0, Math.min(100, c().slotBrightness));
       int shade = Math.min(0xF0, 0x14 + Math.round(v * 0.6F));
-      return live ? 0xFF000000 | shade + 7 << 16 | shade + 3 << 8 | shade + 11 : 0xFF000000 | shade << 16 | shade << 8 | shade + 8;
+      // See-through slots on the Transparent background; the Outline style stays solid.
+      int a = transparent() && c().slotStyle != 2 ? Math.round(Math.max(0, Math.min(100, c().slotOpacity)) * 2.55F) << 24 : 0xFF000000;
+      return live ? a | shade + 7 << 16 | shade + 3 << 8 | shade + 11 : a | shade << 16 | shade << 8 | shade + 8;
    }
 
    private static void slotBox(GuiGraphicsExtractor g, Font font, ItemStack st, int sx, int sy, int bg) {
@@ -568,6 +575,9 @@ public final class StorageOverlay extends Feature {
          }
       }
       if (!st.isEmpty()) {
+         if (com.vibeaddons.features.itemtools.ItemFinder.marks(st)) {
+            g.fill(sx + 1, sy + 1, sx + SLOT - 1, sy + SLOT - 1, com.vibeaddons.features.itemtools.ItemFinder.markColor());
+         }
          g.item(st, sx + 1, sy + 1);
          g.itemDecorations(font, st, sx + 1, sy + 1);
       }
@@ -585,7 +595,10 @@ public final class StorageOverlay extends Feature {
       List<Integer> pageIdx = live ? pageSlots(s) : List.of();
       int sw = s.width;
       int sh = s.height;
-      g.fill(0, 0, sw, sh, Math.round(c().dim * 2.55F) << 24);
+      boolean clear = transparent();
+      if (!clear) {
+         g.fill(0, 0, sw, sh, Math.round(c().dim * 2.55F) << 24);
+      }
       int tileW = 9 * SLOT;
       int gap = 10;
       int cols = Math.max(1, Math.min(c().columns, (sw - 24 + gap) / (tileW + gap)));
@@ -600,7 +613,7 @@ public final class StorageOverlay extends Feature {
       String title = "Storage";
       Fonts.text(g, font, title, px + (panelW - Fonts.width(font, title)) / 2, py + 7, Theme.accent(), true);
       String hint = live ? "Click another page to switch  •  ✎ to rename" : "Click a page to open it  •  ✎ to rename";
-      Fonts.text(g, font, hint, px + (panelW - Fonts.width(font, hint)) / 2, py + 19, 0xFF8A8A96, false);
+      Fonts.text(g, font, hint, px + (panelW - Fonts.width(font, hint)) / 2, py + 19, clear ? 0xFFD0D0D8 : 0xFF8A8A96, clear);
       String nv = "Normal view";
       int nbw = Fonts.width(font, nv) + 12;
       int nbx = px + panelW - nbw - 6;
@@ -625,7 +638,7 @@ public final class StorageOverlay extends Feature {
          int ix = px + (panelW - 9 * SLOT) / 2;
          int iy = this.viewBottom + 6;
          Draw.roundFill(g, px + 4, iy - 2, panelW - 8, invH - 4, 5, tile(0xFF15151C));
-         Fonts.text(g, font, "Inventory", ix + 1, iy + 1, 0xFFB0B0BA, false);
+         Fonts.text(g, font, "Inventory", ix + 1, iy + 1, clear ? 0xFFE0E0E6 : 0xFFB0B0BA, clear);
          iy += 12;
          for (int i = 0; i < inv.size() && i < 36; i++) {
             int sx = ix + i % 9 * SLOT;
@@ -644,8 +657,8 @@ public final class StorageOverlay extends Feature {
       if (keys.isEmpty()) {
          String a = "Open each Ender Chest page and backpack once";
          String b2 = "(from this menu) and they will show up here.";
-         Fonts.text(g, font, a, px + (panelW - Fonts.width(font, a)) / 2, this.viewTop + 20, 0xFFB0B0BA, false);
-         Fonts.text(g, font, b2, px + (panelW - Fonts.width(font, b2)) / 2, this.viewTop + 32, 0xFFB0B0BA, false);
+         Fonts.text(g, font, a, px + (panelW - Fonts.width(font, a)) / 2, this.viewTop + 20, 0xFFB0B0BA, clear);
+         Fonts.text(g, font, b2, px + (panelW - Fonts.width(font, b2)) / 2, this.viewTop + 32, 0xFFB0B0BA, clear);
          return;
       }
       // Lay out rows of `cols` pages; a row is as tall as its tallest page.
@@ -705,7 +718,7 @@ public final class StorageOverlay extends Feature {
             String name = fit(font, label(t.key) + (isLive ? " (open)" : ""), t.w - 14);
             Fonts.text(g, font, name, t.x + 1, t.y + 2, Palette.argb(c().labelColor), true);
          }
-         Fonts.text(g, font, "✎", t.x + t.w - 9, t.y + 2, pencilOver ? Theme.accent() : 0xFF6A6A78, false);
+         Fonts.text(g, font, "✎", t.x + t.w - 9, t.y + 2, pencilOver ? Theme.accent() : clear ? 0xFFD0D0D8 : 0xFF6A6A78, clear);
          if (isLive) {
             continue; // slots drawn with the live ones below
          }
@@ -852,7 +865,7 @@ public final class StorageOverlay extends Feature {
       public boolean normalView = false;
       /** Custom page names, by key ("E01", "B03"). */
       public Map<String, String> names = new java.util.HashMap<>();
-      /** Background: 0 Dark, 1 Gradient, 2 Galaxy, 3 Menu theme. */
+      /** Background: 0 Dark, 1 Gradient, 2 Galaxy, 3 Menu theme, 4 Transparent. */
       public int background = 0;
       /** Gradient colours (Palette values). */
       public int gradientTop = 17;
@@ -867,6 +880,8 @@ public final class StorageOverlay extends Feature {
       public int labelColor = 15;
       public int slotStyle = 0;
       public int slotBrightness = 25;
+      /** 0-100, only used on the Transparent background. */
+      public int slotOpacity = 35;
 
       public static Config get() {
          if (instance == null) {
@@ -901,7 +916,9 @@ public final class StorageOverlay extends Feature {
             this.rows.add(new ColorPicker("Gradient bottom color", () -> c.gradientBottom, v -> c.gradientBottom = v));
          }
          if (c.background != 3) {
-            this.rows.add(new Slider("Background opacity", 20.0, 100.0, 1.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
+            if (!transparent()) {
+               this.rows.add(new Slider("Background opacity", 20.0, 100.0, 1.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
+            }
             this.rows.add(new Slider("Corner roundness", 0.0, 14.0, 1.0, () -> c.radius, v -> c.radius = (int)Math.round(v), v -> String.valueOf(Math.round(v))));
             this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));
             this.rows.add(new Toggle("Outline in accent color", () -> c.accentOutline, v -> c.accentOutline = v));
@@ -910,8 +927,12 @@ public final class StorageOverlay extends Feature {
          this.rows.add(new Header("Slots"));
          this.rows.add(new Dropdown("Slot style", SLOT_STYLES, () -> c.slotStyle, v -> c.slotStyle = v));
          this.rows.add(new Slider("Slot brightness", 0.0, 100.0, 5.0, () -> c.slotBrightness, v -> c.slotBrightness = (int)Math.round(v), v -> Math.round(v) + "%"));
-         this.rows.add(new Slider("Page box opacity", 0.0, 100.0, 1.0, () -> c.tileOpacity, v -> c.tileOpacity = (int)Math.round(v), v -> Math.round(v) + "%"));
-         this.rows.add(new Slider("Dim game behind", 0.0, 100.0, 5.0, () -> c.dim, v -> c.dim = (int)Math.round(v), v -> Math.round(v) + "%"));
+         if (transparent()) {
+            this.rows.add(new Slider("Slot opacity", 0.0, 100.0, 5.0, () -> c.slotOpacity, v -> c.slotOpacity = (int)Math.round(v), v -> Math.round(v) + "%"));
+         } else {
+            this.rows.add(new Slider("Page box opacity", 0.0, 100.0, 1.0, () -> c.tileOpacity, v -> c.tileOpacity = (int)Math.round(v), v -> Math.round(v) + "%"));
+            this.rows.add(new Slider("Dim game behind", 0.0, 100.0, 5.0, () -> c.dim, v -> c.dim = (int)Math.round(v), v -> Math.round(v) + "%"));
+         }
          this.rows.add(new Header("Pages"));
          this.rows.add(new Link("Reset page names", () -> "Reset", () -> {
             c.names.clear();

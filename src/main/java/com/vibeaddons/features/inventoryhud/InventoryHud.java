@@ -10,7 +10,7 @@ import com.vibeaddons.core.hud.HudPos;
 import com.vibeaddons.core.hud.PosElement;
 import com.vibeaddons.core.ui.Draw;
 import com.vibeaddons.core.ui.VibeScreen;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import com.vibeaddons.core.util.SafeEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -62,7 +62,7 @@ public final class InventoryHud extends Feature {
       def.copy(new Config().pos);
       HudLayout.register(new PosElement("Inventory", () -> c().pos, def, () -> size()[0], () -> size()[1],
          g -> draw(g), () -> c().save(), this::isEnabled));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, VibeAddons.id("inventory_hud"), (g, delta) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.HOTBAR, VibeAddons.id("inventory_hud"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen) {
             return;
@@ -118,8 +118,9 @@ public final class InventoryHud extends Feature {
       LocalPlayer p = mc.player;
       int[] sz = size();
       int a = Math.round(Math.max(0, Math.min(100, c.opacity)) * 2.55F);
-      if (com.vibeaddons.core.hud.HudStyle.themed()) {
-         com.vibeaddons.core.hud.HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
+      boolean clear = com.vibeaddons.core.hud.HudStyle.clear(c.transparent);
+      if (clear || com.vibeaddons.core.hud.HudStyle.themed()) {
+         com.vibeaddons.core.hud.HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline, c.transparent);
       } else {
       if (c.background) {
          Draw.roundFill(g, 0, 0, sz[0], sz[1], 6, a << 24 | 0x0E0E12);
@@ -132,7 +133,7 @@ public final class InventoryHud extends Feature {
       int top = PAD;
       if (c.showCharacter) {
          int ch = sz[1] - PAD * 2;
-         Draw.roundFill(g, x, top, CHAR_W, ch, 4, 0xFF08080B);
+         Draw.roundFill(g, x, top, CHAR_W, ch, 4, clear ? 0x4008080B : 0xFF08080B);
          Draw.roundOutline(g, x, top, CHAR_W, ch, 4, 0x28FFFFFF);
          if (p != null) {
             drawCharacter(g, p, x, top, CHAR_W, ch);
@@ -169,7 +170,7 @@ public final class InventoryHud extends Feature {
    }
 
    private static void slot(GuiGraphicsExtractor g, int x, int y, ItemStack st) {
-      Draw.roundFill(g, x + 1, y + 1, SLOT - 2, SLOT - 2, 3, 0xFF23232B);
+      Draw.roundFill(g, x + 1, y + 1, SLOT - 2, SLOT - 2, 3, com.vibeaddons.core.hud.HudStyle.clear(c().transparent) ? 0x5923232B : 0xFF23232B);
       if (!st.isEmpty()) {
          g.item(st, x + 1, y + 1);
          g.itemDecorations(Minecraft.getInstance().font, st, x + 1, y + 1);
@@ -204,6 +205,8 @@ public final class InventoryHud extends Feature {
       public boolean background = true;
       public int opacity = 70;
       public boolean outline = true;
+      /** No box or outline, just the content. */
+      public boolean transparent = false;
       public HudPos pos = new HudPos(0.01F, 0.55F);
 
       public static Config get() {
@@ -237,6 +240,7 @@ public final class InventoryHud extends Feature {
          this.rows.add(new Toggle("Outline selected hotbar slot", () -> c.highlightSelected, v -> c.highlightSelected = v));
          this.rows.add(new Toggle("Hide while a menu is open", () -> c.hideInScreens, v -> c.hideInScreens = v));
          this.rows.add(new Header("Look"));
+         this.rows.add(new Toggle("Transparent", () -> c.transparent, v -> c.transparent = v));
          this.rows.add(new Toggle("Background", () -> c.background, v -> c.background = v));
          this.rows.add(new Slider("Background opacity", 0.0, 100.0, 5.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));

@@ -1,0 +1,89 @@
+package com.vibeaddons.features.itemtools;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonParser;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+class ItemToolsTest {
+   @Test
+   void accessoryPowerByRarity() {
+      assertEquals(3, AccessoryMath.powerOf("COMMON ACCESSORY"));
+      assertEquals(5, AccessoryMath.powerOf("a UNCOMMON ACCESSORY a"));
+      assertEquals(16, AccessoryMath.powerOf("LEGENDARY DUNGEON ACCESSORY"));
+      assertEquals(5, AccessoryMath.powerOf("VERY SPECIAL ACCESSORY"));
+      assertEquals(3, AccessoryMath.powerOf("SPECIAL ACCESSORY"));
+      assertEquals(12, AccessoryMath.recombed(8));
+      assertEquals(22, AccessoryMath.recombed(16));
+      assertEquals(22, AccessoryMath.recombed(22));
+   }
+
+   @Test
+   void accessoryFamilies() {
+      Map<String, String> f = AccessoryMath.families(List.of("WOLF_TALISMAN", "WOLF_RING", "SPEED_TALISMAN", "ABICASE_REZAR", "ABICASE_BLUE_RED"),
+         Map.of("WOLF_TALISMAN", List.of("WOLF_RING")));
+      assertEquals(f.get("WOLF_TALISMAN"), f.get("WOLF_RING"));
+      assertNotEquals(f.get("WOLF_TALISMAN"), f.get("SPEED_TALISMAN"));
+      assertEquals("ABICASE", f.get("ABICASE_REZAR"));
+      assertEquals("ABICASE", f.get("ABICASE_BLUE_RED"));
+   }
+
+   @Test
+   void enchantTypeIsTheWholeWord() {
+      Set<String> types = Set.of("SWORD", "LONGSWORD", "FISHING ROD", "BOW");
+      assertEquals("SWORD", EnchantRules.type("LEGENDARY DUNGEON SWORD", types));
+      assertEquals("LONGSWORD", EnchantRules.type("MYTHIC DUNGEON LONGSWORD", types));
+      assertEquals("FISHING ROD", EnchantRules.type("RARE FISHING ROD", types));
+      assertNull(EnchantRules.type("RARE ACCESSORY", types));
+   }
+
+   @Test
+   void missingEnchantsRespectConflicts() {
+      List<String> possible = List.of("sharpness", "smite", "giant_killer", "titan_killer", "PROSECUTE", "execute", "ultimate_wise", "ultimate_soul_eater");
+      List<Set<String>> pools = List.of(Set.of("giant_killer", "titan_killer"), Set.of("execute", "prosecute"), Set.of("ultimate_wise", "ultimate_soul_eater"),
+         Set.of("ultimate_one_for_all", "sharpness"));
+      assertEquals(List.of(List.of("smite"), List.of("prosecute", "execute")),
+         EnchantRules.missing(possible, pools, Set.of("sharpness", "giant_killer", "ultimate_wise")));
+      assertEquals(List.of("ultimate_wise", "ultimate_soul_eater"), EnchantRules.missing(possible, pools, Set.of("sharpness")).getLast());
+   }
+
+   @Test
+   void upgradableEnchants() {
+      Map<String, int[]> up = EnchantRules.upgradable(Map.of("sharpness", 5, "looting", 5), Map.of("sharpness", 7, "looting", 5));
+      assertEquals(Set.of("sharpness"), up.keySet());
+      assertArrayEquals(new int[]{5, 7}, up.get("sharpness"));
+   }
+
+   @Test
+   void durations() {
+      assertEquals(5_400_000L, Durations.parse("1h 30m"));
+      assertEquals(86_400_000L + 1000L, Durations.parse("1d 1s"));
+      assertEquals(3 * 86_400_000L, Durations.parse("3 days"));
+      assertEquals(12 * 3_600_000L + 5 * 60_000L, Durations.parse("12 hours, 5 minutes"));
+      assertEquals(-1, Durations.parse("Completed!"));
+      assertEquals("1d 1h", Durations.shortText(90_000_000L));
+      assertEquals("59s", Durations.shortText(59_900L));
+   }
+
+   @Test
+   void museumCatalog() {
+      MissingMuseum.Catalog c = MissingMuseum.load(JsonParser.parseString("""
+         {"items":{"combat":["DIVER","ABYSSAL","CREEPER_HAT","NO_XP"]},"itemToXp":{"DIVER":3,"ABYSSAL":10,"CREEPER_HAT":1},
+          "sets_to_items":{"DIVER":["DIVER_HELMET","DIVER_BOOTS"],"ABYSSAL":["ABYSSAL_HELMET"]},"children":{"ABYSSAL":"DIVER"},
+          "mapped_ids":{"STARRED_CREEPER_HAT":"CREEPER_HAT"},"set_exceptions":{"DEEP":"ABYSSAL"}}""").getAsJsonObject());
+      assertEquals(Set.of("DIVER", "ABYSSAL", "CREEPER_HAT"), c.xp().keySet());
+      assertEquals("DIVER", c.byItem().get("DIVER_BOOTS"));
+      assertEquals("CREEPER_HAT", c.byItem().get("STARRED_CREEPER_HAT"));
+      assertEquals("DIVER", c.byName().get(MissingMuseum.squash("§aDiver Armor")));
+      assertEquals("ABYSSAL", c.byName().get(MissingMuseum.squash("Deep Armor")));
+      // A donated higher tier covers the lower one.
+      assertTrue(MissingMuseum.covered(Set.of("ABYSSAL"), c.child()).contains("DIVER"));
+   }
+}

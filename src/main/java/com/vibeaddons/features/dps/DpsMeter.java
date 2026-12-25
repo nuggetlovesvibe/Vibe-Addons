@@ -14,6 +14,7 @@ import com.vibeaddons.core.ui.Colors;
 import com.vibeaddons.core.ui.Fonts;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.PacketHooks;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.features.compactdamage.CompactDamage;
 import java.util.ArrayDeque;
@@ -25,8 +26,6 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
@@ -115,7 +114,7 @@ public final class DpsMeter extends Feature {
       def.copy(new Config().pos);
       HudLayout.register(new PosElement("DPS Meter", () -> c().pos, def, () -> this.size(true)[0], () -> this.size(true)[1],
          g -> this.draw(g, true), () -> c().save(), () -> this.isEnabled()));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("dps_meter"), (g, delta) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("dps_meter"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen) {
             return;
@@ -162,7 +161,7 @@ public final class DpsMeter extends Feature {
          }
          return false;
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (!this.isEnabled() || mc.player == null || mc.level == null) {
             this.prevAttackDown = false;
             return;
@@ -396,7 +395,7 @@ public final class DpsMeter extends Feature {
       Font f = Minecraft.getInstance().font;
       int[] sz = size(t);
       if (c.background || HudStyle.themed()) {
-         HudStyle.box(g, sz[0], sz[1], c.background ? c.bubble.opacity : 0, c.bubble.outline);
+         HudStyle.box(g, sz[0], sz[1], c.background ? c.bubble.opacity : 0, c.bubble.outline, c.bubble.transparent);
       }
       int y = HudStyle.textY(HudStyle.lineBoxH());
       line(g, f, t[0], HudStyle.padX(), y, Colors.argb(c.bubble.titleColor), c.bubble.textShadow);
@@ -482,6 +481,7 @@ public final class DpsMeter extends Feature {
          this.rows.add(new Toggle("Show peak", () -> c.showPeak, v -> c.showPeak = v));
          this.rows.add(new Toggle("Show total", () -> c.showTotal, v -> c.showTotal = v));
          this.rows.add(new Toggle("Show fight time", () -> c.showTime, v -> c.showTime = v));
+         this.rows.add(new Toggle("Transparent", () -> c.bubble.transparent, v -> c.bubble.transparent = v));
          this.rows.add(new Toggle("Background (Simple style)", () -> c.background, v -> c.background = v));
          this.rows.add(new ColorPicker("DPS colour", () -> c.bubble.titleColor, v -> c.bubble.titleColor = v));
          this.rows.add(new ColorPicker("Details colour", () -> c.bubble.subColor, v -> c.bubble.subColor = v));

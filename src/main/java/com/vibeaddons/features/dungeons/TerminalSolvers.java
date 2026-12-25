@@ -15,6 +15,7 @@ import com.vibeaddons.core.util.Chat;
 import com.vibeaddons.core.util.ContainerHooks;
 import com.vibeaddons.core.util.Dungeon;
 import com.vibeaddons.core.util.PacketHooks;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.features.dungeons.terminals.Term;
 import com.vibeaddons.features.dungeons.terminals.Term.Click;
@@ -30,8 +31,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
@@ -253,7 +252,7 @@ public final class TerminalSolvers extends Feature {
             playCompletion();
          }
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          try {
             this.tick(mc);
          } catch (Throwable ignored) {
@@ -261,7 +260,7 @@ public final class TerminalSolvers extends Feature {
       });
       HudLayout.register(new PosElement("Auto Terminal - Fake InvWalk", () -> c().invWalkPos, invWalkDefault(), () -> 120, () -> 20,
          g -> drawInvWalk(g, Term.NUMBERS, true), () -> c().save(), () -> this.isEnabled() && c().auto && c().fakeInvWalk));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("terminal_invwalk"), (g, delta) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("terminal_invwalk"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          Term h = TermSim.current() != null ? TermSim.current().terminal : handler;
          if (!this.isEnabled() || !c().auto || !c().fakeInvWalk || h == null || !autoEnabled(h) || mc.gui.screen() instanceof HudEditorScreen

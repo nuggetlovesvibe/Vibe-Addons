@@ -4,12 +4,11 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.vibeaddons.VibeAddons;
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
+import com.vibeaddons.core.util.SafeEvents;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -49,7 +48,7 @@ public final class TunnelMapsFeature extends Feature {
       this.menuKey = KeyMappingHelper.registerKeyMapping(
          new KeyMapping("key.vibeaddons.tunnelmaps.menu", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), VibeAddons.KEY_CATEGORY));
 
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          TunnelMaps.tick();
          boolean enabled = TunnelMaps.isEnabled();
          while (this.campfireKey.consumeClick()) {
@@ -77,7 +76,7 @@ public final class TunnelMapsFeature extends Feature {
          }
       });
 
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      SafeEvents.COLLECT_SUBMITS.register(ctx -> {
          try {
             WorldRender.render(ctx);
          } catch (Throwable t) {
