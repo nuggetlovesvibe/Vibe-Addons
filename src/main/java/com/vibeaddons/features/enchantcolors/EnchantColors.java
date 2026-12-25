@@ -294,7 +294,7 @@ public final class EnchantColors extends Feature {
       public boolean numbers = false;
       public boolean boldMax = true;
       public boolean rainbowMax = false;
-      /** Not called rainbowUltimate: that name was saved as off in 1.34.41 to 1.34.48, when pink was the default. */
+      /** Not called rainbowUltimate: that name was saved as off in 1.34.41 to 1.34.51, when pink was the default. */
       public boolean ultimateRainbow = true;
       /** Wins over the rainbow. With both off, ultimate enchants are Hypixel's pink. */
       public boolean customUltimate = false;
