@@ -63,7 +63,7 @@ public final class Draw {
       return b.toString();
    }
 
-   private static int inset(int r, int i) {
+   static int inset(int r, int i) {
       double dy = r - i - 0.5;
       return (int)Math.round(r - Math.sqrt(Math.max(0.0, r * r - dy * dy)));
    }

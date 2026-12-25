@@ -503,7 +503,11 @@ public final class MiningAbilityAlert extends Feature {
       int w = sz[0];
       int h = sz[1];
       int a = Math.round(alpha * 255.0F);
-      HudStyle.box(g, w, h, Math.round(c.opacity * alpha), c.outline, c.transparent);
+      if (HudStyle.menuLook() && c.opacity > 0 && !c.transparent) {
+         HudStyle.menuBox(g, w, h, alpha);
+      } else {
+         HudStyle.box(g, w, h, Math.round(c.opacity * alpha), c.outline, c.transparent);
+      }
       int accent = Theme.accent();
       int x = 0;
       if (c.bubbleAccent) {

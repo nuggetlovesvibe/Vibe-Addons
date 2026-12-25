@@ -119,7 +119,7 @@ public final class InventoryHud extends Feature {
       int[] sz = size();
       int a = Math.round(Math.max(0, Math.min(100, c.opacity)) * 2.55F);
       boolean clear = com.vibeaddons.core.hud.HudStyle.clear(c.transparent);
-      if (clear || com.vibeaddons.core.hud.HudStyle.themed()) {
+      if (clear || com.vibeaddons.core.hud.HudStyle.themed() || com.vibeaddons.core.hud.HudStyle.menuLook()) {
          com.vibeaddons.core.hud.HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline, c.transparent);
       } else {
       if (c.background) {

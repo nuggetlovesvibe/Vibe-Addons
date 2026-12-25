@@ -75,12 +75,17 @@ public final class CustomInventory extends Feature {
          || com.vibeaddons.features.storageoverlay.StorageOverlay.INSTANCE.takesOver(cs));
    }
 
+   /** PanelBackground type in use: the module's own, or the menu's look. */
+   private static int background() {
+      return com.vibeaddons.core.ui.PanelBackground.type(c().background, com.vibeaddons.core.ui.Theme.Sync.INVENTORY);
+   }
+
    /** The Transparent background: no fills, just thin outlines around the window and slots over the game. */
    public static boolean transparent(Screen s) {
       if (s instanceof AbstractContainerScreen<?> cs && com.vibeaddons.features.storageoverlay.StorageOverlay.INSTANCE.takesOver(cs)) {
          return com.vibeaddons.features.storageoverlay.StorageOverlay.transparent();
       }
-      return c().background == com.vibeaddons.core.ui.PanelBackground.TRANSPARENT && active(s) && !takenOver(s);
+      return background() == com.vibeaddons.core.ui.PanelBackground.TRANSPARENT && active(s) && !takenOver(s);
    }
 
    /** True when the vanilla darkening behind the screen is left out. */
@@ -124,7 +129,7 @@ public final class CustomInventory extends Feature {
       int y = s.topPos;
       int w = s.imageWidth;
       int h = s.imageHeight;
-      if (c.background == com.vibeaddons.core.ui.PanelBackground.TRANSPARENT) {
+      if (background() == com.vibeaddons.core.ui.PanelBackground.TRANSPARENT) {
          outlineWindow(g, x, y, w, h);
          if (s instanceof InventoryScreen && c.playerFrame) {
             Draw.roundOutline(g, x + 25, y + 7, 51, 72, c.lineRadius, lineColor());
@@ -136,7 +141,7 @@ public final class CustomInventory extends Feature {
          }
          return;
       }
-      com.vibeaddons.core.ui.PanelBackground.draw(g, x, y, w, h, c.background, c.gradientTop, c.gradientBottom, c.opacity, c.radius, c.outline, c.accentOutline);
+      com.vibeaddons.core.ui.PanelBackground.draw(g, x, y, w, h, background(), c.gradientTop, c.gradientBottom, c.opacity, c.radius, c.outline, c.accentOutline);
       if (s instanceof InventoryScreen && c.playerFrame) {
          // Where vanilla's black character box is.
          Draw.roundFill(g, x + 26, y + 8, 49, 70, 4, 0xFF08080B);
@@ -208,25 +213,32 @@ public final class CustomInventory extends Feature {
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Toggle("Every menu (chests, Pets, Storage...)", () -> c.allMenus, v -> c.allMenus = v));
          this.rows.add(new Header("Panel"));
-         this.rows.add(new Dropdown("Background", com.vibeaddons.core.ui.PanelBackground.NAMES, () -> c.background, v -> {
-            c.background = v;
-            this.rebuild();
-         }));
-         if (c.background == com.vibeaddons.core.ui.PanelBackground.GRADIENT) {
-            this.rows.add(new ColorPicker("Gradient top color", () -> c.gradientTop, v -> c.gradientTop = v));
-            this.rows.add(new ColorPicker("Gradient bottom color", () -> c.gradientBottom, v -> c.gradientBottom = v));
+         boolean synced = com.vibeaddons.core.ui.Theme.syncs(com.vibeaddons.core.ui.Theme.Sync.INVENTORY);
+         if (synced) {
+            this.rows.add(com.vibeaddons.core.ui.PanelBackground.syncRow(this));
+         } else {
+            this.rows.add(new Dropdown("Background", com.vibeaddons.core.ui.PanelBackground.NAMES, () -> c.background, v -> {
+               c.background = v;
+               this.rebuild();
+            }));
+            if (c.background == com.vibeaddons.core.ui.PanelBackground.GRADIENT) {
+               this.rows.add(new ColorPicker("Gradient top color", () -> c.gradientTop, v -> c.gradientTop = v));
+               this.rows.add(new ColorPicker("Gradient bottom color", () -> c.gradientBottom, v -> c.gradientBottom = v));
+            }
          }
-         boolean clear = c.background == com.vibeaddons.core.ui.PanelBackground.TRANSPARENT;
+         boolean clear = background() == com.vibeaddons.core.ui.PanelBackground.TRANSPARENT;
          if (clear) {
             this.rows.add(new Toggle("Darken the game behind", () -> c.darken, v -> c.darken = v));
             this.rows.add(new Slider("Line opacity", 5.0, 100.0, 5.0, () -> c.lineOpacity, v -> c.lineOpacity = (int)Math.round(v), v -> Math.round(v) + "%"));
             this.rows.add(new Slider("Corner roundness", 0.0, 8.0, 1.0, () -> c.lineRadius, v -> c.lineRadius = (int)Math.round(v), v -> String.valueOf(Math.round(v))));
-         } else {
+         } else if (!synced) {
             this.rows.add(new Slider("Opacity", 20.0, 100.0, 2.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
             this.rows.add(new Slider("Corner roundness", 0.0, 10.0, 1.0, () -> c.radius, v -> c.radius = (int)Math.round(v), v -> String.valueOf(Math.round(v))));
          }
-         this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));
-         this.rows.add(new Toggle("Outline in accent color", () -> c.accentOutline, v -> c.accentOutline = v));
+         if (clear || !synced) {
+            this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));
+            this.rows.add(new Toggle("Outline in accent color", () -> c.accentOutline, v -> c.accentOutline = v));
+         }
          this.rows.add(new ColorPicker("Title colour", () -> c.labelColor, v -> c.labelColor = v));
          this.rows.add(new Toggle("Character frame", () -> c.playerFrame, v -> c.playerFrame = v));
          if (!clear) {

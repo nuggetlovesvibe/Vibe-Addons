@@ -223,8 +223,13 @@ public final class DungeonMap extends Feature {
       Font font = mc.font;
       int h = forLeap ? 128 : height();
       if (!forLeap && !com.vibeaddons.core.hud.HudStyle.clear(c.transparent)) {
-         Draw.roundFill(g, 0, 0, 128, h, c.radius, c.background);
-         if (c.borderWidth > 0) {
+         boolean menuLook = com.vibeaddons.core.hud.HudStyle.menuLook() && c.background >>> 24 != 0;
+         if (menuLook) {
+            com.vibeaddons.core.hud.HudStyle.menuBox(g, 128, h, 1.0F);
+         } else {
+            Draw.roundFill(g, 0, 0, 128, h, c.radius, c.background);
+         }
+         if (!menuLook && c.borderWidth > 0) {
             int t = c.borderWidth;
             g.fill(0, 0, 128, t, c.border);
             g.fill(0, h - t, 128, h, c.border);

@@ -123,6 +123,8 @@ public final class Bubble {
       int st = HudStyle.style();
       if (HudStyle.clear(s.transparent)) {
          // Text and icon only.
+      } else if (HudStyle.menuLook() && s.opacity > 0) {
+         HudStyle.menuBox(g, w, h, alpha);
       } else if (st == HudStyle.NA) {
          g.fill(0, 0, w, h, Math.round(Math.min(1.0F, 0.35F + op * 0.6F) * a) << 24 | 0x0B0B0F);
          g.fill(0, 0, w, 1, withAlpha(Theme.accent() | 0xFF000000, a));

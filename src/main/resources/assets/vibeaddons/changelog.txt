@@ -1,6 +1,10 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.56
+- Menu Settings: new "Apply menu look to overlays" switch. Set the background, gradient, opacity and corners once and your scoreboard, storage overlay, inventory and HUDs all use it. Each has its own on/off, and your old settings come back when you turn it off
+- The Galaxy background now moves everywhere it's used (storage, inventory, HUDs), not just in the Vibe menu, and has rounded corners
+
 ## 1.34.55
 - Profile Viewer (/pv) is all new: a dashboard with the player in their armor, SkyBlock level, networth, skills, slayer, dungeons, best gear and pet on one screen
 - 16 pages: Overview, Items, Dungeons, Slayer, Skills, Pets, Networth, Mining, Farming, Fishing, Collections, Crimson Isle, Bestiary, Museum, Chocolate and Rift

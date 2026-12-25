@@ -314,7 +314,9 @@ public final class CustomScoreboard extends Feature {
       Config c = c();
       Font font = Minecraft.getInstance().font;
       int a = Math.round(Math.max(0, Math.min(100, c.opacity)) * 2.55F);
-      if (com.vibeaddons.core.hud.HudStyle.clear(c.bgMode == TRANSPARENT)) {
+      if (com.vibeaddons.core.ui.Theme.syncs(com.vibeaddons.core.ui.Theme.Sync.SCOREBOARD)) {
+         com.vibeaddons.core.hud.HudStyle.menuBox(g, sz[0], sz[1], 1.0F);
+      } else if (com.vibeaddons.core.hud.HudStyle.clear(c.bgMode == TRANSPARENT)) {
          // Text only: no box, no outline.
       } else if (c.bgMode == 1 && ScoreboardBackground.ready()) {
          ScoreboardBackground.draw(g, sz[0], sz[1], c.bgFit, Math.round(Math.max(0, Math.min(100, c.bgOpacity)) * 2.55F));
@@ -439,6 +441,26 @@ public final class CustomScoreboard extends Feature {
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Link("Move / resize", () -> "Edit GUI", () -> new HudEditorScreen(this)));
          this.rows.add(new Header("Panel"));
+         if (com.vibeaddons.core.ui.Theme.syncs(com.vibeaddons.core.ui.Theme.Sync.SCOREBOARD)) {
+            this.rows.add(com.vibeaddons.core.ui.PanelBackground.syncRow(this));
+         } else {
+            this.panelRows(c);
+         }
+         this.rows.add(new Header("Text"));
+         this.rows.add(new Toggle("Centre title", () -> c.centerTitle, v -> c.centerTitle = v));
+         this.rows.add(new Dropdown("Line alignment", ALIGN, () -> c.align, v -> c.align = v));
+         this.rows.add(new Slider("Gap under title", 0.0, 10.0, 1.0, () -> c.titleGap, v -> c.titleGap = (int)Math.round(v), v -> Math.round(v) + "px"));
+         this.rows.add(new Toggle("Red score numbers", () -> c.numbers, v -> c.numbers = v));
+         this.rows.add(new TextInput("Title text", "SKYBLOCK", 64, () -> c.customTitle, v -> c.customTitle = v).codes());
+         this.rows.add(new TextInput("Bottom line text", "www.hypixel.net", 64, () -> c.customFooter, v -> c.customFooter = v).codes());
+         this.rows.add(new Link("Colour & format codes", () -> "&a &l ...", () -> new com.vibeaddons.core.ui.FormatCodesScreen(this)));
+         this.rows.add(new Toggle("Compact purse & bits (1.2M)", () -> c.compactNumbers, v -> c.compactNumbers = v));
+         this.rows.add(new Toggle("Hide bottom line", () -> c.hideServerAd, v -> c.hideServerAd = v));
+         this.rows.add(new Toggle("Text shadow", () -> c.textShadow, v -> c.textShadow = v));
+      }
+
+      /** The scoreboard's own background, hidden while it follows the menu's look. */
+      private void panelRows(Config c) {
          this.rows.add(new Dropdown("Background type", BG_TYPES, () -> c.bgMode, v -> {
             c.bgMode = v;
             this.rebuild();
@@ -476,17 +498,6 @@ public final class CustomScoreboard extends Feature {
             this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));
             this.rows.add(new Slider("Corner roundness", 0.0, 10.0, 1.0, () -> c.radius, v -> c.radius = (int)Math.round(v), v -> String.valueOf(Math.round(v))));
          }
-         this.rows.add(new Header("Text"));
-         this.rows.add(new Toggle("Centre title", () -> c.centerTitle, v -> c.centerTitle = v));
-         this.rows.add(new Dropdown("Line alignment", ALIGN, () -> c.align, v -> c.align = v));
-         this.rows.add(new Slider("Gap under title", 0.0, 10.0, 1.0, () -> c.titleGap, v -> c.titleGap = (int)Math.round(v), v -> Math.round(v) + "px"));
-         this.rows.add(new Toggle("Red score numbers", () -> c.numbers, v -> c.numbers = v));
-         this.rows.add(new TextInput("Title text", "SKYBLOCK", 64, () -> c.customTitle, v -> c.customTitle = v).codes());
-         this.rows.add(new TextInput("Bottom line text", "www.hypixel.net", 64, () -> c.customFooter, v -> c.customFooter = v).codes());
-         this.rows.add(new Link("Colour & format codes", () -> "&a &l ...", () -> new com.vibeaddons.core.ui.FormatCodesScreen(this)));
-         this.rows.add(new Toggle("Compact purse & bits (1.2M)", () -> c.compactNumbers, v -> c.compactNumbers = v));
-         this.rows.add(new Toggle("Hide bottom line", () -> c.hideServerAd, v -> c.hideServerAd = v));
-         this.rows.add(new Toggle("Text shadow", () -> c.textShadow, v -> c.textShadow = v));
       }
 
       @Override
