@@ -41,7 +41,9 @@ public class VibeTabsScreen extends VibeBaseScreen {
    private int wh;
    private int listTop;
    private int listH;
-   private double scroll;
+   private double scroll = query.isBlank() ? Theme.lastScroll() : 0.0;
+   /** Scroll of the category list from before a search, to go back to when the search is cleared. */
+   private double browseScroll = Theme.lastScroll();
    private List<Feature> shown = List.of();
    private final List<int[]> tabBoxes = new ArrayList<>();
    private final List<int[]> filterBoxes = new ArrayList<>();
@@ -82,8 +84,11 @@ public class VibeTabsScreen extends VibeBaseScreen {
       this.search.setBordered(false);
       this.search.setValue(query);
       this.search.setResponder(v -> {
+         if (!this.searching()) {
+            this.browseScroll = this.scroll;
+         }
          query = v;
-         this.scroll = 0.0;
+         this.scroll = this.searching() ? 0.0 : this.browseScroll;
          this.refresh();
       });
       this.addRenderableWidget(this.search);
@@ -436,6 +441,7 @@ public class VibeTabsScreen extends VibeBaseScreen {
          if (this.in(this.tabBoxes.get(i), mx, my)) {
             selected = Category.values()[i];
             this.scroll = 0.0;
+            this.browseScroll = 0.0;
             if (this.searching()) {
                this.search.setValue("");
             } else {
@@ -535,7 +541,7 @@ public class VibeTabsScreen extends VibeBaseScreen {
 
    @Override
    public void removed() {
-      Theme.rememberCategory(selected);
+      Theme.rememberPlace(selected, this.searching() ? this.browseScroll : this.scroll);
       super.removed();
    }
 

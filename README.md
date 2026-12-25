@@ -52,7 +52,7 @@ The whole mod needs a license key. Make keys on the Vibe dashboard (License keys
 | Time Changer (`timechanger`) | Visual | Sets the time of day you see: fixed, your PC's clock, or your own day length. |
 | Custom Crosshair (`customcrosshair`) | Visual | Seven shapes with size, gap, thickness, outline and colours, or your own drawing on a 15x15 grid. |
 | Screen Filters (`screenfilters`) | Visual | Colour looks and sliders for the world: glow, saturation, warmth, tint, sharpen, vignette, film grain. The HUD is left alone. |
-| Motion Blur (`motionblur`) | Visual | Trails when you turn or move, the same strength at any FPS. |
+| Motion Blur (`motionblur`) | Visual | Light, short trails when you turn or move, the same at any FPS. |
 | Held Item Name (`helditemname`) | Visual | Moves, resizes or hides the item name above the hotbar. |
 | Instant Sneak (`instantsneak`) | Visual | Removes the camera slide when you sneak. |
 | Picture HUD (`picturehud`) | Visual | Up to four of your own pictures or GIFs on screen, from a link or a file. |
