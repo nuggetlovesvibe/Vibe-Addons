@@ -5,7 +5,7 @@
 - Tactical Wolfhound Helmet Skin works everywhere: item list search, Auction House search suggestions, Profile Viewer networth and the head pickers in Custom Items and Item Rename
 - New items in general show up within hours of being added, even if you never restart the game, instead of waiting up to a day
 - Pack Disabler no longer shows the plain helmet when a skin is too new for its item table
-- Profile Viewer: items and skins too new for the networth price list use their lowest BIN instead of counting as 0
+- Skins too new for the price lists are valued at their live lowest BIN instead of 0 in storage and chest values, Item Finder, trades, profit trackers and Profile Viewer networth
 
 ## 1.34.56
 - Menu Settings: new "Apply menu look to overlays" switch. Set the background, gradient, opacity and corners once and your scoreboard, storage overlay, inventory and HUDs all use it. Each has its own on/off, and your old settings come back when you turn it off

@@ -286,6 +286,7 @@ final class PvProfile {
    private int box;
    private int slot;
    private boolean priced;
+   private int newPrices;
    private long waitingSince;
 
    PvNetworth networth() {
@@ -296,7 +297,8 @@ final class PvProfile {
    void work() {
       this.checkLooks();
       boolean sky = SkyNetworth.ready();
-      if (this.networth != null && this.priced == sky) {
+      int fresh = com.vibeaddons.features.itemvalue.ItemValue.newPrices();
+      if (this.networth != null && this.building == null && this.priced == sky && this.newPrices == fresh) {
          return;
       }
       if (!sky) {
@@ -311,11 +313,14 @@ final class PvProfile {
       }
       if (this.building == null || this.priced != sky) {
          this.building = new PvNetworth();
+         if (this.priced != sky) {
+            this.networth = null; // a late price for one new item redoes the total behind the old one instead
+         }
+         this.newPrices = fresh;
          this.priced = sky;
          this.box = 0;
          this.slot = 0;
          this.values.clear();
-         this.networth = null;
       }
       long end = System.nanoTime() + 3_000_000L;
       while (System.nanoTime() < end) {

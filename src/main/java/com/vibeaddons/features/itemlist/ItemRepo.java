@@ -138,6 +138,7 @@ public final class ItemRepo {
    }
 
    private static volatile Map<String, Entry> items = Map.of();
+   private static volatile Map<String, String> skins = Map.of();
    private static volatile List<Entry> sorted = List.of();
    private static volatile Map<String, List<Recipe>> usages = Map.of();
    private static volatile boolean loading;
@@ -176,6 +177,11 @@ public final class ItemRepo {
 
    public static Entry get(String id) {
       return items.get(id);
+   }
+
+   /** SkyBlock id of a skin by its plain lower-case name, or null (also while the repo isn't loaded). */
+   public static String skinId(String plainName) {
+      return skins.get(plainName);
    }
 
    public static List<Entry> all() {
@@ -371,12 +377,17 @@ public final class ItemRepo {
          return k != 0 ? k : a.plainName.compareTo(b.plainName);
       });
       items = map;
+      Map<String, String> skinIds = new HashMap<>();
       Map<String, String> heads = new HashMap<>();
       for (Entry ent : map.values()) {
+         if (ent.kind == Kind.ITEM && ent.plainName.endsWith(" skin")) {
+            skinIds.putIfAbsent(ent.plainName, ent.id);
+         }
          if (ent.kind == Kind.ITEM && ent.texture != null) {
             heads.put(ent.id.replace(':', '-'), ent.texture);
          }
       }
+      skins = skinIds;
       PackDisabler.newHeads(heads);
       usages = uses;
       sorted = Collections.unmodifiableList(list);

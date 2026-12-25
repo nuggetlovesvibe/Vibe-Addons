@@ -110,14 +110,16 @@ public final class SearchSuggestions extends Feature {
          }
          String[] last = {null};
          boolean[] ready = {false};
+         int[] priced = {0};
          // Before the widgets are drawn, so the buttons already show this frame's matches.
          ScreenEvents.beforeExtract(screen).register((s, g, mx, my, d) -> {
             try {
                String[] l = SignCalculator.lines(sign);
                String q = l == null || l.length == 0 || !this.isEnabled() ? "" : l[0].trim();
-               if (!q.equals(last[0]) || ready[0] != ItemRepo.ready()) {
+               if (!q.equals(last[0]) || ready[0] != ItemRepo.ready() || priced[0] != ItemValue.newPrices()) {
                   last[0] = q;
                   ready[0] = ItemRepo.ready();
+                  priced[0] = ItemValue.newPrices();
                   hits.clear();
                   hits.addAll(q.length() < 2 ? List.of() : find(index(), q, rows, this::price));
                   for (int i = 0; i < buttons.size(); i++) {
