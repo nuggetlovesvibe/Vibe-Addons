@@ -54,12 +54,24 @@ public final class ItemData {
       return tag(s).getStringOr("uuid", "");
    }
 
-   /** Lore lines with legacy § codes. */
+   /** Built lore per lore component (weak identity keys). Menus and tick checks read the same items over and over. */
+   private static final java.util.Map<ItemLore, List<String>> LORE = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+   /** Lore lines with legacy § codes. Read only: the list is shared. */
    public static List<String> lore(ItemStack s) {
       ItemLore l = s == null ? null : s.get(DataComponents.LORE);
       if (l == null) {
          return List.of();
       }
+      List<String> built = LORE.get(l);
+      if (built == null) {
+         built = java.util.Collections.unmodifiableList(buildLore(l));
+         LORE.put(l, built);
+      }
+      return built;
+   }
+
+   private static List<String> buildLore(ItemLore l) {
       List<Component> lines = l.styledLines();
       List<String> out = new ArrayList<>(lines.size());
       for (Component c : lines) {

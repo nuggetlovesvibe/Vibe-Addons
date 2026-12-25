@@ -4,7 +4,7 @@ import com.vibeaddons.VibeAddons;
 import com.vibeaddons.core.hud.HudConfig;
 import com.vibeaddons.core.hud.HudLayout;
 import com.vibeaddons.core.hud.Movable;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import com.vibeaddons.core.util.SafeEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -61,7 +61,7 @@ public final class HudMessage {
 
    public static void register() {
       HudLayout.register(new Element());
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("hud_message"), (g, delta) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("hud_message"), (g, delta) -> {
          String t = text;
          if (t == null) {
             return;

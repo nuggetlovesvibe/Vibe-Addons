@@ -2,7 +2,7 @@ package com.vibeaddons.features.etherwarp;
 
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import com.vibeaddons.core.util.SafeEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -25,7 +25,7 @@ public final class LeftClickEtherwarp extends Feature {
 
    @Override
    public void init() {
-      ClientTickEvents.START_CLIENT_TICK.register(this::tick);
+      SafeEvents.START_CLIENT_TICK.register(this::tick);
    }
 
    private void tick(Minecraft mc) {

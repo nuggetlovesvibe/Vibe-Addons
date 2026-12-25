@@ -13,6 +13,7 @@ import com.vibeaddons.core.hud.PosElement;
 import com.vibeaddons.core.ui.Fonts;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.ItemData;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.features.gummybear.GummyBear;
 import com.vibeaddons.features.tunnelmaps.Area;
@@ -23,9 +24,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -199,7 +198,7 @@ public final class BlazeSlayer extends Feature {
       HudLayout.register(new PosElement("Blaze Slayer", () -> c().pos, def, () -> this.size(this.lines(true))[0], () -> this.size(this.lines(true))[1],
          g -> this.draw(g, this.lines(true)), () -> c().save(), () -> this.isEnabled() && c().hud));
       HudLayout.register(new PopupElement());
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("blaze_slayer_hud"), (g, delta) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("blaze_slayer_hud"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen) {
             return;
@@ -236,7 +235,7 @@ public final class BlazeSlayer extends Feature {
          String plain = Skyblock.strip(message.getString());
          return !(STRIKE.matcher(plain).find() || plain.contains(REDUCED));
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (!this.isEnabled() || mc.player == null || mc.level == null) {
             return;
          }
@@ -328,13 +327,13 @@ public final class BlazeSlayer extends Feature {
    private static String tagText(Entity e) {
       try {
          if (e instanceof ArmorStand s && s.hasCustomName()) {
-            return plain(s.getName().getString());
+            return plain(com.vibeaddons.core.util.PlainText.name(s));
          }
          if (e instanceof Display.TextDisplay t && t.textRenderState() != null) {
-            return plain(t.textRenderState().text().getString());
+            return plain(com.vibeaddons.core.util.PlainText.tag(t));
          }
          if (e.hasCustomName() && e.isCustomNameVisible()) {
-            return plain(e.getCustomName().getString());
+            return plain(com.vibeaddons.core.util.PlainText.name(e));
          }
       } catch (Throwable ignored) {
       }

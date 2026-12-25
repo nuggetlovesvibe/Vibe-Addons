@@ -6,10 +6,10 @@ import com.vibeaddons.core.ui.Draw;
 import com.vibeaddons.core.ui.Fonts;
 import com.vibeaddons.core.ui.Theme;
 import com.vibeaddons.core.ui.VibeScreen;
+import com.vibeaddons.core.util.SafeEvents;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -60,7 +60,7 @@ public final class Bubble {
    public void register(String name, String id, BooleanSupplier enabled, Runnable save, String sampleTop, String sampleSub, HudPos defaults) {
       HudLayout.register(new PosElement(name, this.pos, defaults, () -> size(this.style.get(), sampleTop, sampleSub)[0],
          () -> size(this.style.get(), sampleTop, sampleSub)[1], g -> draw(g, this.style.get(), this.icon, sampleTop, sampleSub, 1.0F), save, enabled));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id(id), (g, delta) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id(id), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (this.at < 0L || !enabled.getAsBoolean() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen) {
             return;

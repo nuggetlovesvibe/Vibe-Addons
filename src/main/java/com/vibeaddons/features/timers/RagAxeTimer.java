@@ -9,10 +9,10 @@ import com.vibeaddons.core.hud.TextHud;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.ChatBus;
 import com.vibeaddons.core.util.ItemData;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.List;
 import java.util.Locale;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.InteractionResult;
@@ -94,7 +94,7 @@ public final class RagAxeTimer extends Feature {
          }
          return InteractionResult.PASS;
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (!this.isEnabled() || this.castAt <= 0) {
             return;
          }

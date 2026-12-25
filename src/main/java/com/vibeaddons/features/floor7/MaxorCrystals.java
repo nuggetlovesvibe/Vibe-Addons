@@ -10,11 +10,11 @@ import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.ChatBus;
 import com.vibeaddons.core.util.F7;
 import com.vibeaddons.core.util.PacketHooks;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
@@ -98,7 +98,7 @@ public final class MaxorCrystals extends Feature {
          }
          return false;
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (!this.isEnabled() || mc.player == null) {
             return;
          }

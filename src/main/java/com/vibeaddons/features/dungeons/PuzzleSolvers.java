@@ -17,6 +17,7 @@ import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.Chat;
 import com.vibeaddons.core.util.Dungeon;
 import com.vibeaddons.core.util.PacketHooks;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.features.dungeons.map.DungeonScan;
 import com.vibeaddons.features.dungeons.map.RoomDb;
@@ -32,11 +33,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -113,7 +111,7 @@ public final class PuzzleSolvers extends Feature {
    @Override
    public void init() {
       Config.get();
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          try {
             this.tick(mc);
          } catch (Throwable ignored) {
@@ -155,7 +153,7 @@ public final class PuzzleSolvers extends Feature {
          }
          return false;
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      SafeEvents.COLLECT_SUBMITS.register(ctx -> {
          try {
             this.render(ctx);
          } catch (Throwable ignored) {
@@ -164,7 +162,7 @@ public final class PuzzleSolvers extends Feature {
       HudPos def = new HudPos(0.5F, 0.3F);
       HudLayout.register(new PosElement("Puzzle Info", () -> c().hudPos, def, () -> 150, () -> 40,
          g -> g.text(Minecraft.getInstance().font, "§dQuiz §7(1/3): §b10.0s", 0, 0, 0xFFFFFFFF, true), () -> c().save(), this::isEnabled));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("puzzle_info"), (g, delta) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("puzzle_info"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen || !Dungeon.inDungeon()) {
             return;

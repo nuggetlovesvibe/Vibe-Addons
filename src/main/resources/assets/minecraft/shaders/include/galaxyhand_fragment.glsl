@@ -182,16 +182,19 @@ vec3 galaxy_color(vec4 clip, vec4 A, vec4 B, vec4 C, vec4 D) {
     float tw = D.y > 0.5 ? D.x : 0.0;
     float drift = D.z;
     float s = 0.0;
-    s += g_stars(p, 7.0, t, 0.045, dens, GALAXY_PERIOD, tw, drift) * 1.1;
-    s += g_stars(p + vec2(0.0, 3.7), 13.0, t, 0.050, dens, GALAXY_PERIOD, tw, drift);
-    s += g_stars(p + vec2(0.0, 9.1), 24.0, t, 0.060, dens, GALAXY_PERIOD, tw, drift) * 0.6;
+    if (dens > 0.0) {
+        s += g_stars(p, 7.0, t, 0.045, dens, GALAXY_PERIOD, tw, drift) * 1.1;
+        s += g_stars(p + vec2(0.0, 3.7), 13.0, t, 0.050, dens, GALAXY_PERIOD, tw, drift);
+        s += g_stars(p + vec2(0.0, 9.1), 24.0, t, 0.060, dens, GALAXY_PERIOD, tw, drift) * 0.6;
+    }
     if (st == 5) col = mix(col, vec3(0.0), clamp(s, 0.0, 1.0));   // Void: black stars on white
     else col += mix(vec3(1.0), G_LINE[st], 0.3) * s;
 
-    float vap;
-    if (C.y > 0.99) {
+    float vap = 0.0;
+    if (A.w <= 0.0) {
+        // Vapour turned off: skip its noise, the most expensive part of the pattern.
+    } else if (C.y > 0.99) {
         // Random: several streams crossing in different directions, each slowly veering.
-        vap = 0.0;
         for (int i = 0; i < 3; i++) {
             float fi = float(i);
             float ang = fract(0.13 + fi * 0.37 + 0.06 * sin(t * (0.05 + fi * 0.021) + fi * 2.1));
@@ -237,11 +240,13 @@ float galaxy_alpha_edge_px(sampler2D tex, vec2 uv) {
     for (int x = -1; x <= 1; x++) {
         for (int y = -1; y <= 1; y++) {
             if (x == 0 && y == 0) continue;
-            float a = texture(tex, (cell + vec2(x, y) + 0.5) / size).a;
-            if (a > 0.1) continue;
             float dx = x > 0 ? (1.0 - f.x) : (x < 0 ? f.x : 0.0);
             float dy = y > 0 ? (1.0 - f.y) : (y < 0 ? f.y : 0.0);
-            best = min(best, length(vec2(dx / w.x, dy / w.y)));
+            float d = length(vec2(dx / w.x, dy / w.y));
+            // Only edges close enough to draw the outline matter: most pixels skip all 8 texture reads.
+            if (d >= min(best, GALAXY_LINE_PX + 1.0)) continue;
+            if (textureLod(tex, (cell + vec2(x, y) + 0.5) / size, 0.0).a > 0.1) continue;
+            best = d;
         }
     }
     return best;

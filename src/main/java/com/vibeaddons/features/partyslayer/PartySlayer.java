@@ -10,6 +10,7 @@ import com.vibeaddons.core.ui.Palette;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.Chat;
 import com.vibeaddons.core.util.PartyTracker;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -21,9 +22,7 @@ import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -133,7 +132,7 @@ public final class PartySlayer extends Feature {
       bdef.copy(new Config().bubblePos);
       this.bubble.register("Party Slayer Bubble", "party_slayer_bubble", () -> this.isEnabled() && c().bubbleOn, () -> c().save(),
          "Steve's boss spawned!", "Revenant Horror V", bdef);
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          PartyTracker.wanted = this.isEnabled() && c().whose != WHOSE_EVERYONE || com.vibeaddons.features.dungeons.AutoRequeue.INSTANCE.isEnabled();
          if (!this.isEnabled() || mc.player == null || mc.level == null) {
             this.bosses.clear();
@@ -163,7 +162,7 @@ public final class PartySlayer extends Feature {
             }
          }
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      SafeEvents.COLLECT_SUBMITS.register(ctx -> {
          try {
             this.render(ctx);
          } catch (Throwable ignored) {
@@ -202,13 +201,13 @@ public final class PartySlayer extends Feature {
    private static String tagText(Entity e) {
       try {
          if (e instanceof ArmorStand s && s.hasCustomName()) {
-            return Skyblock.strip(s.getName().getString());
+            return com.vibeaddons.core.util.PlainText.name(s);
          }
          if (e instanceof Display.TextDisplay t && t.textRenderState() != null) {
-            return Skyblock.strip(t.textRenderState().text().getString());
+            return com.vibeaddons.core.util.PlainText.tag(t);
          }
          if (e.hasCustomName() && e.isCustomNameVisible()) {
-            return Skyblock.strip(e.getCustomName().getString());
+            return com.vibeaddons.core.util.PlainText.name(e);
          }
       } catch (Throwable ignored) {
       }

@@ -5,10 +5,10 @@ import com.vibeaddons.VibeAddons;
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.util.Chat;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.List;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.Screen;
@@ -61,7 +61,7 @@ public final class CommandKeybinds extends Feature {
       add("stats", "Stats", "stats");
       add("dhub", "Dungeon Hub", "warp dungeon_hub");
       add("potionbag", "Potion Bag", "potionbag");
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          for (Bind b : BINDS) {
             while (b.key().consumeClick()) {
                if (this.isEnabled() && mc.player != null && Skyblock.inSkyblock()) {

@@ -22,6 +22,8 @@ public final class NameReplacer {
    /** Spots where a name without a rank would have one: line start, after a level "[312] ", "Party > ", "From ", "To ". */
    private static final Pattern RANK_SLOT = Pattern.compile("(?:^\\s*|\\] |> |^(?:From|To) )$");
    private static volatile Pattern pattern;
+   /** Hashes of the usernames for {@link NameScan}, or null to search every text with the pattern. */
+   private static volatile it.unimi.dsi.fastutil.ints.IntSet hashes;
 
    private NameReplacer() {
    }
@@ -38,6 +40,7 @@ public final class NameReplacer {
       }
       synchronized (CACHE) {
          names = map;
+         hashes = NameScan.hashes(map.keySet());
          pattern = p;
          CACHE.clear();
       }
@@ -51,6 +54,15 @@ public final class NameReplacer {
       if (seq == null || !active()) {
          return seq;
       }
+      // Nearly all text has no username in it: that is settled here, without a lock or any copying.
+      var known = hashes;
+      if (known != null) {
+         NameScan scan = new NameScan(known);
+         seq.accept(scan);
+         if (!scan.found()) {
+            return seq;
+         }
+      }
       Object hit;
       synchronized (CACHE) {
          hit = CACHE.get(seq);
@@ -58,7 +70,6 @@ public final class NameReplacer {
       if (hit != null) {
          return hit == SAME ? seq : (FormattedCharSequence)hit;
       }
-      // Most text has no username in it: check with one cheap pass before collecting styles.
       StringBuilder plain = new StringBuilder();
       seq.accept((idx, style, cp) -> {
          appendKey(plain, cp);
@@ -95,6 +106,14 @@ public final class NameReplacer {
    public static Component replace(Component c) {
       if (c == null || !active()) {
          return c;
+      }
+      var known = hashes;
+      if (known != null) {
+         NameScan scan = new NameScan(known);
+         StringDecomposer.iterateFormatted(c, Style.EMPTY, scan);
+         if (!scan.found()) {
+            return c;
+         }
       }
       Object hit;
       synchronized (CACHE) {

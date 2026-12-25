@@ -10,12 +10,12 @@ import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.ChatBus;
 import com.vibeaddons.core.util.Dungeon;
 import com.vibeaddons.core.util.F7;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.gui.screens.Screen;
 
 /**
@@ -177,7 +177,7 @@ public final class Splits extends Feature {
       this.bubble.register("Splits", "splits_bubble", this::isEnabled, () -> c().save(), "§a§lRun done in 4m 12.30s", "§fBoss: 1m 40.20s", new HudPos(0.40F, 0.20F));
       TextHud.register("Splits", "splits_hud", () -> c().pos, new HudPos(0.01F, 0.45F), () -> this.isEnabled() && c().hud, () -> c().save(),
          () -> c().box, () -> c().opacity, this::lines);
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          boolean in = Dungeon.inDungeon();
          if (in != this.was) {
             this.was = in;

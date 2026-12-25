@@ -7,6 +7,7 @@ import com.vibeaddons.core.render.WorldBoxes;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.ChatBus;
 import com.vibeaddons.core.util.F7;
+import com.vibeaddons.core.util.SafeEvents;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -18,9 +19,7 @@ import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
@@ -110,7 +109,7 @@ public final class I4Solver extends Feature {
    public void init() {
       Config.get();
       F7.BLOCKS.add(this::onBlock);
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          try {
             if (mc.level != this.level) {
                this.level = mc.level;
@@ -151,7 +150,7 @@ public final class I4Solver extends Feature {
             }
          }
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      SafeEvents.COLLECT_SUBMITS.register(ctx -> {
          try {
             if (!this.isEnabled() || F7.phase() != 3 || !onDev() || (this.target == null && this.done.isEmpty())) {
                return;

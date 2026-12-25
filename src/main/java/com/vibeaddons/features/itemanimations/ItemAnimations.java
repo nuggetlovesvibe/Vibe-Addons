@@ -4,9 +4,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
+import com.vibeaddons.core.util.SafeEvents;
 import java.util.HashMap;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -69,7 +69,7 @@ public final class ItemAnimations extends Feature {
    @Override
    public void init() {
       ItemAnimationsConfig.get();
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (mc.player == null) {
             return;
          }

@@ -29,4 +29,19 @@ class SkyblockTest {
       assertNull(ConfigFolder.cleanName("x".repeat(33)));
       assertEquals("x".repeat(32), ConfigFolder.cleanName("x".repeat(32)));
    }
+
+   @Test
+   void stripMatchesTheRegex() {
+      java.util.regex.Pattern codes = java.util.regex.Pattern.compile("§.");
+      String alphabet = "§§§abc \n\r\u0085\u2028\uD83D\uDE00✪";
+      java.util.Random r = new java.util.Random(3);
+      for (int i = 0; i < 50_000; i++) {
+         StringBuilder b = new StringBuilder();
+         for (int k = r.nextInt(10); k > 0; k--) {
+            b.append(alphabet.charAt(r.nextInt(alphabet.length())));
+         }
+         String t = b.toString();
+         org.junit.jupiter.api.Assertions.assertEquals(codes.matcher(t).replaceAll(""), Skyblock.strip(t));
+      }
+   }
 }

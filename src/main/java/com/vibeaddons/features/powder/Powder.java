@@ -4,6 +4,7 @@ import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.hud.HudPos;
 import com.vibeaddons.core.hud.TextHud;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -11,7 +12,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
 
@@ -91,7 +91,7 @@ public final class Powder {
 
       @Override
       public void init() {
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         SafeEvents.END_CLIENT_TICK.register(mc -> {
             if ((this.isEnabled() || Tracker.INSTANCE.isEnabled()) && mc.player != null && mc.player.tickCount % 20 == 0) read(mc);
          });
          TextHud.register("Powder Display", "powderdisplay", () -> Cfg.get().display, new HudPos(0.01F, 0.40F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 60, preview -> {

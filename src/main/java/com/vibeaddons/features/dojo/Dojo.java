@@ -6,6 +6,7 @@ import com.vibeaddons.core.JsonConfig;
 import com.vibeaddons.core.render.WorldBoxes;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.PacketHooks;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -16,9 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -155,20 +154,20 @@ public final class Dojo extends Feature {
          return false;
       });
       // Start of tick: the attack key is handled later this same tick, so the sword is already swapped when the hit goes out.
-      ClientTickEvents.START_CLIENT_TICK.register(mc -> {
+      SafeEvents.START_CLIENT_TICK.register(mc -> {
          try {
             this.lookSwap(mc);
          } catch (Throwable ignored) {
          }
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          try {
             this.tick(mc);
          } catch (Throwable t) {
             this.reset();
          }
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      SafeEvents.COLLECT_SUBMITS.register(ctx -> {
          try {
             this.render(ctx);
          } catch (Throwable ignored) {

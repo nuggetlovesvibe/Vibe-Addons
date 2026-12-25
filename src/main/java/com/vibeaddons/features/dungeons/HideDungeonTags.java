@@ -45,6 +45,18 @@ public final class HideDungeonTags extends Feature {
       Config.get();
    }
 
+   /** Whether a name is a damage number, remembered per name: this is asked for every tag on every frame. */
+   private static final java.util.Map<Component, Boolean> DAMAGE = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+   private static boolean isDamage(Component name, String text) {
+      Boolean hit = DAMAGE.get(name);
+      if (hit == null) {
+         hit = DpsMeter.parse(text) > 0.0;
+         DAMAGE.put(name, hit);
+      }
+      return hit;
+   }
+
    /** True when this entity's nametag should not be drawn. Render-only: never changes the entity. */
    public static boolean hide(Entity e) {
       try {
@@ -59,7 +71,7 @@ public final class HideDungeonTags extends Feature {
          if (name == null) {
             return false;
          }
-         String s = Skyblock.strip(name.getString());
+         String s = com.vibeaddons.core.util.PlainText.of(name);
          if (s.indexOf('❤') >= 0) {
             if (!c.hideMobs) {
                return false;
@@ -69,7 +81,7 @@ public final class HideDungeonTags extends Feature {
             }
             return !(c.keepBosses && (s.indexOf('﴾') >= 0 || s.indexOf('﴿') >= 0));
          }
-         return c.hideDamage && (CompactDamage.original(e.getId()) != null || DpsMeter.parse(s) > 0.0);
+         return c.hideDamage && (CompactDamage.original(e.getId()) != null || isDamage(name, s));
       } catch (Throwable t) {
          return false;
       }

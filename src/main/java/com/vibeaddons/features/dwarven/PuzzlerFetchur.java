@@ -5,10 +5,10 @@ import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.render.WorldBoxes;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.Chat;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -70,7 +70,7 @@ public final class PuzzlerFetchur extends Feature {
       com.vibeaddons.core.util.ChatBus.listen((message, overlay) -> {
          if (!overlay && this.isEnabled()) this.onChat(Skyblock.strip(message.getString()).trim());
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      SafeEvents.COLLECT_SUBMITS.register(ctx -> {
          BlockTarget t = this.target;
          if (t == null || !this.isEnabled()) return;
          if (System.currentTimeMillis() > t.until()) {

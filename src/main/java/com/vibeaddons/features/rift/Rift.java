@@ -9,6 +9,7 @@ import com.vibeaddons.core.hud.TextHud;
 import com.vibeaddons.core.ui.HudMessage;
 import com.vibeaddons.core.util.ChatBus;
 import com.vibeaddons.core.util.PacketHooks;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.features.tunnelmaps.Area;
 import java.util.ArrayList;
@@ -16,8 +17,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
@@ -82,7 +81,7 @@ public final class Rift {
             timeSeenAt = System.currentTimeMillis();
          }
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (mc.player == null || mc.player.tickCount % 20 != 0) return;
          String eff = "";
          for (String raw : Area.sidebarLines()) {
@@ -234,7 +233,7 @@ public final class Rift {
             else if (packet instanceof ClientboundSetSubtitleTextPacket p) this.title(p.text().getString());
             return false;
          });
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         SafeEvents.END_CLIENT_TICK.register(mc -> {
             if (!this.isEnabled() || mc.player == null || mc.level == null || mc.player.tickCount % 5 != 0) return;
             for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(20), x -> x.hasCustomName())) {
                String n = e.getCustomName().getString();
@@ -264,7 +263,7 @@ public final class Rift {
 
       @Override
       public void init() {
-         LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+         SafeEvents.COLLECT_SUBMITS.register(ctx -> {
             Minecraft mc = Minecraft.getInstance();
             if (!this.isEnabled() || mc.player == null || mc.level == null || !inRift()) return;
             try {

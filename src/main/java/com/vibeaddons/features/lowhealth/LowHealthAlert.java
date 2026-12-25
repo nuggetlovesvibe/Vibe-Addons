@@ -8,11 +8,10 @@ import com.vibeaddons.core.hud.HudEditorScreen;
 import com.vibeaddons.core.ui.Colors;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.ui.Fonts;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.features.playerdisplay.ActionBar;
 import java.util.Locale;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -64,8 +63,8 @@ public final class LowHealthAlert extends Feature {
    @Override
    public void init() {
       Config.get();
-      ClientTickEvents.END_CLIENT_TICK.register(this::tick);
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("low_health_alert"), (g, delta) -> {
+      SafeEvents.END_CLIENT_TICK.register(this::tick);
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("low_health_alert"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          boolean preview = System.nanoTime() < this.previewUntil;
          if (mc.player == null || !(preview || this.isEnabled() && this.low) || mc.gui.screen() instanceof HudEditorScreen) {

@@ -6,15 +6,14 @@ import com.vibeaddons.core.JsonConfig;
 import com.vibeaddons.core.render.WorldBoxes;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.ui.Palette;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.entity.Display;
@@ -55,7 +54,7 @@ public final class MobHighlight extends Feature {
    /** RGB glow colour, or -1. Called from the glow mixin. */
    public static int glowColor(Entity e) {
       try {
-         if (!INSTANCE.isEnabled() || Config.get().mode == 1) return -1;
+         if (INSTANCE.marked.isEmpty() || !INSTANCE.isEnabled() || Config.get().mode == 1) return -1;
          Integer col = INSTANCE.marked.get(e.getId());
          return col == null ? -1 : Palette.rgb(col);
       } catch (Throwable t) {
@@ -66,8 +65,8 @@ public final class MobHighlight extends Feature {
    @Override
    public void init() {
       Config.get();
-      ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      SafeEvents.END_CLIENT_TICK.register(this::onTick);
+      SafeEvents.COLLECT_SUBMITS.register(ctx -> {
          try {
             this.render(ctx);
          } catch (Throwable ignored) {
@@ -83,10 +82,10 @@ public final class MobHighlight extends Feature {
    private static String tagText(Entity e) {
       try {
          if (e instanceof Display.TextDisplay t && t.textRenderState() != null) {
-            return Skyblock.strip(t.textRenderState().text().getString()).trim();
+            return com.vibeaddons.core.util.PlainText.tag(t).trim();
          }
          if (e.hasCustomName()) {
-            return Skyblock.strip(e.getCustomName().getString()).trim();
+            return com.vibeaddons.core.util.PlainText.name(e).trim();
          }
       } catch (Throwable ignored) {
       }
