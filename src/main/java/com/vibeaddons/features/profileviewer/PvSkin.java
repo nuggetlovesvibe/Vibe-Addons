@@ -72,7 +72,15 @@ final class PvSkin {
                PlayerSkin s = PvSkin.skin(id);
                return s != null ? s : super.getSkin();
             }
+
+            /** Keeps the floating name off the model; the page already shows it. */
+            @Override
+            public boolean isInvisibleTo(net.minecraft.world.entity.player.Player viewer) {
+               return true;
+            }
          };
+         // Drawing held and worn items needs an entity id; this stand-in never joins the world.
+         cached.setId(-1_000_001);
          cachedId = id;
       }
       return cached;
