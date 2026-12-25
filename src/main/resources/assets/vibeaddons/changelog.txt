@@ -1,6 +1,11 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.49
+- Custom Inventory: the Transparent background is now thin rounded outlines around the window and every slot, with nothing filled in. Covers chests, Pets and other menus
+- Custom Inventory: new Transparent settings for line opacity, corner roundness and darkening the game behind
+- Equipment Display matches the Transparent look next to your inventory
+
 ## 1.34.47
 - Hats: pick your hat from pictures of each one instead of a list. They show in the colour you chose
 

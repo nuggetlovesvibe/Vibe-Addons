@@ -4,6 +4,7 @@ import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.JsonConfig;
 import com.vibeaddons.core.ui.Theme;
+import com.vibeaddons.features.custominventory.CustomInventory;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import com.vibeaddons.core.util.SafeEvents;
@@ -89,13 +90,20 @@ public final class EquipmentDisplay extends Feature {
                load();
                int x = inv.leftPos - 24;
                int y = inv.topPos + 6;
-               if (!com.vibeaddons.features.custominventory.CustomInventory.transparent(inv)) {
+               boolean clear = CustomInventory.transparent(inv);
+               if (clear) {
+                  CustomInventory.outlineWindow(g, x, y, 22, 4 * 18 + 4);
+               } else {
                   Theme.panel(g, x, y, 22, 4 * 18 + 4);
                }
                ItemStack hover = null;
                for (int i = 0; i < 4; i++) {
                   int sx = x + 3, sy = y + 2 + i * 18;
-                  g.fill(sx, sy, sx + 16, sy + 16, 0x55000000);
+                  if (clear) {
+                     CustomInventory.outlineSlot(g, sx - 1, sy - 1);
+                  } else {
+                     g.fill(sx, sy, sx + 16, sy + 16, 0x55000000);
+                  }
                   if (!items[i].isEmpty()) {
                      g.item(items[i], sx, sy);
                      if (mx >= sx && mx < sx + 16 && my >= sy && my < sy + 16) hover = items[i];

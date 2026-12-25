@@ -75,12 +75,34 @@ public final class CustomInventory extends Feature {
          || com.vibeaddons.features.storageoverlay.StorageOverlay.INSTANCE.takesOver(cs));
    }
 
-   /** The Transparent background: no panel and no darkening, just the slots over the game. */
+   /** The Transparent background: no fills, just thin outlines around the window and slots over the game. */
    public static boolean transparent(Screen s) {
       if (s instanceof AbstractContainerScreen<?> cs && com.vibeaddons.features.storageoverlay.StorageOverlay.INSTANCE.takesOver(cs)) {
          return com.vibeaddons.features.storageoverlay.StorageOverlay.transparent();
       }
       return c().background == com.vibeaddons.core.ui.PanelBackground.TRANSPARENT && active(s) && !takenOver(s);
+   }
+
+   /** True when the vanilla darkening behind the screen is left out. */
+   public static boolean hidesDarkening(Screen s) {
+      return transparent(s) && (takenOver(s) || !c().darken);
+   }
+
+   /** Line colour of the Transparent look. */
+   public static int lineColor() {
+      return com.vibeaddons.core.ui.PanelBackground.alpha(0xFFFFFF, c().lineOpacity / 100.0F);
+   }
+
+   /** One 18x18 slot square of the Transparent look: outline only. */
+   public static void outlineSlot(GuiGraphicsExtractor g, int x, int y) {
+      Draw.roundOutline(g, x, y, 18, 18, c().lineRadius, lineColor());
+   }
+
+   /** The Transparent look's outline around a window. */
+   public static void outlineWindow(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+      if (c().outline) {
+         Draw.roundOutline(g, x, y, w, h, c().lineRadius, c().accentOutline ? com.vibeaddons.core.ui.Theme.accent() : lineColor());
+      }
    }
 
    public static void setInLabels(boolean v) {
@@ -102,11 +124,22 @@ public final class CustomInventory extends Feature {
       int y = s.topPos;
       int w = s.imageWidth;
       int h = s.imageHeight;
+      if (c.background == com.vibeaddons.core.ui.PanelBackground.TRANSPARENT) {
+         outlineWindow(g, x, y, w, h);
+         if (s instanceof InventoryScreen && c.playerFrame) {
+            Draw.roundOutline(g, x + 25, y + 7, 51, 72, c.lineRadius, lineColor());
+         }
+         for (Slot slot : s.getMenu().slots) {
+            if (slot.isActive()) {
+               outlineSlot(g, x + slot.x - 1, y + slot.y - 1);
+            }
+         }
+         return;
+      }
       com.vibeaddons.core.ui.PanelBackground.draw(g, x, y, w, h, c.background, c.gradientTop, c.gradientBottom, c.opacity, c.radius, c.outline, c.accentOutline);
-      boolean clear = c.background == com.vibeaddons.core.ui.PanelBackground.TRANSPARENT;
       if (s instanceof InventoryScreen && c.playerFrame) {
          // Where vanilla's black character box is.
-         Draw.roundFill(g, x + 26, y + 8, 49, 70, 4, clear ? 0x4008080B : 0xFF08080B);
+         Draw.roundFill(g, x + 26, y + 8, 49, 70, 4, 0xFF08080B);
          Draw.roundOutline(g, x + 26, y + 8, 49, 70, 4, 0x28FFFFFF);
       }
       int slotCol = slotColor();
@@ -124,19 +157,10 @@ public final class CustomInventory extends Feature {
       }
    }
 
-   /** Slots are see-through too on the Transparent background (Slot opacity); the Outline style stays solid. */
-   private static int slotAlpha() {
-      Config c = c();
-      if (c.background != com.vibeaddons.core.ui.PanelBackground.TRANSPARENT || c.slotStyle == 2) {
-         return 0xFF;
-      }
-      return Math.round(Math.max(0, Math.min(100, c.slotOpacity)) * 2.55F);
-   }
-
    private static int slotColor() {
       int v = Math.max(0, Math.min(100, c().slotBrightness));
       int shade = 0x14 + Math.round(v * 0.6F);
-      return slotAlpha() << 24 | shade << 16 | shade << 8 | (shade + 6);
+      return 0xFF000000 | shade << 16 | shade << 8 | (shade + 6);
    }
 
    public static final class Config {
@@ -148,8 +172,10 @@ public final class CustomInventory extends Feature {
       public int slotStyle = 0;
       /** 0-100: how light the slot squares are. */
       public int slotBrightness = 35;
-      /** 0-100, only used on the Transparent background. */
-      public int slotOpacity = 35;
+      /** Transparent background only: 0-100 line strength, corner radius, and whether the game behind is darkened. */
+      public int lineOpacity = 50;
+      public int lineRadius = 2;
+      public boolean darken = false;
       public int labelColor = 7;
       public boolean playerFrame = true;
       /** PanelBackground type: Dark, Gradient, Galaxy, Menu theme, Transparent. */
@@ -190,19 +216,23 @@ public final class CustomInventory extends Feature {
             this.rows.add(new ColorPicker("Gradient top color", () -> c.gradientTop, v -> c.gradientTop = v));
             this.rows.add(new ColorPicker("Gradient bottom color", () -> c.gradientBottom, v -> c.gradientBottom = v));
          }
-         if (c.background != com.vibeaddons.core.ui.PanelBackground.TRANSPARENT) {
+         boolean clear = c.background == com.vibeaddons.core.ui.PanelBackground.TRANSPARENT;
+         if (clear) {
+            this.rows.add(new Toggle("Darken the game behind", () -> c.darken, v -> c.darken = v));
+            this.rows.add(new Slider("Line opacity", 10.0, 100.0, 5.0, () -> c.lineOpacity, v -> c.lineOpacity = (int)Math.round(v), v -> Math.round(v) + "%"));
+            this.rows.add(new Slider("Corner roundness", 0.0, 8.0, 1.0, () -> c.lineRadius, v -> c.lineRadius = (int)Math.round(v), v -> String.valueOf(Math.round(v))));
+         } else {
             this.rows.add(new Slider("Opacity", 20.0, 100.0, 2.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
+            this.rows.add(new Slider("Corner roundness", 0.0, 10.0, 1.0, () -> c.radius, v -> c.radius = (int)Math.round(v), v -> String.valueOf(Math.round(v))));
          }
-         this.rows.add(new Slider("Corner roundness", 0.0, 10.0, 1.0, () -> c.radius, v -> c.radius = (int)Math.round(v), v -> String.valueOf(Math.round(v))));
          this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));
          this.rows.add(new Toggle("Outline in accent color", () -> c.accentOutline, v -> c.accentOutline = v));
          this.rows.add(new ColorPicker("Title colour", () -> c.labelColor, v -> c.labelColor = v));
          this.rows.add(new Toggle("Character frame", () -> c.playerFrame, v -> c.playerFrame = v));
-         this.rows.add(new Header("Slots"));
-         this.rows.add(new Dropdown("Slot style", SLOT_STYLES, () -> c.slotStyle, v -> c.slotStyle = v));
-         this.rows.add(new Slider("Slot brightness", 0.0, 100.0, 5.0, () -> c.slotBrightness, v -> c.slotBrightness = (int)Math.round(v), v -> Math.round(v) + "%"));
-         if (c.background == com.vibeaddons.core.ui.PanelBackground.TRANSPARENT) {
-            this.rows.add(new Slider("Slot opacity", 0.0, 100.0, 5.0, () -> c.slotOpacity, v -> c.slotOpacity = (int)Math.round(v), v -> Math.round(v) + "%"));
+         if (!clear) {
+            this.rows.add(new Header("Slots"));
+            this.rows.add(new Dropdown("Slot style", SLOT_STYLES, () -> c.slotStyle, v -> c.slotStyle = v));
+            this.rows.add(new Slider("Slot brightness", 0.0, 100.0, 5.0, () -> c.slotBrightness, v -> c.slotBrightness = (int)Math.round(v), v -> Math.round(v) + "%"));
          }
       }
 
