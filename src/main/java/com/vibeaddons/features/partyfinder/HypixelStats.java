@@ -24,8 +24,8 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 
 /**
- * Looks up players' dungeon stats on Hypixel's API with the user's own API key (developer.hypixel.net). Without a key
- * nothing is requested. The key is kept in config/vibeaddons, not in the shareable settings folder.
+ * Looks up players' dungeon stats, and whole profiles for the Profile Viewer, on Hypixel's API with the user's own API key
+ * (developer.hypixel.net). Without a key nothing is requested. The key is kept in config/vibeaddons, not in the shareable settings folder.
  */
 public final class HypixelStats {
    /** One lookup: loading while both are null. error is a short reason to show. */
@@ -35,10 +35,14 @@ public final class HypixelStats {
       }
    }
 
+   /** A player's uuid (no dashes) and their name as Mojang spells it. */
+   private record Account(String uuid, String name) {
+   }
+
    private static final long KEEP_MS = 10 * 60_000L;
    private static final long KEEP_ERROR_MS = 60_000L;
    private static final Map<String, Result> CACHE = new ConcurrentHashMap<>();
-   private static final Map<String, String> UUIDS = new ConcurrentHashMap<>();
+   private static final Map<String, Account> ACCOUNTS = new ConcurrentHashMap<>();
    private static final Map<String, CompletableFuture<Result>> RUNNING = new ConcurrentHashMap<>();
    private static final ExecutorService WORKERS = Executors.newFixedThreadPool(2, r -> {
       Thread t = new Thread(r, "Vibe Hypixel stats");
@@ -156,9 +160,47 @@ public final class HypixelStats {
       }
    }
 
+   /**
+    * Loads every SkyBlock profile of a player for the Profile Viewer, always fresh. Calls back on the client thread with
+    * the answer and the player's {name, uuid}, or with an error to show.
+    */
+   public static void profiles(String name, ProfilesCallback done) {
+      WORKERS.execute(() -> {
+         JsonObject root = null;
+         Account who = null;
+         String error = null;
+         try {
+            who = account(name.toLowerCase(Locale.ROOT));
+            root = request(who.uuid());
+         } catch (LookupException e) {
+            error = e.getMessage();
+         } catch (Exception e) {
+            error = "lookup failed";
+         }
+         JsonObject o = root;
+         String n = who == null ? name : who.name();
+         String id = who == null ? "" : who.uuid();
+         String err = error;
+         Minecraft.getInstance().execute(() -> done.accept(o, n, id, err));
+      });
+   }
+
+   /** root is null exactly when error isn't. */
+   public interface ProfilesCallback {
+      void accept(JsonObject root, String name, String uuid, String error);
+   }
+
    private static PlayerStats fetch(String name) throws Exception {
-      String k = key();
-      if (k.isEmpty()) {
+      Account who = account(name);
+      PlayerStats s = PlayerStats.parse(request(who.uuid()), who.uuid());
+      if (s == null) {
+         throw new LookupException("no SkyBlock profile");
+      }
+      return s;
+   }
+
+   private static void checkReady() throws LookupException {
+      if (!hasKey()) {
          throw new LookupException("no API key");
       }
       if (keyRejected) {
@@ -167,7 +209,12 @@ public final class HypixelStats {
       if (System.currentTimeMillis() < pausedUntil) {
          throw new LookupException("API limit reached");
       }
-      String uuid = uuid(name);
+   }
+
+   /** Hypixel's skyblock/profiles answer for a player. */
+   private static JsonObject request(String uuid) throws Exception {
+      checkReady();
+      String k = key();
       HttpResponse<String> res = send(HttpRequest.newBuilder(URI.create("https://api.hypixel.net/v2/skyblock/profiles?uuid=" + uuid)).header("API-Key", k));
       int code = res.statusCode();
       if (code == 403) {
@@ -182,15 +229,12 @@ public final class HypixelStats {
       if (code != 200) {
          throw new LookupException("Hypixel error " + code);
       }
-      PlayerStats s = PlayerStats.parse(JsonParser.parseString(res.body()).getAsJsonObject(), uuid);
-      if (s == null) {
-         throw new LookupException("no SkyBlock profile");
-      }
-      return s;
+      return JsonParser.parseString(res.body()).getAsJsonObject();
    }
 
-   private static String uuid(String name) throws Exception {
-      String known = UUIDS.get(name);
+   private static Account account(String name) throws Exception {
+      checkReady();
+      Account known = ACCOUNTS.get(name);
       if (known != null) {
          return known;
       }
@@ -202,9 +246,9 @@ public final class HypixelStats {
          throw new LookupException("Mojang error " + res.statusCode());
       }
       JsonObject o = JsonParser.parseString(res.body()).getAsJsonObject();
-      String id = o.get("id").getAsString().replace("-", "");
-      UUIDS.put(name, id);
-      return id;
+      Account a = new Account(o.get("id").getAsString().replace("-", ""), o.get("name").getAsString());
+      ACCOUNTS.put(name, a);
+      return a;
    }
 
    private static HttpResponse<String> send(HttpRequest.Builder b) throws Exception {

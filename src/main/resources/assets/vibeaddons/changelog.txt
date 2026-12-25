@@ -7,6 +7,9 @@
 - Item Pickup Log: items picked up off the ground that go to a sack show right away instead of waiting for Hypixel's sack message
 - Enchant Colours: ultimate enchants are rainbow again. Pick your own colour or Hypixel's pink in its settings
 
+## 1.34.49
+- Profile Viewer is unlocked: turn it on in the Misc tab, then /pv or /pv <name> shows a player's SkyBlock profile, items and networth. It uses your own Hypixel API key (/vibe hypixelkey <key>)
+
 ## 1.34.48
 - Missing Accessories: each upgrade line is one row showing its max tier. Click it to drop down the lower tiers, right-click it to buy or craft it
 - Missing Accessories: Fish Affinity and Wolf tiers no longer show as separate accessories, and old Personal Compactors, Rift-only accessories and ones you can't recombobulate are no longer listed or counted
