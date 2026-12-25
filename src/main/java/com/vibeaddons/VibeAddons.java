@@ -273,6 +273,11 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.motionblur.MotionBlur.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.helditemname.HeldItemName.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.instantsneak.InstantSneak.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.chatsearch.ChatSearch.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.picturehud.PictureHud.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.hats.Hats.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.raredrops.RareDrops.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.noconfirm.SkipConfirm.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.carnival.Carnival.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.foraging.ForagingHelpers.Galatea.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.foraging.ForagingHelpers.Hotf.INSTANCE);

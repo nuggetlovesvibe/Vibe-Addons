@@ -82,6 +82,10 @@ public class VibeMenuScreen extends VibeBaseScreen {
       super(Component.literal(VibeAddons.NAME), parent);
       this.parent = parent;
       if (selected == null) {
+         Category last = Theme.lastCategory();
+         selected = last != null && !FeatureManager.in(last).isEmpty() ? last : null;
+      }
+      if (selected == null) {
          selected = Category.values()[0];
          for (Category c : Category.values()) {
             if (!FeatureManager.in(c).isEmpty()) {
@@ -790,6 +794,12 @@ public class VibeMenuScreen extends VibeBaseScreen {
          return true;
       }
       return super.mouseScrolled(mx, my, sx, sy);
+   }
+
+   @Override
+   public void removed() {
+      Theme.rememberCategory(selected);
+      super.removed();
    }
 
    @Override

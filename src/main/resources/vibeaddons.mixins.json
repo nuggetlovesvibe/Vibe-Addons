@@ -100,6 +100,10 @@
 		"visuals.ClockMixin",
 		"visuals.CameraSneakMixin",
 		"visuals.WorldEffectsMixin",
+		"chatsearch.ChatFilterMixin",
+		"chatextender.KeepChatMixin",
+		"noconfirm.CommandConfirmMixin",
+		"breaksounds.SoundLevelMixin",
 		"visuals.WeatherLightMixin",
 		"visuals.SkyCloudsMixin",
 		"visuals.HeldItemNameMixin"

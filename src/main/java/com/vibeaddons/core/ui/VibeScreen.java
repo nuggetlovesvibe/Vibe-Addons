@@ -313,6 +313,18 @@ public abstract class VibeScreen extends VibeBaseScreen {
       }
    }
 
+   /** The row under the mouse, or null. */
+   protected Row rowAt(double mx, double my) {
+      if (this.inList(mx, my)) {
+         for (Row r : this.rows) {
+            if (r.contains(mx, my)) {
+               return r;
+            }
+         }
+      }
+      return null;
+   }
+
    private boolean inList(double mx, double my) {
       return my >= this.listTop && my < this.listTop + this.listH;
    }
