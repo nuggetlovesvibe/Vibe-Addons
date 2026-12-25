@@ -7,8 +7,7 @@ import net.minecraft.world.scores.Objective;
 
 /** Location checks from the vanilla scoreboard, so no other mod is needed. */
 public final class Skyblock {
-   /** Same as {@code replaceAll("§.", "")}, compiled once instead of on every call. */
-   private static final java.util.regex.Pattern CODES = java.util.regex.Pattern.compile("§.");
+   private static final java.util.regex.Pattern SPACES = java.util.regex.Pattern.compile("\\s+");
    private static long checkedAt;
    private static boolean inSkyblock;
    private static String area = "";
@@ -22,12 +21,29 @@ public final class Skyblock {
    private Skyblock() {
    }
 
+   /** Removes § colour codes. Same result as {@code replaceAll("§.", "")}, without the regex. */
    public static String strip(String s) {
       if (s == null) {
          return "";
       }
-      // Most strings have no codes: skip the regex entirely.
-      return s.indexOf('§') < 0 ? s : CODES.matcher(s).replaceAll("");
+      int at = s.indexOf('§');
+      if (at < 0) {
+         return s;
+      }
+      int n = s.length();
+      StringBuilder b = new StringBuilder(n);
+      int from = 0;
+      while (at >= 0 && at + 1 < n) {
+         char c = s.charAt(at + 1);
+         if (c == '\n' || c == '\r' || c == '\u0085' || c == '\u2028' || c == '\u2029') {
+            at = s.indexOf('§', at + 1); // a § at the end of a line is not a code
+            continue;
+         }
+         b.append(s, from, at);
+         from = at + 1 + Character.charCount(s.codePointAt(at + 1));
+         at = s.indexOf('§', from);
+      }
+      return b.append(s, from, n).toString();
    }
 
    private static void refresh() {
@@ -96,7 +112,7 @@ public final class Skyblock {
             b.append(c);
          }
       }
-      return b.toString().replaceAll("\\s+", " ").trim();
+      return SPACES.matcher(b).replaceAll(" ").trim();
    }
 
    private static String canonicalIsland(String raw) {

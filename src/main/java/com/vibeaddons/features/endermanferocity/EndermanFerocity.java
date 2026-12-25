@@ -12,6 +12,7 @@ import com.vibeaddons.core.hud.PosElement;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.Chat;
 import com.vibeaddons.core.util.ItemData;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.SoundLog;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.ArrayDeque;
@@ -22,8 +23,6 @@ import java.util.Set;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
@@ -102,7 +101,7 @@ public final class EndermanFerocity extends Feature {
       def.copy(new Config().pos);
       HudLayout.register(new PosElement("Enderman Ferocity", () -> c().pos, def, () -> this.size(true)[0], () -> this.size(true)[1],
          g -> this.draw(g, true), () -> c().save(), () -> this.isEnabled()));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("enderman_ferocity"), (g, delta) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("enderman_ferocity"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen || !this.visible()) {
             return;
@@ -134,7 +133,7 @@ public final class EndermanFerocity extends Feature {
          }
          return InteractionResult.PASS;
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (!this.isEnabled() || mc.player == null || mc.level == null) {
             this.prevAttackDown = false;
             return;
@@ -263,10 +262,10 @@ public final class EndermanFerocity extends Feature {
    private static String tagText(Entity e) {
       try {
          if (e instanceof ArmorStand s && s.hasCustomName()) {
-            return Skyblock.strip(s.getName().getString());
+            return com.vibeaddons.core.util.PlainText.name(s);
          }
          if (e instanceof Display.TextDisplay t && t.textRenderState() != null) {
-            return Skyblock.strip(t.textRenderState().text().getString());
+            return com.vibeaddons.core.util.PlainText.tag(t);
          }
       } catch (Throwable ignored) {
       }

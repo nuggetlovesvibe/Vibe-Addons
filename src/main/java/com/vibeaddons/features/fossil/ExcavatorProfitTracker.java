@@ -15,6 +15,7 @@ import com.vibeaddons.core.ui.Fonts;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.ChatBus;
 import com.vibeaddons.core.util.ContainerHooks;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.SafeFiles;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.features.itemvalue.ItemValue;
@@ -28,7 +29,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -192,7 +192,7 @@ public final class ExcavatorProfitTracker extends Feature {
       def.copy(new Config().pos);
       HudLayout.register(new PosElement("Excavator Profit Tracker", () -> c().pos, def, () -> size(this.lines(true))[0], () -> size(this.lines(true))[1],
          g -> this.draw(g, this.lines(true)), () -> c().save(), this::isEnabled));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("excavator_tracker"), (g, delta) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("excavator_tracker"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || mc.gui.screen() != null) return;
          if (!"Fossil Research Center".equals(Area.current())) return;

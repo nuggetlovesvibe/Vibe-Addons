@@ -2,7 +2,7 @@ package com.vibeaddons.features.togglesprint;
 
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import com.vibeaddons.core.util.SafeEvents;
 import net.minecraft.client.Minecraft;
 
 /** Toggle Sprint: always sprint while moving forward, as if the sprint key were held. */
@@ -35,7 +35,7 @@ public final class ToggleSprint extends Feature {
 
    @Override
    public void init() {
-      ClientTickEvents.START_CLIENT_TICK.register(mc -> {
+      SafeEvents.START_CLIENT_TICK.register(mc -> {
          if (this.isEnabled() && mc.player != null && mc.gui.screen() == null) {
             mc.options.keySprint.setDown(true);
          }

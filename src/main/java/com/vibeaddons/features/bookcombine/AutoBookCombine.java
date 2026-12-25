@@ -6,9 +6,9 @@ import com.vibeaddons.core.JsonConfig;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.Chat;
 import com.vibeaddons.core.util.ItemData;
+import com.vibeaddons.core.util.SafeEvents;
 import java.util.HashMap;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -60,7 +60,7 @@ public final class AutoBookCombine extends Feature {
    @Override
    public void init() {
       Config.get();
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          try {
             this.tick(mc);
          } catch (Throwable t) {

@@ -12,6 +12,7 @@ import com.vibeaddons.core.util.ChatBus;
 import com.vibeaddons.core.util.Dungeon;
 import com.vibeaddons.core.util.F7;
 import com.vibeaddons.core.util.PacketHooks;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -19,8 +20,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.particles.ParticleTypes;
@@ -211,7 +210,7 @@ public final class F7Helpers {
                for (Relic r : Relic.values()) if (r.name.equals(m.group(1))) this.taken.add(r);
             }
          });
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         SafeEvents.END_CLIENT_TICK.register(mc -> {
             if (mc.level != this.level) {
                this.level = mc.level;
                this.taken.clear();
@@ -234,7 +233,7 @@ public final class F7Helpers {
             }
             this.held = now;
          });
-         LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+         SafeEvents.COLLECT_SUBMITS.register(ctx -> {
             if (!this.isEnabled() || !active()) return;
             try {
                Minecraft mc = Minecraft.getInstance();
@@ -274,7 +273,7 @@ public final class F7Helpers {
 
       @Override
       public void init() {
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         SafeEvents.END_CLIENT_TICK.register(mc -> {
             boolean now = this.isEnabled() && mc.gui.screen() != null && mc.gui.screen().getTitle().getString().contains("Click the button on time!");
             if (now && !this.open && Cfg.get().melodyParty && Dungeon.inDungeon()) Chat.command("pc " + Cfg.get().melodyMessage);
             this.open = now;
@@ -334,7 +333,7 @@ public final class F7Helpers {
             Matcher m = P.matcher(s);
             if (m.find()) this.totals.merge(m.group(1), roman(m.group(2)), Integer::sum);
          });
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         SafeEvents.END_CLIENT_TICK.register(mc -> {
             String lvl = mc.level == null ? null : mc.level.toString() + System.identityHashCode(mc.level);
             if (lvl == null || !lvl.equals(this.level)) this.totals.clear();
             this.level = lvl;

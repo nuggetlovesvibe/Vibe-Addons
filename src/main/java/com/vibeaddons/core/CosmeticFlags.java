@@ -3,6 +3,7 @@ package com.vibeaddons.core;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.features.kippyhat.KippyHatFeature;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -11,7 +12,6 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import org.slf4j.Logger;
@@ -44,7 +44,7 @@ public final class CosmeticFlags {
          return;
       }
       inited = true;
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (mc.player == null || !License.allowed()) {
             return;
          }

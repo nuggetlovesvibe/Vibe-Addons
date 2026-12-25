@@ -1,12 +1,12 @@
 package com.vibeaddons.core.hud;
 
 import com.vibeaddons.VibeAddons;
+import com.vibeaddons.core.util.SafeEvents;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -31,7 +31,7 @@ public final class TextHud {
       BooleanSupplier boxed, IntSupplier opacity, Function<Boolean, List<String>> lines) {
       TextHud t = new TextHud(pos, lines, boxed, opacity);
       HudLayout.register(new PosElement(name, pos, defaults, () -> t.size(true)[0], () -> t.size(true)[1], g -> t.draw(g, true), save, enabled));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id(id), (g, delta) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id(id), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!enabled.getAsBoolean() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen) {
             return;

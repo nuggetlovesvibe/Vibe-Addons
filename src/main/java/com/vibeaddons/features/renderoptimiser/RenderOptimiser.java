@@ -206,9 +206,9 @@ public final class RenderOptimiser extends Feature {
          return false;
       }
       if (c.hideHealerOrbs) {
-         String name = com.vibeaddons.core.util.Skyblock.strip(stand.getName().getString());
+         String name = com.vibeaddons.core.util.PlainText.name(stand);
          for (String n : HEALER_ORB_NAMES) {
-            if (name.startsWith(n)) {
+            if (name != null && name.startsWith(n)) {
                return true;
             }
          }

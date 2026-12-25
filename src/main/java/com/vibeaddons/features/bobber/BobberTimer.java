@@ -2,6 +2,7 @@ package com.vibeaddons.features.bobber;
 
 import com.vibeaddons.core.opts.Opts;
 import com.vibeaddons.core.opts.OptsScreen;
+import com.vibeaddons.core.util.SafeEvents;
 import net.minecraft.client.gui.screens.Screen;
 
 import com.vibeaddons.core.Category;
@@ -9,7 +10,6 @@ import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.render.WorldBoxes;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.Locale;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.FishingHook;
@@ -32,7 +32,7 @@ public final class BobberTimer extends Feature {
 
    @Override
    public void init() {
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      SafeEvents.COLLECT_SUBMITS.register(ctx -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || mc.level == null) return;
          FishingHook hook = mc.player.fishing;

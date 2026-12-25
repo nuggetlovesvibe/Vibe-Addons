@@ -2,6 +2,7 @@ package com.vibeaddons.core;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.vibeaddons.core.util.SafeEvents;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -10,7 +11,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.UUID;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import org.slf4j.LoggerFactory;
@@ -106,7 +106,7 @@ public final class License {
       } catch (Exception ignored) {
       }
       state = key.isEmpty() ? State.NO_KEY : State.CHECKING;
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (mc.player == null) {
             return;
          }

@@ -1,6 +1,16 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.40
+- Smoother FPS: modules share name tag and item lore readings instead of each reading them again
+- Custom Names checks text far faster, and no longer slows down as more people get custom names
+- HUD boxes, bubbles and menu cards are remembered instead of being rebuilt every frame
+- Highlight boxes outside your view are skipped
+- Custom Scoreboard and Fancy Tab List read the server's text once per tick instead of every frame
+- Galaxy Hand does less work per pixel, most of all with the outline or vapour turned off
+- An error in one module's tick, world or HUD code no longer closes the game
+- /vibe perf lists which modules take the most time on your PC
+
 ## 1.34.39
 - Item search: drills, accessories and other items that showed as plain paper or a pickaxe now show their real icon
 - Item search icons update when the SkyBlock pack loads, instead of staying on the placeholder until a restart

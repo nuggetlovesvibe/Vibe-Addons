@@ -9,8 +9,8 @@ import com.vibeaddons.core.hud.HudPos;
 import com.vibeaddons.core.hud.HudStyle;
 import com.vibeaddons.core.hud.PosElement;
 import com.vibeaddons.core.ui.Fonts;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -58,7 +58,7 @@ public final class BlockCoords extends Feature {
          () -> c().save(),
          this::isEnabled
       ));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("block_coords"), (g, delta) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("block_coords"), (g, delta) -> {
          if (!this.isEnabled()) {
             return;
          }

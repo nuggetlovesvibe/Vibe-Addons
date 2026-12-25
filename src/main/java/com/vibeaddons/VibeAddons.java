@@ -2,6 +2,7 @@ package com.vibeaddons;
 
 import com.vibeaddons.core.FeatureManager;
 import com.vibeaddons.core.VibeCommand;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.features.galaxyhand.GalaxyHandFeature;
 import com.vibeaddons.features.renderoptimiser.RenderOptimiser;
 import com.vibeaddons.features.itemanimations.ItemAnimations;
@@ -22,7 +23,6 @@ import com.vibeaddons.core.ui.HudMessage;
 import com.vibeaddons.core.update.UpdatePopup;
 import com.vibeaddons.core.update.Updater;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
@@ -69,7 +69,7 @@ public final class VibeAddons implements ClientModInitializer {
          // CI only: start the game until the first resource load finishes (vanilla shaders, with the Galaxy Hand
          // patch, are compiled then), then quit. Shader errors land in the log.
          int[] ticks = {0};
-         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+         SafeEvents.END_CLIENT_TICK.register(client -> {
             // The title screen is shown once the first resource load has finished.
             if (client.gui.screen() instanceof net.minecraft.client.gui.screens.TitleScreen && ++ticks[0] > 40) {
                System.out.println("VIBE_SHADERS_LOADED");
@@ -277,7 +277,7 @@ public final class VibeAddons implements ClientModInitializer {
       // Right Shift opens the main menu by default.
       menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.vibeaddons.menu", InputConstants.Type.KEYSYM, InputConstants.KEY_RSHIFT, KEY_CATEGORY));
       net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(VibeAddons::fixBadKeys);
-      ClientTickEvents.END_CLIENT_TICK.register(client -> {
+      SafeEvents.END_CLIENT_TICK.register(client -> {
          while (menuKey.consumeClick()) {
             openMenu = true;
          }

@@ -6,12 +6,12 @@ import com.vibeaddons.core.JsonConfig;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.ChatBus;
 import com.vibeaddons.core.util.ItemData;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.features.commissionhighlight.CommissionHighlight;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -73,7 +73,7 @@ public final class AutoClaimCommission extends Feature {
    @Override
    public void init() {
       Config.get();
-      ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+      SafeEvents.END_CLIENT_TICK.register(this::tick);
       // Detection through ChatBus so chat hiders can't starve it.
       ChatBus.listen((msg, overlay) -> {
          if (overlay || !this.isEnabled() || !c().usePigeon || !Skyblock.inSkyblock()) {

@@ -16,6 +16,12 @@ public final class FeatureConfig {
    /** Marker key: set once the file follows "everything off unless saved on". */
    private static final String DEFAULTS_OFF = "_defaultsOff";
    private final Map<String, Boolean> enabled = new LinkedHashMap<>();
+   /** Goes up on every change, so modules know when to read their state again. */
+   private volatile int version;
+
+   int version() {
+      return this.version;
+   }
 
    public static Path dir() {
       return FabricLoader.getInstance().getConfigDir().resolve("vibeaddons");
@@ -60,11 +66,13 @@ public final class FeatureConfig {
          }
       }
       this.enabled.put(DEFAULTS_OFF, true);
+      this.version++;
       this.save();
    }
 
    public void setEnabled(String id, boolean value) {
       this.enabled.put(id, value);
+      this.version++;
       this.save();
    }
 

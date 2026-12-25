@@ -6,11 +6,11 @@ import com.vibeaddons.core.JsonConfig;
 import com.vibeaddons.core.hud.HudPos;
 import com.vibeaddons.core.hud.TextHud;
 import com.vibeaddons.core.render.WorldBoxes;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.core.util.TabLines;
 import java.util.ArrayList;
 import java.util.List;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -58,7 +58,7 @@ public final class MiningHelpers {
 
       @Override
       public void init() {
-         LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+         SafeEvents.COLLECT_SUBMITS.register(ctx -> {
             if (!this.isEnabled() || !Skyblock.inSkyblock()) return;
             if (!Skyblock.inArea("Dwarven Mines", "Mist", "Gunpowder")) return;
             try {

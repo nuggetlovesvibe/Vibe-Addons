@@ -7,12 +7,11 @@ import com.vibeaddons.core.render.WorldBoxes;
 import com.vibeaddons.core.ui.Palette;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.Dungeon;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.List;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -68,13 +67,13 @@ public final class DoorEsp extends Feature {
    @Override
    public void init() {
       Config.get();
-      ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
+      SafeEvents.END_CLIENT_TICK.register(this::onTick);
       com.vibeaddons.core.util.ChatBus.listen((message, overlay) -> {
          if (!overlay) {
             this.onChat(Skyblock.strip(message.getString()).trim());
          }
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      SafeEvents.COLLECT_SUBMITS.register(ctx -> {
          try {
             this.render(ctx);
          } catch (Throwable ignored) {
@@ -135,7 +134,7 @@ public final class DoorEsp extends Feature {
       if (c.witherKey || c.bloodKey) {
          for (Entity e : mc.level.entitiesForRendering()) {
             if (e instanceof ArmorStand s && s.hasCustomName()) {
-               String n = Skyblock.strip(s.getCustomName().getString());
+               String n = com.vibeaddons.core.util.PlainText.name(s);
                if (c.witherKey && n.equals("Wither Key") || c.bloodKey && n.equals("Blood Key")) {
                   this.key = e;
                   this.keyIsBlood = n.startsWith("Blood");

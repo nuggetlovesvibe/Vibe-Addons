@@ -2,6 +2,7 @@ package com.vibeaddons.features.dungeons;
 
 import com.vibeaddons.core.opts.Opts;
 import com.vibeaddons.core.opts.OptsScreen;
+import com.vibeaddons.core.util.SafeEvents;
 import net.minecraft.client.gui.screens.Screen;
 
 import com.vibeaddons.core.Category;
@@ -10,7 +11,6 @@ import com.vibeaddons.core.render.WorldBoxes;
 import com.vibeaddons.core.util.Dungeon;
 import java.util.ArrayList;
 import java.util.List;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -43,7 +43,7 @@ public final class BloodCampHelper extends Feature {
 
    @Override
    public void init() {
-      net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (!this.isEnabled() || mc.level == null || mc.player == null || !Dungeon.inDungeon() || mc.player.tickCount % 3 != 0) {
             this.mobs.clear();
             return;
@@ -55,7 +55,7 @@ public final class BloodCampHelper extends Feature {
             if (e instanceof LivingEntity && !(e instanceof ArmorStand)) this.mobs.add(e.getId());
          }
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      SafeEvents.COLLECT_SUBMITS.register(ctx -> {
          if (!this.isEnabled() || this.mobs.isEmpty()) return;
          try {
             Minecraft mc = Minecraft.getInstance();

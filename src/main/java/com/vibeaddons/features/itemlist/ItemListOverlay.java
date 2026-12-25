@@ -193,7 +193,7 @@ final class ItemListOverlay {
 
    private static boolean loreContains(List<String> lore, String w) {
       for (String l : lore) {
-         if (l.replaceAll("§.", "").toLowerCase(Locale.ROOT).contains(w)) return true;
+         if (com.vibeaddons.core.util.Skyblock.strip(l).toLowerCase(Locale.ROOT).contains(w)) return true;
       }
       return false;
    }

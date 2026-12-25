@@ -72,6 +72,10 @@ public final class VibeCommand {
                      })
                      .executes(ctx -> configLoad(ctx.getSource(), StringArgumentType.getString(ctx, "name"))))))
             .then(ClientCommands.literal("list").executes(ctx -> list(ctx.getSource())))
+            .then(ClientCommands.literal("perf").executes(ctx -> {
+               com.vibeaddons.core.util.SafeEvents.measure(10);
+               return 1;
+            }))
             .then(ClientCommands.literal("ferodebug").executes(ctx -> {
                com.vibeaddons.features.endermanferocity.EndermanFerocity.toggleDebug();
                return 1;

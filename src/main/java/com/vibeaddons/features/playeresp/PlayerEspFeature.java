@@ -5,12 +5,12 @@ import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.render.WorldBoxes;
 import com.vibeaddons.core.ui.Palette;
 import com.vibeaddons.core.util.PartyTracker;
+import com.vibeaddons.core.util.SafeEvents;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
@@ -46,7 +46,7 @@ public final class PlayerEspFeature extends Feature {
             var2.register(new PlayerEspLayer(var4));
          }
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      SafeEvents.COLLECT_SUBMITS.register(ctx -> {
          try {
             renderBoxes(ctx);
          } catch (Throwable ignored) {
