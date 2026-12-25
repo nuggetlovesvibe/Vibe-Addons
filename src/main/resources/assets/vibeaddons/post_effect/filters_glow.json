@@ -1,0 +1,218 @@
+{
+  "targets": {
+    "vibeaddons:glow": {
+      "width": 480,
+      "height": 270
+    },
+    "vibeaddons:glow2": {
+      "width": 480,
+      "height": 270
+    },
+    "vibeaddons:swap": {}
+  },
+  "passes": [
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "vibeaddons:post/bright",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "minecraft:main",
+          "bilinear": true
+        }
+      ],
+      "output": "vibeaddons:glow",
+      "uniforms": {
+        "BrightConfig": [
+          {
+            "name": "Threshold",
+            "type": "float",
+            "value": 0.7
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "vibeaddons:post/soften",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "vibeaddons:glow",
+          "bilinear": true
+        }
+      ],
+      "output": "vibeaddons:glow2",
+      "uniforms": {
+        "SoftenConfig": [
+          {
+            "name": "Direction",
+            "type": "vec2",
+            "value": [
+              1.0,
+              0.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "vibeaddons:post/soften",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "vibeaddons:glow2",
+          "bilinear": true
+        }
+      ],
+      "output": "vibeaddons:glow",
+      "uniforms": {
+        "SoftenConfig": [
+          {
+            "name": "Direction",
+            "type": "vec2",
+            "value": [
+              0.0,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "vibeaddons:post/soften",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "vibeaddons:glow",
+          "bilinear": true
+        }
+      ],
+      "output": "vibeaddons:glow2",
+      "uniforms": {
+        "SoftenConfig": [
+          {
+            "name": "Direction",
+            "type": "vec2",
+            "value": [
+              2.5,
+              0.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "vibeaddons:post/soften",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "vibeaddons:glow2",
+          "bilinear": true
+        }
+      ],
+      "output": "vibeaddons:glow",
+      "uniforms": {
+        "SoftenConfig": [
+          {
+            "name": "Direction",
+            "type": "vec2",
+            "value": [
+              0.0,
+              2.5
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "vibeaddons:post/grade",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "minecraft:main",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Glow",
+          "target": "vibeaddons:glow",
+          "bilinear": true
+        }
+      ],
+      "output": "vibeaddons:swap",
+      "uniforms": {
+        "GradeConfig": [
+          {
+            "name": "Look",
+            "type": "vec4",
+            "value": [
+              1.0,
+              1.0,
+              1.0,
+              0.0
+            ]
+          },
+          {
+            "name": "Lens",
+            "type": "vec4",
+            "value": [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "name": "Tint",
+            "type": "vec4",
+            "value": [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "name": "Extra",
+            "type": "vec4",
+            "value": [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "minecraft:post/blit",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "vibeaddons:swap"
+        }
+      ],
+      "output": "minecraft:main",
+      "uniforms": {
+        "BlitConfig": [
+          {
+            "name": "ColorModulate",
+            "type": "vec4",
+            "value": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

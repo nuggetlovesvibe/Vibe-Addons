@@ -91,7 +91,18 @@
 		"customitems.DataComponentHolderMixin",
 		"customitems.ItemModelResolverMixin",
 		"customitems.EquipmentLayerRendererMixin",
-		"customitems.HudItemNameMixin"
+		"customitems.HudItemNameMixin",
+		"visuals.SkyRendererMixin",
+		"visuals.VisualFogMixin",
+		"visuals.WeatherRendererMixin",
+		"visuals.WeatherSplashMixin",
+		"visuals.WeatherFogMixin",
+		"visuals.ClockMixin",
+		"visuals.CameraSneakMixin",
+		"visuals.WorldEffectsMixin",
+		"visuals.WeatherLightMixin",
+		"visuals.SkyCloudsMixin",
+		"visuals.HeldItemNameMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
