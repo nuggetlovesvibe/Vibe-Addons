@@ -80,6 +80,8 @@ public final class Theme {
       public boolean categoryIcons = true;
       /** Category the menu was last on, so it opens there again. */
       public String lastCategory = "";
+      /** How far that category was scrolled down when the menu closed. */
+      public double lastScroll = 0.0;
    }
 
    private static Config config;
@@ -116,17 +118,25 @@ public final class Theme {
       }
    }
 
-   static void rememberCategory(com.vibeaddons.core.Category c) {
-      if (c != null && !c.name().equals(get().lastCategory)) {
+   /** Where the menu was left, so it opens there again. */
+   static void rememberPlace(com.vibeaddons.core.Category c, double scroll) {
+      if (c != null && (!c.name().equals(get().lastCategory) || scroll != get().lastScroll)) {
          get().lastCategory = c.name();
+         get().lastScroll = scroll;
          save();
       }
    }
 
+   static double lastScroll() {
+      return get().lastScroll;
+   }
+
    public static void reset() {
       String category = get().lastCategory;
+      double scroll = get().lastScroll;
       JsonConfig.assign(get(), new Config());
       get().lastCategory = category;
+      get().lastScroll = scroll;
    }
 
    public static int accent() {

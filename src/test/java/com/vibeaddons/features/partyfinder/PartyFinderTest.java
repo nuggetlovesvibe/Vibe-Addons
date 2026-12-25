@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
+import com.vibeaddons.core.util.PartyTracker;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -31,6 +32,17 @@ class PartyFinderTest {
    }
 
    @Test
+   void noteEndsAtTheRequirements() {
+      FinderParty p = FinderParty.parse("Steve's Party", List.of("Dungeon: MM The Catacombs", "Floor: Floor V", "", "Note: s+ iron", "man",
+         "Class Level Required: 20", "Dungeon Level Required: 17", "", "Members:", " Steve: Mage (22)"));
+      assertEquals("M5", FinderParty.floorName(p.floor(), p.master()));
+      assertEquals("s+ iron man", p.note());
+      assertEquals(20, p.classReq());
+      assertEquals(17, p.cataReq());
+      assertEquals(1, p.members().size());
+   }
+
+   @Test
    void ignoresOtherHeads() {
       assertNull(FinderParty.parse("Next Page", List.of("Page 2")));
    }
@@ -41,6 +53,52 @@ class PartyFinderTest {
       assertEquals(4, FinderParty.floor(" Floor IV"));
       assertEquals(7, FinderParty.floor("Floor 7"));
       assertEquals(-1, FinderParty.floor("Any"));
+   }
+
+   private static FinderParty party(String leader, String... names) {
+      return new FinderParty(leader, 7, false, "note", 0, 35, java.util.Arrays.stream(names).map(n -> new FinderParty.Member(n, "Mage", 30)).toList(), false);
+   }
+
+   @Test
+   void dropsLeaversFromYourParty() {
+      FinderParty old = party("Panther", "Panther", "Ace", "Me", "Thee");
+      FinderParty other = party("Panther2", "Panther2", "Bob");
+      // Leader left, Hypixel still lists only the old party.
+      List<FinderParty> r = FinderParty.withoutLeavers(List.of(other, old), "Me", "Ace", Set.of("Panther"));
+      assertEquals(List.of(other, party("Ace", "Ace", "Me", "Thee")), r);
+      // Relisted under the new leader too: the old card goes.
+      FinderParty relisted = party("Ace", "Ace", "Me", "Thee");
+      r = FinderParty.withoutLeavers(List.of(relisted, old), "Me", "Ace", Set.of("Panther"));
+      assertEquals(relisted, r.get(0));
+      assertNull(r.get(1));
+      // You left: off the card, and your own old listing goes.
+      r = FinderParty.withoutLeavers(List.of(old, party("Me", "Me", "Bob")), "Me", null, Set.of("Me"));
+      assertEquals(party("Panther", "Panther", "Ace", "Thee"), r.get(0));
+      assertNull(r.get(1));
+      // The leaver's new party is not yours to change.
+      FinderParty fresh = party("Panther", "Panther", "Zed");
+      assertEquals(List.of(fresh), FinderParty.withoutLeavers(List.of(fresh), "Me", "Ace", Set.of("Panther")));
+   }
+
+   @Test
+   void tracksWhoLeft() {
+      PartyTracker.onChat("[MVP+] Panther joined the party.");
+      PartyTracker.onChat("Ace joined the party.");
+      PartyTracker.onChat("-----\nThe party was transferred to Ace because [MVP+] Panther left\n-----");
+      assertEquals(Set.of("Panther"), PartyTracker.GONE);
+      assertEquals("Ace", PartyTracker.leader);
+      PartyTracker.onChat("Panther joined the party.");
+      assertTrue(PartyTracker.GONE.isEmpty());
+   }
+
+   @Test
+   void readsYourCatacombsLevel() {
+      assertEquals(37, SelfLevels.catacombs(" Catacombs 37: 45.2%"));
+      assertEquals(38, SelfLevels.catacombs("The Catacombs XXXVIII"));
+      assertEquals(50, SelfLevels.catacombs("Catacombs L ✯"));
+      assertEquals(0, SelfLevels.catacombs("The Catacombs - Floor VII"));
+      assertEquals(0, SelfLevels.catacombs("The Catacombs (F7)"));
+      assertEquals(0, SelfLevels.catacombs("Catacombs Gate"));
    }
 
    private static PlayerStats stats(String extra) {
@@ -88,7 +146,7 @@ class PartyFinderTest {
       assertTrue(PartyRequirements.failures(q, 7, true, stats(""), false).isEmpty());
       assertEquals(List.of("inventory API off"), PartyRequirements.failures(q, 7, true, stats(""), true));
       long[] none = new long[8];
-      PlayerStats s = new PlayerStats(50, 50, 0, 0, 0, none, none, none, none, true, List.of(), List.of(), Set.of(PlayerStats.key("§dHeroic Valkyrie §6✪✪✪"), "BONEMERANG"));
+      PlayerStats s = new PlayerStats(50, 50, 0, 0, 0, none, none, none, none, true, List.of(), List.of(), Set.of(PlayerStats.key("§dHeroic Valkyrie §6✪✪✪"), "BONEMERANG"), "");
       assertEquals(List.of("no Terminator"), PartyRequirements.failures(q, 7, true, s, false));
       assertEquals("NECRONS_HANDLE", PlayerStats.key("Necron's Handle"));
    }

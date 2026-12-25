@@ -77,7 +77,7 @@ public final class PartyFinderHelper extends Feature {
          if (m.matches()) {
             present.add(m.group(2));
          }
-         if (s.startsWith("Requires ") || s.contains("You do not meet") || s.contains("don't meet the requirements")) {
+         if (s.startsWith("Requires ") || s.contains("You do not meet") || s.contains("don't meet the requirement") || s.startsWith("Complete previous floor")) {
             blocked = true;
          }
       }
@@ -117,6 +117,7 @@ public final class PartyFinderHelper extends Feature {
    @Override
    public void init() {
       Config.get();
+      PartyQueue.register();
       ContainerHooks.SLOT_POST.add((screen, g, slot) -> {
          if (!this.isEnabled() || !inFinder(screen) || !HEAD_SLOTS.contains(slot.index) || !slot.getItem().is(Items.PLAYER_HEAD)) {
             return;
@@ -213,6 +214,7 @@ public final class PartyFinderHelper extends Feature {
    public static final class Config {
       private static Config instance;
       public int myClass = 4;
+      /** Class and Catacombs level come from the game or the API (SelfLevels). */
       public boolean autoClass = true;
       public int catacombsLevel = 0;
       public boolean levelReq = true;
@@ -246,9 +248,14 @@ public final class PartyFinderHelper extends Feature {
          Config c = Config.get();
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Header("You"));
-         this.rows.add(new Dropdown("Your class", CLASSES, () -> c.myClass, v -> c.myClass = v));
-         this.rows.add(new Toggle("Read class from Catacombs Gate", () -> c.autoClass, v -> c.autoClass = v));
-         this.rows.add(new Slider("Your Catacombs level (0 = ignore)", 0, 60, 1, () -> c.catacombsLevel, v -> c.catacombsLevel = (int)Math.round(v), v -> String.valueOf(Math.round(v))));
+         this.rows.add(new Toggle(SelfLevels.label(), () -> c.autoClass, v -> {
+            SelfLevels.setAuto(v);
+            this.rebuild();
+         }));
+         if (!c.autoClass) {
+            this.rows.add(new Dropdown("Your class", CLASSES, () -> c.myClass, v -> c.myClass = v));
+            this.rows.add(new Slider("Your Catacombs level (0 = ignore)", 0, 60, 1, () -> c.catacombsLevel, v -> c.catacombsLevel = (int)Math.round(v), v -> String.valueOf(Math.round(v))));
+         }
          this.rows.add(new Header("Menu"));
          this.rows.add(new Toggle("Level requirement on heads", () -> c.levelReq, v -> c.levelReq = v));
          this.rows.add(new Toggle("Missing class letters", () -> c.missingLetters, v -> c.missingLetters = v));
