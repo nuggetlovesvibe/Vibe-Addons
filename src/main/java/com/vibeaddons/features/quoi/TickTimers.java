@@ -25,10 +25,13 @@ public final class TickTimers extends Feature {
    private int goldor = -1;
    private int goldorStart = -1;
    private int death = -1;
+   /** Maxor's intro, in server ticks (value from NoammAddons). */
+   private static final int MAXOR_START = 83;
+   private int maxor = -1;
    private Object level;
 
    private TickTimers() {
-      super("ticktimers", "Tick Timers", "Server tick timers: death tick, Storm pad, Goldor start and Goldor death tick", Category.DUNGEONS, false);
+      super("ticktimers", "Tick Timers", "Server tick timers: death tick, Maxor start, Storm pad, Goldor start and Goldor death tick", Category.DUNGEONS, false);
    }
 
    @Override
@@ -60,6 +63,7 @@ public final class TickTimers extends Feature {
       this.goldor = -1;
       this.goldorStart = -1;
       this.death = -1;
+      this.maxor = -1;
    }
 
    @Override
@@ -70,6 +74,8 @@ public final class TickTimers extends Feature {
       TextHud.register("Death Tick", "ticktimers_death", () -> c().deathPos, new HudPos(0.47F, 0.54F), () -> this.isEnabled() && c().deathTimer, () -> c().save(),
          () -> c().box, () -> c().opacity, preview -> preview ? List.of("§cDeath: " + fmt(15, 40))
             : this.death >= 0 && com.vibeaddons.core.util.Dungeon.inClear() ? List.of("§cDeath: " + fmt(this.death, 40)) : List.of());
+      TextHud.register("Maxor Start", "ticktimers_maxor", () -> c().maxorPos, new HudPos(0.47F, 0.50F), () -> this.isEnabled() && c().maxorTimer, () -> c().save(),
+         () -> c().box, () -> c().opacity, preview -> preview || this.maxor >= 0 ? List.of("§5Maxor starts: " + fmt(preview ? 60 : this.maxor, MAXOR_START)) : List.of());
       TextHud.register("Goldor Tick", "ticktimers_goldor", () -> c().goldorPos, new HudPos(0.47F, 0.62F), () -> this.isEnabled() && c().goldorTimer, () -> c().save(),
          () -> c().box, () -> c().opacity, preview -> {
             if (preview) {
@@ -95,6 +101,9 @@ public final class TickTimers extends Feature {
          if (this.death >= 0) {
             this.death = this.death == 0 ? 39 : this.death - 1;
          }
+         if (this.maxor >= 0) {
+            this.maxor--;
+         }
          if (this.pad >= 0) {
             this.pad = this.pad == 0 ? 20 : this.pad - 1;
          }
@@ -112,6 +121,9 @@ public final class TickTimers extends Feature {
          String line = Skyblock.strip(msg.getString()).trim();
          if (line.startsWith("[NPC] Mort: Here, I found this map") && this.death < 0) {
             this.death = 39; // respawns happen on a 2 second (40 tick) cycle from the run start
+         }
+         if (line.equals("[BOSS] Maxor: WELL! WELL! WELL! LOOK WHO'S HERE!")) {
+            this.maxor = MAXOR_START;
          }
          if (!F7.inBoss()) {
             return;
@@ -144,6 +156,8 @@ public final class TickTimers extends Feature {
       public boolean goldorTimer = true;
       public boolean goldorStartTimer = true;
       public boolean deathTimer = true;
+      public boolean maxorTimer = true;
+      public HudPos maxorPos = new HudPos(0.47F, 0.50F);
       public HudPos deathPos = new HudPos(0.47F, 0.54F);
       public boolean box = true;
       public int opacity = 60;
@@ -157,6 +171,7 @@ public final class TickTimers extends Feature {
             if (instance.padPos == null) instance.padPos = d.padPos;
             if (instance.goldorPos == null) instance.goldorPos = d.goldorPos;
             if (instance.deathPos == null) instance.deathPos = d.deathPos;
+            if (instance.maxorPos == null) instance.maxorPos = d.maxorPos;
          }
          return instance;
       }
@@ -177,6 +192,7 @@ public final class TickTimers extends Feature {
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Toggle("Show in ticks (not seconds)", () -> c.ticks, v -> c.ticks = v));
          this.rows.add(new Toggle("Death tick (clear)", () -> c.deathTimer, v -> c.deathTimer = v));
+         this.rows.add(new Toggle("Maxor start timer", () -> c.maxorTimer, v -> c.maxorTimer = v));
          this.rows.add(new Toggle("Storm pad timer", () -> c.padTimer, v -> c.padTimer = v));
          this.rows.add(new Toggle("Goldor death tick", () -> c.goldorTimer, v -> c.goldorTimer = v));
          this.rows.add(new Toggle("Goldor start timer", () -> c.goldorStartTimer, v -> c.goldorStartTimer = v));

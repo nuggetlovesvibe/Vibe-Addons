@@ -1,6 +1,18 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.39
+- New Clicked Secrets: a box and chime on every secret you collect, red box when the chest is locked
+- New Dungeon Recap: after a run, chat shows who cleared which rooms, puzzles, deaths, your secrets, new best room times and time lost to lag
+- New Sack Refill: tops up pearls, leaps, superboom and jerries from your sacks when they run low in a dungeon
+- New Architect Draft: gets a draft from your sacks when you fail a puzzle
+- New Spirit Bow Highlight (F4/M4) and Hide Witherborn (hides the small wither from wither armor)
+- Blood Camp Helper: shows where and when each blood mob lands, plus a kill timer and Kill Mobs title. It no longer highlights zombies outside the blood room
+- Door & Key ESP: marks the fairy room door, and an optional line from the entrance to blood
+- Tick Timers: Maxor start timer. Water Board: flick times float above the levers
+- Score Calculator: counts charmed Mimics and the bat bonus, plays a sound at 270 / 300, and you can write your own party messages
+- Fixed colours picked from the palette showing up black in Blood Camp Helper, Pest Tracker and Metal Detector
+
 ## 1.34.38
 - Dungeons: the mod no longer loses track of the floor during a run. Boss features (F7/M7 phases, terminals, relics, timers, Livid) could switch off mid-fight because of it.
 - Dungeon Map: turns off in the boss room on every floor ("Off in boss room" in its settings, on by default). Player heads no longer float outside the map.

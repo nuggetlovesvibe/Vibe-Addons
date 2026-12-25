@@ -91,7 +91,14 @@ The whole mod needs a license key. Make keys on the Vibe dashboard (License keys
 | F7 Titles (`f7titles`) | Dungeons | F7 crystal, wither stun / death, lightning and terminal / device / lever titles as bubble notifications, plus a lightning timer. Port of NoammAddons (Noamm9), CC0-1.0. |
 | Terminal Waypoints (`terminalwaypoints`) | Dungeons | Highlights inactive terminals in your Goldor section, with a label and a flash on click. Port of NoammAddons (Noamm9), CC0-1.0. |
 | Splits (`splits`) | Dungeons | Run splits for blood, portal and each boss phase, with server tick times and a run done bubble. Port of quoi! by jcnlk, GPL-3.0: see `features/quoi/LICENSE-GPL-3.0.txt`. |
-| Tick Timers (`ticktimers`) | Dungeons | Death tick (clear), Storm pad, Goldor start and Goldor death tick timers. Port of quoi! by jcnlk, GPL-3.0. |
+| Tick Timers (`ticktimers`) | Dungeons | Death tick (clear), Maxor start, Storm pad, Goldor start and Goldor death tick timers. Port of quoi! by jcnlk, GPL-3.0. |
+| Clicked Secrets (`clickedsecrets`) | Dungeons | Box and chime on every secret you collect (chests, levers, essence, items, bats), red box when the chest is locked. |
+| Dungeon Recap (`dungeonrecap`) | Dungeons | Chat summary after a run: rooms each player cleared (hover for names), puzzles, deaths, your secrets and the team's, new best room times and time lost to lag. |
+| Sack Refill (`sackrefill`) | Dungeons | Refills pearls, leaps, superboom and jerries from your sacks (`/gfs`) when they run low in a dungeon. Only items you brought. |
+| Architect Draft (`architectdraft`) | Dungeons | Gets an Architect's First Draft from your sacks when you fail a puzzle. |
+| Spirit Bow Highlight (`spiritbow`) | Dungeons | F4/M4: box, tracer and alert when the Spirit Bow drops. |
+| Hide Witherborn (`hidewitherborn`) | Dungeons | Hides the small wither from wither armor. |
+| Blood Camp Helper (`bloodcamp`) | Dungeons | Where and when each blood mob lands, a kill timer and Kill Mobs title, and a highlight on the mobs. Flight values and head textures from NoammAddons (GPL-3.0) and Odin (BSD-3-Clause). |
 | Score Calculator (`scorecalculator`) | Dungeons | Live dungeon score with breakdown, secrets needed for 300, and 270 / 300 bubbles. Port of quoi! by jcnlk, GPL-3.0. |
 | Rag Axe Timer (`ragaxetimer`) | Dungeons | Ragnarock Axe cast, buff and cooldown timer with start, end and cancel bubbles. |
 | Mask Timers (`masktimers`) | Dungeons | Bonzo's Mask, Spirit Mask and Phoenix cooldowns with proc and ready bubbles. Idea from wabisabi. |

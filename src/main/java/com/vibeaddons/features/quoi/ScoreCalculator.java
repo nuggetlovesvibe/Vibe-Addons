@@ -52,6 +52,7 @@ public final class ScoreCalculator extends Feature {
    private int seconds;
    private boolean mimic;
    private boolean prince;
+   private boolean bat;
    private boolean bloodDone;
    private boolean said270;
    private boolean said300;
@@ -104,6 +105,7 @@ public final class ScoreCalculator extends Feature {
       this.seconds = 0;
       this.mimic = false;
       this.prince = false;
+      this.bat = false;
       this.bloodDone = false;
       this.said270 = false;
       this.said300 = false;
@@ -181,7 +183,7 @@ public final class ScoreCalculator extends Feature {
       int puzzlePenalty = Math.max(0, this.puzzles - this.puzzlesDone) * 10;
       int deathPenalty = Math.max(0, this.deaths * 2 - (c().spiritPet ? 1 : 0));
       int skill = Math.max(20, Math.min(100, 20 + (int)Math.floor(ratio * 80) - puzzlePenalty - deathPenalty));
-      int bonus = Math.min(5, this.crypts) + (this.mimic && floor >= 6 ? 2 : 0) + (this.prince ? 1 : 0) + (c().paul ? 10 : 0);
+      int bonus = Math.min(5, this.crypts) + (this.mimic && floor >= 6 ? 2 : 0) + (this.prince ? 1 : 0) + (this.bat ? 1 : 0) + (c().paul ? 10 : 0);
       return new Score(secrets, (int)Math.floor(ratio * 60), skill, speed(floor, master, this.seconds), bonus);
    }
 
@@ -198,6 +200,16 @@ public final class ScoreCalculator extends Feature {
          return -1;
       }
       return Math.max(0, (int)Math.ceil(points / 40.0 * Math.ceil(totalSecrets * need)) - this.secretsFound);
+   }
+
+   private void alert(String title, String sub, String party) {
+      this.bubble.show(title, sub);
+      if (c().sound) {
+         Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 1.0F, 0.8F));
+      }
+      if (c().partyChat && party != null && !party.isBlank()) {
+         Chat.command("pc " + party.trim());
+      }
    }
 
    private static String col(int score) {
@@ -239,6 +251,7 @@ public final class ScoreCalculator extends Feature {
             return;
          }
          this.read(mc);
+         this.mimic |= com.vibeaddons.features.dungeons.MoreHelpers.Mimic.killedThisRun();
          if (this.seconds <= 0) {
             return;
          }
@@ -247,19 +260,13 @@ public final class ScoreCalculator extends Feature {
          if (t >= 270 && !this.said270) {
             this.said270 = true;
             if (c.alert270) {
-               this.bubble.show("§e§l270 Score!", "§fS rank reached");
-               if (c.partyChat) {
-                  Chat.command("pc 270 score reached!");
-               }
+               this.alert("§e§l270 Score!", "§fS rank reached", c.text270);
             }
          }
          if (t >= 300 && !this.said300) {
             this.said300 = true;
             if (c.alert300) {
-               this.bubble.show("§a§l300 Score!", "§fS+ reached");
-               if (c.partyChat) {
-                  Chat.command("pc 300 score reached!");
-               }
+               this.alert("§a§l300 Score!", "§fS+ reached", c.text300);
             }
          }
       });
@@ -271,6 +278,12 @@ public final class ScoreCalculator extends Feature {
          String low = s.toLowerCase(Locale.ROOT);
          if (s.startsWith("Party > ") && (low.contains("mimic dead") || low.contains("mimic killed") || low.contains("mimic slain") || low.contains("$skytils-dungeon-score-mimic$"))) {
             this.mimic = true;
+         } else if (com.vibeaddons.features.dungeons.MoreHelpers.Mimic.isCharm(s)) {
+            this.mimic = true;
+         } else if (low.startsWith("a bat has been slain. +1 bonus score") || s.startsWith("Party > ") && (low.contains(": bat dead") || low.contains(": bat killed") || low.contains(": bat slain"))) {
+            this.bat = true;
+         } else if (s.startsWith("Party > ") && (low.contains(": prince dead") || low.contains(": prince killed") || low.contains(": prince slain"))) {
+            this.prince = true;
          } else if (s.startsWith("A Prince falls. +1 Bonus Score")) {
             this.prince = true;
          } else if (s.equals("[BOSS] The Watcher: You have proven yourself. You may pass.")) {
@@ -290,6 +303,9 @@ public final class ScoreCalculator extends Feature {
       public boolean alert270 = true;
       public boolean alert300 = true;
       public boolean partyChat = false;
+      public boolean sound = true;
+      public String text270 = "270 score reached!";
+      public String text300 = "300 score reached!";
       public boolean paul = false;
       public boolean spiritPet = true;
       public Bubble.Style bubble = new Bubble.Style();
@@ -332,7 +348,10 @@ public final class ScoreCalculator extends Feature {
          this.rows.add(new Header("Alerts"));
          this.rows.add(new Toggle("270 alert", () -> c.alert270, v -> c.alert270 = v));
          this.rows.add(new Toggle("300 alert", () -> c.alert300, v -> c.alert300 = v));
+         this.rows.add(new Toggle("Alert sound", () -> c.sound, v -> c.sound = v));
          this.rows.add(new Toggle("Also say it in party chat", () -> c.partyChat, v -> c.partyChat = v));
+         this.rows.add(new TextInput("270 party message", "270 score reached!", 80, () -> c.text270 == null ? "" : c.text270, v -> c.text270 = v));
+         this.rows.add(new TextInput("300 party message", "300 score reached!", 80, () -> c.text300 == null ? "" : c.text300, v -> c.text300 = v));
          Bubble.rows(this, this.rows, c.bubble);
       }
 

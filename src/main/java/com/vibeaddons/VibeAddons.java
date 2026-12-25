@@ -202,6 +202,12 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.powder.Powder.Display.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.powder.Powder.Tracker.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.DoorEsp.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.ClickedSecrets.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.DungeonRecap.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.SackRefill.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.ArchitectDraft.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.BossDrops.SpiritBow.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.dungeons.BossDrops.HideWitherborn.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.LeapMenu.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.MageBeam.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.dungeons.DungeonMap.INSTANCE);

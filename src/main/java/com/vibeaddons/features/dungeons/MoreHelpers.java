@@ -71,6 +71,9 @@ public final class MoreHelpers {
       public static final Mimic INSTANCE = new Mimic();
       private final Set<Integer> seen = new HashSet<>();
       private boolean done;
+      /** Set when we saw the Mimic die this run; read by Score Calculator. */
+      static boolean killed;
+      private Object level;
 
       private Mimic() {
          super("mimicdetect", "Mimic Detection", "Alerts when the Mimic is killed (and tells your party) for the +2 score", Category.DUNGEONS, false);
@@ -81,12 +84,35 @@ public final class MoreHelpers {
          return "☗";
       }
 
+      /** "CHARM You charmed a Mimic and captured ...": counts as a kill for the score. */
+      public static boolean isCharm(String line) {
+         String s = line.toLowerCase(Locale.ROOT);
+         return s.startsWith("charm you charmed a mimic and captured ");
+      }
+
+      public static boolean killedThisRun() {
+         return killed;
+      }
+
+      private void announce(String title, String party) {
+         this.done = true;
+         killed = true;
+         HudMessage.show(title, 2500L);
+         if (Cfg.get().mimicParty) Chat.command("pc " + party);
+      }
+
       @Override
       public void init() {
+         ChatBus.listen((msg, overlay) -> {
+            if (overlay || !this.isEnabled() || this.done || !Dungeon.inClear() || Dungeon.floor() < 6) return;
+            if (isCharm(Skyblock.strip(msg.getString()).trim())) this.announce("§c§lMIMIC CHARMED!", "Mimic Killed! (charmed)");
+         });
          ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            if (!this.isEnabled() || mc.level == null || mc.player == null || !Dungeon.inDungeon() || Dungeon.floor() < 6) {
+            if (mc.level != this.level || !this.isEnabled() || mc.level == null || mc.player == null || !Dungeon.inDungeon() || Dungeon.floor() < 6) {
+               this.level = mc.level;
                this.seen.clear();
                this.done = false;
+               killed = false;
                return;
             }
             if (this.done || mc.player.tickCount % 2 != 0) return;
@@ -96,9 +122,7 @@ public final class MoreHelpers {
             for (int id : this.seen) {
                Entity e = mc.level.getEntity(id);
                if (e == null || !e.isAlive()) {
-                  this.done = true;
-                  HudMessage.show("§c§lMIMIC KILLED!", 2500L);
-                  if (Cfg.get().mimicParty) Chat.command("pc Mimic Killed!");
+                  this.announce("§c§lMIMIC KILLED!", "Mimic Killed!");
                   break;
                }
             }

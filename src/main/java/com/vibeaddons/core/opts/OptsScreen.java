@@ -48,7 +48,7 @@ public class OptsScreen extends VibeScreen {
 
    public OptsScreen color(String key, String label, int def) {
       String id = this.feature.id;
-      this.rows.add(new ColorPicker(label, () -> Opts.color(id, key, def), v -> Opts.get().colors.put(id + "." + key, v)));
+      this.rows.add(new ColorPicker(label, () -> Opts.stored(id, key, def), v -> Opts.get().colors.put(id + "." + key, v)));
       return this;
    }
 

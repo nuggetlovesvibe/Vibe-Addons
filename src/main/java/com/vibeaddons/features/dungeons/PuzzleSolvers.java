@@ -1421,6 +1421,17 @@ public final class PuzzleSolvers extends Feature {
                Vec3 second = Vec3.atCenterOf(this.leverPos((Lever)order.get(1)[0]));
                WorldBoxes.line(ctx, first, second, 0xFFFFFF55, 1.5F, true);
             }
+            if (c.waterTimes) {
+               // Every flick time floats above its lever, soonest at the bottom.
+               Map<Lever, Integer> stacked = new EnumMap<>(Lever.class);
+               for (Object[] o : order) {
+                  Lever l = (Lever)o[0];
+                  int row = stacked.merge(l, 1, Integer::sum) - 1;
+                  double left = this.waterStart < 0 ? (Double)o[1] : (Double)o[1] - (System.currentTimeMillis() - this.waterStart) / 1000.0;
+                  String s = left <= 0 ? "§a§lCLICK" : String.format(java.util.Locale.ROOT, "%s%.1fs", this.waterStart < 0 ? "§e" : left < 2 ? "§c" : left < 6 ? "§e" : "§a", left);
+                  WorldBoxes.text(ctx, Vec3.atCenterOf(this.leverPos(l)).add(0, 0.8 + row * 0.35, 0), s, 1.2F, true);
+               }
+            }
          }
       }
       if (c.ttt) {
@@ -1481,6 +1492,7 @@ public final class PuzzleSolvers extends Feature {
       public boolean maze = true;
       public boolean mazeTracer = true;
       public boolean water = true;
+      public boolean waterTimes = true;
       public boolean ttt = true;
       public boolean tttBlockWrong = false;
       public boolean icePath = true;
@@ -1526,6 +1538,7 @@ public final class PuzzleSolvers extends Feature {
          this.rows.add(new Toggle("Teleport Maze", () -> c.maze, v -> c.maze = v));
          this.rows.add(new Toggle("Teleport Maze tracer", () -> c.mazeTracer, v -> c.mazeTracer = v));
          this.rows.add(new Toggle("Water Board", () -> c.water, v -> c.water = v));
+         this.rows.add(new Toggle("Water Board: times above levers", () -> c.waterTimes, v -> c.waterTimes = v));
          this.rows.add(new Toggle("Tic Tac Toe", () -> c.ttt, v -> c.ttt = v));
          this.rows.add(new Toggle("Tic Tac Toe: block wrong buttons", () -> c.tttBlockWrong, v -> c.tttBlockWrong = v));
          this.rows.add(new Toggle("Ice Path", () -> c.icePath, v -> c.icePath = v));
