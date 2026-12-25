@@ -90,6 +90,8 @@ public final class ScoreCalculator extends Feature {
       return Skyblock.strip(c.getString()).trim();
    }
 
+   private Object level;
+
    private void reset() {
       this.secretsPct = 0;
       this.secretsFound = 0;
@@ -228,7 +230,8 @@ public final class ScoreCalculator extends Feature {
          });
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
          boolean in = Dungeon.inDungeon();
-         if (in != this.was) {
+         if (in != this.was || mc.level != this.level) {
+            this.level = mc.level;
             this.was = in;
             this.reset();
          }
