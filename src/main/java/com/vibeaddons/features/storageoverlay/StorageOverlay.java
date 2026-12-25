@@ -568,6 +568,9 @@ public final class StorageOverlay extends Feature {
          }
       }
       if (!st.isEmpty()) {
+         if (com.vibeaddons.features.itemtools.ItemFinder.marks(st)) {
+            g.fill(sx + 1, sy + 1, sx + SLOT - 1, sy + SLOT - 1, com.vibeaddons.features.itemtools.ItemFinder.markColor());
+         }
          g.item(st, sx + 1, sy + 1);
          g.itemDecorations(font, st, sx + 1, sy + 1);
       }

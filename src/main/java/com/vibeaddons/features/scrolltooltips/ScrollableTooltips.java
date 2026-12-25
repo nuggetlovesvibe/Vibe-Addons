@@ -27,6 +27,8 @@ public final class ScrollableTooltips extends Feature {
       public int speed = 12;
       public boolean invert = false;
       public boolean smooth = true;
+      /** Shift + wheel moves the tooltip left / right. */
+      public boolean sideways = true;
    }
 
    private static Config config;
@@ -40,9 +42,13 @@ public final class ScrollableTooltips extends Feature {
    /** How far the last oversized tooltip could scroll, and when it was drawn. */
    private int maxScroll;
    private long drawnAt;
+   /** Sideways offset (Shift + wheel) and how far it can go left / right. */
+   private double side;
+   private int minSide;
+   private int maxSide;
 
    private ScrollableTooltips() {
-      super("scrolltooltips", "Scrollable Tooltips", "Scroll item tooltips that are taller than the screen with the mouse wheel", Category.MISC, false);
+      super("scrolltooltips", "Scrollable Tooltips", "Scroll item tooltips that are taller than the screen with the mouse wheel, Shift + wheel moves them sideways", Category.MISC, false);
    }
 
    @Override
@@ -81,10 +87,17 @@ public final class ScrollableTooltips extends Feature {
       this.slot = null;
       this.stack = ItemStack.EMPTY;
       this.maxScroll = 0;
+      this.side = 0;
+   }
+
+   private static boolean shift() {
+      return com.vibeaddons.core.util.Compat.keyDown(com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT)
+         || com.vibeaddons.core.util.Compat.keyDown(com.mojang.blaze3d.platform.InputConstants.KEY_RSHIFT);
    }
 
    private boolean scroll(AbstractContainerScreen<?> s, double amount) {
-      if (!this.isEnabled() || this.maxScroll <= 0 || System.currentTimeMillis() - this.drawnAt > 250) {
+      boolean sideways = c().sideways && shift();
+      if (!this.isEnabled() || this.maxScroll <= 0 && !sideways || System.currentTimeMillis() - this.drawnAt > 250) {
          return false;
       }
       Slot h = ContainerHooks.hovered(s);
@@ -92,18 +105,22 @@ public final class ScrollableTooltips extends Feature {
          return false;
       }
       double dir = c().invert ? -amount : amount;
+      if (sideways) {
+         this.side = Math.clamp(this.side + dir * c().speed, this.minSide, this.maxSide);
+         return true;
+      }
       this.target = Math.clamp(this.target - dir * c().speed, 0.0, this.maxScroll);
       return true;
    }
 
    /** Called for every tooltip drawn, with vanilla's chosen position. Returns where to draw it instead. */
-   public static Vector2ic position(Vector2ic vanilla, int screenHeight, int tooltipHeight) {
+   public static Vector2ic position(Vector2ic vanilla, int screenWidth, int screenHeight, int tooltipWidth, int tooltipHeight) {
       ScrollableTooltips t = INSTANCE;
       if (!t.isEnabled() || !(Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?> s)) {
          return vanilla;
       }
       int max = tooltipHeight + MARGIN * 2 - screenHeight;
-      if (max <= 0) {
+      if (max <= 0 && !c().sideways) {
          return vanilla;
       }
       Slot h = ContainerHooks.hovered(s);
@@ -113,9 +130,24 @@ public final class ScrollableTooltips extends Feature {
          t.stack = st;
          t.target = 0;
          t.shown = 0;
+         t.side = 0;
       }
       long now = System.currentTimeMillis();
-      t.maxScroll = max;
+      // Any part of the tooltip can be brought on screen, whichever side it hangs off.
+      t.minSide = Math.min(0, screenWidth - MARGIN - tooltipWidth - vanilla.x());
+      t.maxSide = Math.max(0, MARGIN - vanilla.x());
+      if (tooltipWidth + MARGIN * 2 < screenWidth) {
+         // It fits: let it slide over the whole width, to uncover what's behind it.
+         t.minSide = MARGIN - vanilla.x();
+         t.maxSide = Math.max(t.minSide, screenWidth - MARGIN - tooltipWidth - vanilla.x());
+      }
+      t.side = Math.clamp(t.side, Math.min(0, t.minSide), Math.max(0, t.maxSide));
+      int x = vanilla.x() + (int)Math.round(t.side);
+      t.maxScroll = Math.max(0, max);
+      if (max <= 0) {
+         t.drawnAt = now;
+         return t.side == 0 ? vanilla : new Vector2i(x, vanilla.y());
+      }
       t.target = Math.clamp(t.target, 0.0, max);
       if (c().smooth) {
          double dt = Math.min(100, now - t.lastFrame) / 1000.0;
@@ -128,7 +160,7 @@ public final class ScrollableTooltips extends Feature {
       }
       t.lastFrame = now;
       t.drawnAt = now;
-      return new Vector2i(vanilla.x(), MARGIN - (int)Math.round(t.shown));
+      return new Vector2i(x, MARGIN - (int)Math.round(t.shown));
    }
 
    @Override
@@ -140,6 +172,7 @@ public final class ScrollableTooltips extends Feature {
             this.rows.add(new Toggle("Enabled", ScrollableTooltips.INSTANCE::isEnabled, ScrollableTooltips.INSTANCE::setEnabled));
             this.rows.add(new Slider("Scroll speed", 4.0, 40.0, 2.0, () -> c.speed, v -> c.speed = (int)Math.round(v), v -> Math.round(v) + " px"));
             this.rows.add(new Toggle("Smooth scrolling", () -> c.smooth, v -> c.smooth = v));
+            this.rows.add(new Toggle("Shift + wheel moves it sideways", () -> c.sideways, v -> c.sideways = v));
             this.rows.add(new Toggle("Invert scroll direction", () -> c.invert, v -> c.invert = v));
          }
 

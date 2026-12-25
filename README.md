@@ -65,6 +65,15 @@ The whole mod needs a license key. Make keys on the Vibe dashboard (License keys
 | Storage Overlay (`storageoverlay`) | Misc | Replaces the /storage menu with a full-screen view of every Ender Chest page and backpack (3 per row by default), remembered from when you last opened each one. Scroll, hover for tooltips, click a page to open it. |
 | Command Shortcuts (`commandshortcuts`) | Misc | Your own short commands (/d = /warp dungeon_hub; anything after the shortcut is passed on, /pt Steve = /party transfer Steve), each with an optional key (G = /storage). SkyBlock presets (warps, menus, party, f1-f7, m1-m7, Kuudra t1-t5) you can turn on and off one by one. |
 | Item Value (`itemvalue`) | Misc | Adds the price to the bottom of item tooltips: Bazaar instant buy / sell (Hypixel API, every minute) or the lowest Auction House BIN (lb.tricked.dev and Coflnet, every 5 minutes). Pets by tier and enchanted books by level. Optional whole-stack price. |
+| Item Finder (`itemfinder`) | Misc | `/finditem [item]` searches everything you own that you have opened once (ender chest, backpacks, sacks, wardrobe, accessory bag, island chests) and marks the slot or chest it is in. |
+| Missing Accessories (`missingaccessories`) | Misc | `/missingmp` or the button in the Accessory Bag: accessories, upgrades and recombs you lack, by coins per Accessory Power. |
+| Missing Museum (`missingmuseum`) | Misc | `/missingmuseum`: undonated items by coins per museum XP. Reads the museum pages you open. |
+| Missing Enchants (`missingenchants`) | Misc | Hold Shift on an item to see the enchants it lacks or does not have maxed. |
+| Item Pickup Log (`pickuplog`) | Misc | HUD list of items gained and lost, with value. |
+| Forge & Cake Reminders (`itemreminders`) | Misc | Timers and alerts for the Forge, Kat and Century Cakes. |
+| Auction Price Guard (`auctionguard`) | Misc | Blocks listing far below or buying far above the lowest BIN. Hold Ctrl to override. |
+| Bazaar Orders (`bazaarorders`) | Misc | Order totals, and marks beaten orders with the price to be first again. |
+| Search Suggestions (`searchsuggestions`) | Misc | Item suggestions with prices beside Auction House and Bazaar search signs. |
 | Toggle Sprint (`togglesprint`) | Misc | Always sprint when moving forward. |
 | Enchant Colours (`enchantcolors`) | Visual | Colours enchants in item lore by level (max, above good, good, below good), bold or rainbow max level, levels as numbers. Port of NoammAddons' Enchant Colors, CC0-1.0; enchant data from the SkyHanni-REPO. |
 | Mining Ability Alert (`abilityalert`) | Mining | Big title and a sound when your pickaxe ability is available again. Port of quoi!'s Ability Alert, GPL-3.0. |

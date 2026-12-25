@@ -44,6 +44,12 @@ public final class Opts {
       return v == null ? def : v;
    }
 
+   /** Saves a yes/no option from outside its settings screen. */
+   public static void set(String id, String key, boolean value) {
+      get().bools.put(id + "." + key, value);
+      save();
+   }
+
    static void reset(String id) {
       String p = id + ".";
       get().bools.keySet().removeIf(k -> k.startsWith(p));

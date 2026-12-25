@@ -18,7 +18,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import org.lwjgl.glfw.GLFW;
 
 /** Recipes or usages of one item, drawn like a crafting menu over the screen it was opened from. */
-final class RecipeScreen extends Screen {
+public final class RecipeScreen extends Screen {
    private record View(String id, boolean usage, int page) {
    }
 
@@ -39,7 +39,7 @@ final class RecipeScreen extends Screen {
       this.show(new View(id, usage, 0));
    }
 
-   static void open(Screen from, String id, boolean usage) {
+   public static void open(Screen from, String id, boolean usage) {
       Screen base = from instanceof RecipeScreen r ? r.parent : from;
       List<ItemRepo.Recipe> list = list(id, usage);
       if (list.isEmpty()) {

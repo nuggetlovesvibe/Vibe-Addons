@@ -1,6 +1,19 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.39
+- New module, Item Finder: /finditem searches everything you own (ender chest, backpacks, sacks, wardrobe, accessory bag, island chests and more) and marks where it is. Open each menu once so it can remember it.
+- New module, Missing Accessories: /missingmp lists the accessories, upgrades and recombs you don't have, cheapest per Accessory Power first.
+- New module, Missing Museum: /missingmuseum lists what you haven't donated, cheapest per XP first.
+- New module, Missing Enchants: hold Shift on an item to see which enchants it lacks or doesn't have maxed.
+- New module, Item Pickup Log: shows items you gain and lose, with their value.
+- New module, Forge & Cake Reminders: timers for the Forge, Kat and Century Cakes.
+- New module, Auction Price Guard: blocks listing far below or buying far above the lowest BIN. Hold Ctrl to do it anyway.
+- New module, Bazaar Orders: totals for your orders and marks the ones that were beaten, with the price to be first again.
+- New module, Search Suggestions: item suggestions with prices next to Auction House and Bazaar search signs.
+- Scrollable Tooltips: Shift + scroll moves the tooltip sideways.
+- Enchant Colours: rainbow or custom colour for ultimate enchants.
+
 ## 1.34.38
 - Dungeons: the mod no longer loses track of the floor during a run. Boss features (F7/M7 phases, terminals, relics, timers, Livid) could switch off mid-fight because of it.
 - Dungeon Map: turns off in the boss room on every floor ("Off in boss room" in its settings, on by default). Player heads no longer float outside the map.
