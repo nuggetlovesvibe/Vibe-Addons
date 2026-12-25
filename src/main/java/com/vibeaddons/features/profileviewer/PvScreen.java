@@ -371,7 +371,11 @@ final class PvScreen extends VibeBaseScreen {
       String pn = t.subs()[this.sub];
       g.text(this.font, pn, x + (w - this.font.width(pn)) / 2, by + 5, 0xFFCCCCCC, true);
       String hint = "§8Enter to search";
-      g.text(this.font, hint, this.nameBox.getX() - this.font.width(hint) - 4, by + 5, 0xFFFFFFFF, false);
+      int hintX = this.nameBox.getX() - this.font.width(hint) - 4;
+      // Small windows have no room for the hint next to the page name.
+      if (hintX > x + (w + this.font.width(pn)) / 2 + 4) {
+         g.text(this.font, hint, hintX, by + 5, 0xFFFFFFFF, false);
+      }
       super.extractRenderState(g, mx, my, pt);
       if (this.pickerOpen) {
          int n = this.profiles.size();
