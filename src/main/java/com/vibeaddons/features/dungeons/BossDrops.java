@@ -1,5 +1,6 @@
 package com.vibeaddons.features.dungeons;
 
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.opts.Opts;
@@ -9,8 +10,6 @@ import com.vibeaddons.core.ui.HudMessage;
 import com.vibeaddons.core.util.Dungeon;
 import java.util.ArrayList;
 import java.util.List;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.entity.Entity;
@@ -48,7 +47,7 @@ public final class BossDrops {
 
       @Override
       public void init() {
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         SafeEvents.END_CLIENT_TICK.register(mc -> {
             if (mc.level == null || mc.player == null || !this.isEnabled() || Dungeon.floor() != 4 || !Dungeon.inBoss()) {
                this.bows.clear();
                return;
@@ -69,7 +68,7 @@ public final class BossDrops {
                F7Helpers.ping();
             }
          });
-         LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+         SafeEvents.COLLECT_SUBMITS.register(ctx -> {
             if (this.bows.isEmpty()) {
                return;
             }

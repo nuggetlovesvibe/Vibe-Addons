@@ -106,7 +106,7 @@ public final class MoreHelpers {
             if (overlay || !this.isEnabled() || this.done || !Dungeon.inClear() || Dungeon.floor() < 6) return;
             if (isCharm(Skyblock.strip(msg.getString()).trim())) this.announce("§c§lMIMIC CHARMED!", "Mimic Killed! (charmed)");
          });
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         SafeEvents.END_CLIENT_TICK.register(mc -> {
             if (mc.level != this.level || !this.isEnabled() || mc.level == null || mc.player == null || !Dungeon.inDungeon() || Dungeon.floor() < 6) {
                this.level = mc.level;
                this.seen.clear();

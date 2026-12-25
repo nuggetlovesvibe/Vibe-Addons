@@ -1,5 +1,6 @@
 package com.vibeaddons.features.dungeons;
 
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.opts.Opts;
@@ -14,8 +15,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -79,7 +78,7 @@ public final class ClickedSecrets extends Feature {
             this.done.remove(last.pos);
          }
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (mc.level != this.level) {
             this.level = mc.level;
             this.marks.clear();
@@ -90,7 +89,7 @@ public final class ClickedSecrets extends Feature {
             this.marks.removeIf(m -> m.at < cut);
          }
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      SafeEvents.COLLECT_SUBMITS.register(ctx -> {
          if (this.marks.isEmpty() || !this.isEnabled() || !Opts.b(ID, "box", true) || !Dungeon.inDungeon()) {
             return;
          }

@@ -1,5 +1,6 @@
 package com.vibeaddons.features.partyfinder;
 
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.JsonConfig;
@@ -15,7 +16,6 @@ import com.vibeaddons.features.partyfinder.FinderParty.Member;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -103,7 +103,7 @@ public final class PartyFinderOverlay extends Feature {
          return true;
       });
       // "Vanilla menu" lasts until you close the finder; turning a page swaps screens without closing it.
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (!(mc.gui.screen() instanceof AbstractContainerScreen<?>)) {
             this.vanilla = false;
             this.scroll = 0;

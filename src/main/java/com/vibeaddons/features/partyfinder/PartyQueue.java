@@ -1,5 +1,6 @@
 package com.vibeaddons.features.partyfinder;
 
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.JsonConfig;
 import com.vibeaddons.core.util.Chat;
 import com.vibeaddons.core.util.ChatBus;
@@ -16,7 +17,6 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.Slot;
@@ -69,7 +69,7 @@ public final class PartyQueue {
             }
          }
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          try {
             if (mc.player != null && mc.player.tickCount % 5 == 0 && mc.gui.screen() instanceof AbstractContainerScreen<?> s) {
                String title = s.getTitle().getString();

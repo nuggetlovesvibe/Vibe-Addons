@@ -1,5 +1,6 @@
 package com.vibeaddons.features.partyfinder;
 
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.VibeAddons;
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
@@ -17,7 +18,6 @@ import com.vibeaddons.features.partyfinder.FinderParty.Member;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -66,7 +66,7 @@ public final class PartyJoinProfile extends Feature {
       PartyQueue.JOINED.add(this::onJoin);
       HudLayout.register(new PosElement("Party Join Profile", () -> Config.get().pos, new Config().pos, () -> WIDTH, () -> height(sampleLines(), true),
          g -> this.card(g, sampleLines(), sampleItems(), sampleItems()), () -> Config.get().save(), this::isEnabled));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("party_join_profile"), (g, delta) -> {
+      SafeEvents.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, VibeAddons.id("party_join_profile"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (this.shown == null || !this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen) {
             return;
@@ -176,7 +176,7 @@ public final class PartyJoinProfile extends Feature {
       for (String l : lines) {
          w = Math.max(w, Fonts.width(f, l) + HudStyle.padX() * 2);
       }
-      HudStyle.box(g, w, height(lines, items), Config.get().opacity, true);
+      HudStyle.box(g, w, height(lines, items), Config.get().opacity, true, Config.get().transparent);
       int x = HudStyle.padX();
       int y = HudStyle.padY();
       for (String l : lines) {
@@ -212,6 +212,7 @@ public final class PartyJoinProfile extends Feature {
       private static Config instance;
       public HudPos pos = new HudPos(0.01F, 0.55F);
       public int opacity = 75;
+      public boolean transparent = false;
       public int seconds = 12;
       public boolean chat = true;
 
@@ -240,6 +241,7 @@ public final class PartyJoinProfile extends Feature {
          this.rows.add(new Slider("Show for", 3, 60, 1, () -> c.seconds, v -> c.seconds = (int)Math.round(v), v -> Math.round(v) + "s"));
          this.rows.add(new Toggle("Chat line with Kick and Blacklist buttons", () -> c.chat, v -> c.chat = v));
          this.rows.add(new Slider("Background opacity", 0, 100, 1, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
+         this.rows.add(new Toggle("Transparent", () -> c.transparent, v -> c.transparent = v));
       }
 
       @Override

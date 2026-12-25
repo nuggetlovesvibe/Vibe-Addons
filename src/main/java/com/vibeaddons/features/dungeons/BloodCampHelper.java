@@ -1,5 +1,6 @@
 package com.vibeaddons.features.dungeons;
 
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.JsonConfig;
@@ -28,9 +29,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.component.DataComponents;
@@ -181,7 +180,7 @@ public final class BloodCampHelper extends Feature {
             this.moveAt = F7.serverTicks() + MOVE_TICKS[Math.clamp(Dungeon.floor(), 0, 7)];
          }
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          try {
             this.tick(mc);
          } catch (Throwable ignored) {
@@ -195,7 +194,7 @@ public final class BloodCampHelper extends Feature {
             }
             return List.of("§cKill mobs in §f" + seconds(left));
          });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      SafeEvents.COLLECT_SUBMITS.register(ctx -> {
          if (!this.isEnabled() || this.mobs.isEmpty() && this.flying.isEmpty()) {
             return;
          }
