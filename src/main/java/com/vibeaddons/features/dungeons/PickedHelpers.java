@@ -90,7 +90,7 @@ public final class PickedHelpers {
    /** Trophy Fish Tracker: counts every trophy fish you catch, by tier. */
    public static final class TrophyFish extends Feature {
       public static final TrophyFish INSTANCE = new TrophyFish();
-      private static final Pattern P = Pattern.compile("TROPHY FISH! You caught an? (.+?) (BRONZE|SILVER|GOLD|DIAMOND)\\.");
+      private static final Pattern P = Pattern.compile("TROPHY FISH! You caught (?:an? )?(.+?) (BRONZE|SILVER|GOLD|DIAMOND)[.!]");
       private static final String[] TIERS = {"BRONZE", "SILVER", "GOLD", "DIAMOND"};
 
       private TrophyFish() {
