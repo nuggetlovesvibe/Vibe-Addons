@@ -225,7 +225,10 @@ public abstract class VibeScreen extends VibeBaseScreen {
          this.highlightAt = System.currentTimeMillis();
          for (int i = 0; i < this.rows.size(); i++) {
             if (this.rows.get(i).label != null && this.rows.get(i).label.trim().equalsIgnoreCase(this.highlight)) {
-               double target = i * (ROW_H + GAP) - (this.listH - ROW_H) / 2.0;
+               double target = -(this.listH - this.rows.get(i).h) / 2.0;
+               for (Row above : this.rows.subList(0, i)) {
+                  target += above.h + GAP;
+               }
                this.scroll = Math.max(0.0, Math.min(target, Math.max(0, this.contentH - this.listH)));
                break;
             }
@@ -241,7 +244,11 @@ public abstract class VibeScreen extends VibeBaseScreen {
       int cardSpace = card > 0 ? CARD_GAP + card : 0;
       PANEL_W = Math.max(220, Math.min(Math.min(520, this.width - 8 - cardSpace), tc.settingsW > 0 ? tc.settingsW : DEFAULT_W));
       int targetH = tc.settingsH > 0 ? tc.settingsH : DEFAULT_H;
-      this.contentH = this.rows.size() * (ROW_H + GAP);
+      this.contentH = 0;
+      for (Row r : this.rows) {
+         r.h = r.heightFor(PANEL_W - 2 * PAD);
+         this.contentH += r.h + GAP;
+      }
       int avail = this.embedded ? this.embedH : Math.min(this.height - 20, Math.max(140, targetH));
       int maxList = Math.max(ROW_H + GAP, avail - HEADER - (ROW_H + GAP + 5) - PAD - 2);
       this.listH = Math.min(this.contentH, maxList);
@@ -309,7 +316,7 @@ public abstract class VibeScreen extends VibeBaseScreen {
          r.x = this.px + PAD;
          r.y = y;
          r.w = PANEL_W - 2 * PAD;
-         y += ROW_H + GAP;
+         y += r.h + GAP;
       }
    }
 
@@ -396,7 +403,7 @@ public abstract class VibeScreen extends VibeBaseScreen {
       for (Row r : this.rows) {
          boolean hover = this.dragging == r || this.dragging == null && !overList && this.inList(mx, my) && r.contains(mx, my);
          r.tickHover(hover && !r.locked.getAsBoolean());
-         if (r.y + ROW_H >= this.listTop && r.y < this.listTop + this.listH) {
+         if (r.y + r.h >= this.listTop && r.y < this.listTop + this.listH) {
             r.draw(g);
             if (r.locked.getAsBoolean()) {
                Draw.roundFill(g, r.x, r.y, r.w, r.h, Theme.radius(), 0xA0101014);
@@ -672,6 +679,11 @@ public abstract class VibeScreen extends VibeBaseScreen {
 
       public boolean contains(double mx, double my) {
          return mx >= this.x && mx < this.x + this.w && my >= this.y && my < this.y + this.h;
+      }
+
+      /** Row height for a list this wide. */
+      protected int heightFor(int width) {
+         return ROW_H;
       }
 
       protected boolean enabled() {
@@ -1166,6 +1178,94 @@ public abstract class VibeScreen extends VibeBaseScreen {
             return true;
          }
          return false;
+      }
+   }
+
+   /** Draws all cells' pictures at once: cell i's square starts at (x + i % cols * stepX, y + i / cols * stepY). */
+   public interface CellPainter {
+      void draw(GuiGraphicsExtractor g, int x, int y, int cols, int stepX, int stepY, int size);
+   }
+
+   /** A choice shown as a grid of pictures instead of a list. The name of the hovered (or chosen) one is at the top right. */
+   public class PictureGrid extends Row {
+      static final int CELL = 35;
+      static final int PICTURE = 32;
+      static final int TOP = 18;
+      final String[] names;
+      final IntSupplier get;
+      final IntConsumer set;
+      final CellPainter painter;
+      private boolean hovered;
+
+      public PictureGrid(String label, String[] names, IntSupplier get, IntConsumer set, CellPainter painter) {
+         super(label);
+         this.names = names;
+         this.get = get;
+         this.set = set;
+         this.painter = painter;
+      }
+
+      private int cols(int width) {
+         return Math.max(1, (width - 4) / CELL);
+      }
+
+      @Override
+      protected int heightFor(int width) {
+         int c = this.cols(width);
+         return TOP + (this.names.length + c - 1) / c * CELL + 2;
+      }
+
+      private int cellAt(double mx, double my) {
+         int c = this.cols(this.w);
+         int step = (this.w - 4) / c;
+         double cx = mx - this.x - 2;
+         double cy = my - this.y - TOP;
+         if (cx < 0 || cy < 0 || cx >= step * c) {
+            return -1;
+         }
+         int i = (int)(cy / CELL) * c + (int)(cx / step);
+         return i < this.names.length ? i : -1;
+      }
+
+      @Override
+      protected String value() {
+         int i = this.hovered ? this.cellAt(VibeScreen.this.mouseX, VibeScreen.this.mouseY) : -1;
+         return this.names[i >= 0 ? i : this.get.getAsInt()];
+      }
+
+      @Override
+      protected void tickHover(boolean hover) {
+         this.hovered = hover;
+      }
+
+      @Override
+      protected void click(double mx, double my) {
+         int i = this.cellAt(mx, my);
+         if (i >= 0) {
+            this.set.accept(i);
+         }
+      }
+
+      @Override
+      protected void draw(GuiGraphicsExtractor g) {
+         Draw.roundFill(g, this.x, this.y, this.w, this.h, Theme.radius(), ROW);
+         Fonts.text(g, VibeScreen.this.font, Draw.title(this.label), this.x + 7, this.y + 6, TEXT, false);
+         String v = Draw.title(this.value());
+         Fonts.text(g, VibeScreen.this.font, v, this.x + this.w - 7 - Fonts.width(VibeScreen.this.font, v), this.y + 6, this.hovered ? TEXT : TEXT_DIM, false);
+         int c = this.cols(this.w);
+         int step = (this.w - 4) / c;
+         int sel = this.get.getAsInt();
+         int hov = this.hovered ? this.cellAt(VibeScreen.this.mouseX, VibeScreen.this.mouseY) : -1;
+         this.cell(g, sel, c, step, ENABLED);
+         Draw.roundOutline(g, this.x + 3 + sel % c * step, this.y + TOP + 1 + sel / c * CELL, step - 2, CELL - 2, 3, Theme.accent());
+         if (hov >= 0) {
+            this.cell(g, hov, c, step, HOVER);
+         }
+         this.painter.draw(g, this.x + 2 + (step - PICTURE) / 2, this.y + TOP + (CELL - PICTURE) / 2, c, step, CELL, PICTURE);
+      }
+
+      private void cell(GuiGraphicsExtractor g, int i, int c, int step, int color) {
+         Draw.roundFill(g, this.x + 3 + i % c * step, this.y + TOP + 1 + i / c * CELL, step - 2, CELL - 2, 3, color);
       }
    }
 
