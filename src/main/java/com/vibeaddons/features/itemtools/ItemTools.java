@@ -1,11 +1,11 @@
 package com.vibeaddons.features.itemtools;
 
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.util.Chat;
 import java.util.function.Supplier;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 
@@ -44,7 +44,7 @@ final class ItemTools {
          return;
       }
       hooked = true;
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          Supplier<Screen> s = next;
          if (s == null || mc.player == null) {
             return;

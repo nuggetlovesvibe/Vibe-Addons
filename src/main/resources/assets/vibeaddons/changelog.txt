@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.44
+- New module, Pets Grid: every pet from every page beside the Pets menu, with search and favourites. Click to summon, right-click to favourite. Open each page once to fill it.
+
 ## 1.34.43
 - Zoom snaps back to normal the instant you let go of the key, instead of slowly zooming out
 

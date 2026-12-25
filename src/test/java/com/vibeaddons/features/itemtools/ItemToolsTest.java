@@ -2,6 +2,7 @@ package com.vibeaddons.features.itemtools;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -85,5 +86,28 @@ class ItemToolsTest {
       assertEquals("ABYSSAL", c.byName().get(MissingMuseum.squash("Deep Armor")));
       // A donated higher tier covers the lower one.
       assertTrue(MissingMuseum.covered(Set.of("ABYSSAL"), c.child()).contains("DIVER"));
+   }
+
+   private static PetsGrid.Pet pet(String id, String name, boolean favourite) {
+      return new PetsGrid.Pet(id, name, 1, 0, null, PetsGrid.tier(id), PetsGrid.level(name), favourite);
+   }
+
+   @Test
+   void petsMenuTitles() {
+      assertTrue(PetsGrid.petsMenu("Pets"));
+      assertTrue(PetsGrid.petsMenu("(1/3) Pets"));
+      assertTrue(PetsGrid.petsMenu("Pets (2/3)"));
+      assertFalse(PetsGrid.petsMenu("Pets: Exp Share"));
+   }
+
+   @Test
+   void petsAreSortedAndSearched() {
+      PetsGrid.Pet bee = pet("BEE;2", "§7[Lvl 5] §9Bee", true);
+      PetsGrid.Pet wolf = pet("WOLF;4", "§7[Lvl 80] §6Wolf", false);
+      PetsGrid.Pet lion = pet("LION;3", "§7[Lvl 100] §5Lion", false);
+      java.util.List<PetsGrid.Pet> all = java.util.List.of(lion, wolf, bee);
+      assertEquals(java.util.List.of(bee, wolf, lion), PetsGrid.arrange(all, "", false));
+      assertEquals(java.util.List.of(bee, lion, wolf), PetsGrid.arrange(all, "", true));
+      assertEquals(java.util.List.of(wolf), PetsGrid.arrange(all, "80 wol", false));
    }
 }

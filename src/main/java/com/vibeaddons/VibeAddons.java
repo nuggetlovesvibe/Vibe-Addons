@@ -203,6 +203,7 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.itemtools.MissingEnchants.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.itemtools.PickupLog.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.itemtools.ItemReminders.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.itemtools.PetsGrid.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.equipment.EquipmentDisplay.INSTANCE);
 
 

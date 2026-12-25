@@ -1,6 +1,7 @@
 package com.vibeaddons.features.itemtools;
 
 import com.google.gson.Gson;
+import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.FeatureConfig;
 import com.vibeaddons.core.util.ItemData;
 import com.vibeaddons.core.util.SafeFiles;
@@ -24,7 +25,6 @@ import java.util.function.BooleanSupplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -121,7 +121,7 @@ public final class ItemStore {
          }
          return InteractionResult.PASS;
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      SafeEvents.END_CLIENT_TICK.register(mc -> {
          try {
             tick(mc);
          } catch (Throwable ignored) {
@@ -317,7 +317,7 @@ public final class ItemStore {
       return menu.toLowerCase(Locale.ROOT).replace(' ', '_') + ":";
    }
 
-   private static int page(String title) {
+   static int page(String title) {
       Matcher m = PAGE.matcher(title);
       return m.find() ? Integer.parseInt(m.group(1)) : 1;
    }
