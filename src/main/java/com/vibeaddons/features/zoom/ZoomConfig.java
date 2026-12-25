@@ -10,6 +10,7 @@ public final class ZoomConfig {
    /** How many times closer the zoom starts at. */
    public float zoom = 4.0F;
    public boolean scrollZoom = true;
+   /** Eases into the zoom. Zooming out is always instant. */
    public boolean smooth = true;
    /** Slows the mouse while zoomed so aiming stays steady. */
    public boolean lowerSensitivity = true;

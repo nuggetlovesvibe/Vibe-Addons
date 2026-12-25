@@ -55,6 +55,11 @@ The whole mod needs a license key. Make keys on the Vibe dashboard (License keys
 | Motion Blur (`motionblur`) | Visual | Trails when you turn or move, the same strength at any FPS. |
 | Held Item Name (`helditemname`) | Visual | Moves, resizes or hides the item name above the hotbar. |
 | Instant Sneak (`instantsneak`) | Visual | Removes the camera slide when you sneak. |
+| Picture HUD (`picturehud`) | Visual | Up to four of your own pictures or GIFs on screen, from a link or a file. |
+| Rare Drop Animation (`raredropanimation`) | Visual | Rare drops spin up on screen like a totem, with name and price. Filter by rarity and value. |
+| Hats (`hats`) | Cosmetics | 20 hats and head pets with your own colour. Other Vibe Addons users see yours. |
+| Chat Search (`chatsearch`) | Misc | Ctrl+F searches chat; buttons show and talk in one channel. |
+| Skip Command Confirm (`skipconfirm`) | Misc | Runs clicked chat commands on Hypixel without the confirm screen. |
 | Armor Hider (`armor_hider`) | Visual | Hide your own armor, other players' armor, or just chosen pieces (helmet incl. skull heads, chestplate, leggings, boots). Client-side only. |
 | Kippy Hat (`kippy_hat`) | Visual | A woven straw hat on your own head in third person. Only you see it. |
 | Cape (`cape`) | Visual | Wear any image or GIF as a cape: paste a Discord, Giphy, Tenor, Imgur, Klipy (etc.) link in the Cape settings or run `/vibe cape <link>` (`/vibe cape off` removes it). The Cape settings screen has a fit editor: the Cape screen is a wardrobe (your character from behind, arrows to flip through saved capes, Save/Delete) with an Edit button that opens the fit editor: drag, resize or zoom a box over the image, or use the Horizontal, Vertical, Width and Height sliders, "Stretch whole image" and "Fit without stretching". Synced through the Vibe API so other Vibe Addons users see it. |
