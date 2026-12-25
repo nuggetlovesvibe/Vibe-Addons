@@ -58,6 +58,9 @@ public final class ItemValue extends Feature {
    private static volatile Map<String, Double> motes = Map.of();
    /** lowercase plain item name → SkyBlock id (for menu items without an id, like sack contents). */
    private static volatile Map<String, String> names = Map.of();
+   private static volatile java.util.Set<String> itemIds = java.util.Set.of();
+   private static final java.util.regex.Pattern NEW_ID = java.util.regex.Pattern.compile(
+      "(?!RUNE_|ENCHANTMENT_|NEW_YEAR_CAKE_|ESSENCE_|SHARD_|ATTRIBUTE_SHARD_|SKYBLOCK_)(?!.*_SKINNED_)[A-Z][A-Z0-9_]+");
    private static long motesAt;
    private static boolean motesBusy;
 
@@ -116,7 +119,22 @@ public final class ItemValue extends Feature {
          return sellOffer ? bz[0] : bz[1];
       }
       Double bin = bins.get(key);
-      return bin == null ? 0.0 : bin;
+      return bin != null ? bin : tooNew(key) ? CoflPrices.newItemBin(key) : 0.0;
+   }
+
+   /** An item none of the bulk lists know, like a skin in its first days: its price has to be asked for by itself. */
+   private static boolean tooNew(String key) {
+      refreshMotes();
+      return !bins.isEmpty() && !bazaar.isEmpty() && !itemIds.isEmpty() && !itemIds.contains(key) && NEW_ID.matcher(key).matches();
+   }
+
+   /** Goes up when a new item gets its first price. */
+   public static int newPrices() {
+      return CoflPrices.newPrices();
+   }
+
+   static boolean binsLoaded() {
+      return !bins.isEmpty();
    }
 
    /** Whether the Bazaar sells this price-list key (false until the price list has loaded). */
@@ -182,12 +200,14 @@ public final class ItemValue extends Feature {
          }
          Map<String, Double> out = new HashMap<>();
          Map<String, String> byName = new HashMap<>();
+         java.util.Set<String> ids = new java.util.HashSet<>();
          for (JsonElement e : GSON.fromJson(body, JsonObject.class).getAsJsonArray("items")) {
             JsonObject o = e.getAsJsonObject();
             if (!o.has("id")) {
                continue;
             }
             String id = o.get("id").getAsString();
+            ids.add(id);
             if (o.has("motes_sell_price")) {
                out.put(id, o.get("motes_sell_price").getAsDouble());
             }
@@ -197,6 +217,7 @@ public final class ItemValue extends Feature {
          }
          motes = out;
          names = byName;
+         itemIds = ids;
       } catch (Exception ignored) {
          motesAt = System.currentTimeMillis() - 3_540_000L; // retry in a minute
       }
@@ -205,7 +226,13 @@ public final class ItemValue extends Feature {
    /** SkyBlock id for a plain item name ("Enchanted Diamond" → ENCHANTED_DIAMOND), or null while unknown / not loaded. */
    public static String idByName(String plainName) {
       refreshMotes();
-      return plainName == null ? null : names.get(plainName.trim().toLowerCase(Locale.ROOT));
+      if (plainName == null) {
+         return null;
+      }
+      String name = plainName.trim().toLowerCase(Locale.ROOT);
+      String id = names.get(name);
+      // Hypixel's list leaves out skins; the item repo has them.
+      return id != null || !name.endsWith(" skin") ? id : com.vibeaddons.features.itemlist.ItemRepo.skinId(name);
    }
 
    /** "Motes: 1.2K" line for Rift and Rift-transferable items, or null. */

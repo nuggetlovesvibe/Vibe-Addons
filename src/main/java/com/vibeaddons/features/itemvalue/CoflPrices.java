@@ -140,6 +140,23 @@ final class CoflPrices {
       return e == null ? null : e.value;
    }
 
+   private static final long NEW_TTL = 540_000L;
+   private static volatile int newPrices;
+
+   /** Live lowest BIN of an item missing from the bulk price lists, looked up at most every few minutes. 0 until known. */
+   static double newItemBin(String tag) {
+      Entry<Long> e = LIVE.get(tag);
+      if ((e == null || System.currentTimeMillis() - e.at > NEW_TTL) && LIVE_PENDING.size() < MAX_PENDING) {
+         LIVE_PENDING.add(tag);
+      }
+      return e == null || e.value == null ? 0 : e.value;
+   }
+
+   /** Goes up when an item gets its first live price, so totals worked out without it can be redone. */
+   static int newPrices() {
+      return newPrices;
+   }
+
    /** Cached Bazaar prices for a tag, queuing a fetch when missing or stale. Null until loaded. */
    static Bz bz(ItemStack stack, String tag) {
       long now = System.currentTimeMillis();
@@ -296,7 +313,11 @@ final class CoflPrices {
          if (body != null) {
             JsonObject o = GSON.fromJson(body, JsonObject.class);
             long buy = (long) num(o, "buy");
-            LIVE.put(tag, new Entry<>(buy > 0 && num(o, "available") > 0 ? buy : null, now));
+            Long live = buy > 0 && num(o, "available") > 0 ? buy : null;
+            Entry<Long> had = LIVE.put(tag, new Entry<>(live, now));
+            if (live != null && (had == null || had.value == null)) {
+               newPrices++;
+            }
             return;
          }
       } catch (Exception ignored) {

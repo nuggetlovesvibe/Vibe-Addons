@@ -75,6 +75,8 @@ public final class PackDisabler extends Feature {
    private static final Map<String, Identifier> MODELS = new ConcurrentHashMap<>();
    private static final Map<String, String> TEXTURES = new ConcurrentHashMap<>();
    private static final Map<String, ResolvableProfile> PROFILES = new ConcurrentHashMap<>();
+   /** Head textures from the item repo, for heads newer than the item table (a new helmet skin, say). */
+   private static volatile Map<String, String> newHeads = Map.of();
    private static volatile boolean itemsLoading;
    /** The pack zip handed to the game on the last resource reload (null: none). */
    private static volatile Path served;
@@ -380,7 +382,29 @@ public final class PackDisabler extends Feature {
    /** SkyBlock item ID to its classic vanilla model, from the item table. Starts loading the table if needed. */
    public static Map<String, Identifier> skyblockModels() {
       loadItems();
-      return java.util.Collections.unmodifiableMap(MODELS);
+      Map<String, Identifier> all = new java.util.HashMap<>();
+      Identifier head = vanilla(Items.PLAYER_HEAD);
+      newHeads.keySet().forEach(id -> all.put(id, head));
+      all.putAll(MODELS);
+      return all;
+   }
+
+   /** The classic model of one item, or null. Starts loading the table if needed. */
+   public static Identifier skyblockModel(String skyblockId) {
+      loadItems();
+      Identifier m = MODELS.get(skyblockId);
+      return m != null ? m : newHeads.containsKey(skyblockId) ? vanilla(Items.PLAYER_HEAD) : null;
+   }
+
+   /** Called by the item repo when it has (re)loaded: every head it knows, by SkyBlock id. */
+   public static void newHeads(Map<String, String> heads) {
+      newHeads = Map.copyOf(heads);
+   }
+
+   private static String texture(String id) {
+      String t = TEXTURES.get(id);
+      // An item the table does list without a head isn't one: only fill in what it has never heard of.
+      return t != null || MODELS.containsKey(id) ? t : newHeads.get(id);
    }
 
    /** How many classic models are loaded, without starting a load. */
@@ -391,7 +415,7 @@ public final class PackDisabler extends Feature {
    /** Base64 head texture of a SkyBlock item ID from the item table, or null. Starts loading the table if needed. */
    public static String headTexture(String skyblockId) {
       loadItems();
-      return TEXTURES.get(skyblockId);
+      return texture(skyblockId);
    }
 
    /** The head texture for an item that used to be a skull (or the given profile). */
@@ -405,8 +429,12 @@ public final class PackDisabler extends Feature {
          return current;
       }
       String skin = tag.getStringOr("skin", "").replace(':', '-');
-      String key = !skin.isEmpty() && TEXTURES.containsKey(skin) ? skin : id;
-      String tex = TEXTURES.get(key);
+      boolean knownSkin = !skin.isEmpty() && texture(skin) != null;
+      if (!skin.isEmpty() && !knownSkin && current != null) {
+         return current; // a skin too new for both lists: the server's own look beats the unskinned helmet
+      }
+      String key = knownSkin ? skin : id;
+      String tex = texture(key);
       if (tex == null) {
          return current;
       }

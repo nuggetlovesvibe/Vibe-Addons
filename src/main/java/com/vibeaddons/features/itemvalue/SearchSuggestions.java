@@ -41,6 +41,9 @@ public final class SearchSuggestions extends Feature {
    record Hit(Item item, double price) {
    }
 
+   /** Can be auctioned but nobody has sold one yet. */
+   static final double NO_PRICE = -1;
+
    private static List<Item> index = List.of();
    private static int indexedFrom;
    /** Title of the last menu, to tell a Bazaar search from an Auction House one. */
@@ -107,21 +110,23 @@ public final class SearchSuggestions extends Feature {
          }
          String[] last = {null};
          boolean[] ready = {false};
+         int[] priced = {0};
          // Before the widgets are drawn, so the buttons already show this frame's matches.
          ScreenEvents.beforeExtract(screen).register((s, g, mx, my, d) -> {
             try {
                String[] l = SignCalculator.lines(sign);
                String q = l == null || l.length == 0 || !this.isEnabled() ? "" : l[0].trim();
-               if (!q.equals(last[0]) || ready[0] != ItemRepo.ready()) {
+               if (!q.equals(last[0]) || ready[0] != ItemRepo.ready() || priced[0] != ItemValue.newPrices()) {
                   last[0] = q;
                   ready[0] = ItemRepo.ready();
+                  priced[0] = ItemValue.newPrices();
                   hits.clear();
                   hits.addAll(q.length() < 2 ? List.of() : find(index(), q, rows, this::price));
                   for (int i = 0; i < buttons.size(); i++) {
                      Button b = buttons.get(i);
                      b.visible = i < hits.size();
                      if (b.visible) {
-                        b.setMessage(Component.literal(hits.get(i).item.shown + " §6" + ItemValue.shortNum(hits.get(i).price)));
+                        b.setMessage(Component.literal(hits.get(i).item.shown + (hits.get(i).price == NO_PRICE ? " §8no price yet" : " §6" + ItemValue.shortNum(hits.get(i).price))));
                      }
                   }
                }
@@ -142,7 +147,13 @@ public final class SearchSuggestions extends Feature {
       if (this.lastMenu.contains("Bazaar") && !bz || this.lastMenu.contains("Auction") && bz) {
          return 0;
       }
-      return ItemValue.unitPrice(key, true);
+      double p = ItemValue.unitPrice(key, true);
+      // New skins are worth finding before anyone has sold one.
+      if (p <= 0 && !this.lastMenu.contains("Bazaar") && ItemValue.binsLoaded()) {
+         ItemRepo.Entry e = ItemRepo.get(key);
+         return e != null && e.kind == ItemRepo.Kind.ITEM && e.plainName.endsWith(" skin") ? NO_PRICE : 0;
+      }
+      return p;
    }
 
    private void pick(AbstractSignEditScreen sign, String name) {
@@ -208,8 +219,8 @@ public final class SearchSuggestions extends Feature {
             break;
          }
          double p = price.applyAsDouble(i.key);
-         if (p > 0) {
-            out.merge(i.name, new Hit(i, p), (a, b) -> b.price < a.price ? b : a);
+         if (p > 0 || p == NO_PRICE) {
+            out.merge(i.name, new Hit(i, p), (a, b) -> a.price == NO_PRICE || b.price != NO_PRICE && b.price < a.price ? b : a);
          }
       }
       return new ArrayList<>(out.values());

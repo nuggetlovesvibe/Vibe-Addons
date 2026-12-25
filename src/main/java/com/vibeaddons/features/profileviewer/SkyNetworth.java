@@ -95,6 +95,11 @@ final class SkyNetworth {
       return v == null ? 0 : v;
    }
 
+   /** Like {@link #p}, but an item too new for the price list falls back to its lowest BIN / Bazaar price. */
+   static double pNew(String id) {
+      return id == null || prices.containsKey(id) ? p(id) : com.vibeaddons.features.itemvalue.ItemValue.unitPrice(id, false);
+   }
+
    // ---------------------------------------------------------------- application worth
    private static final Map<String, Double> AW = Map.ofEntries(
       Map.entry("enrichment", 0.5), Map.entry("farmingForDummies", 0.5), Map.entry("overclocker3000", 0.9), Map.entry("gemstonePowerScroll", 0.5),
@@ -236,7 +241,7 @@ final class SkyNetworth {
       } else if (id.startsWith("STARRED_") && p(id) == 0 && p(id.substring(8)) > 0) {
          itemId = id.substring(8);
       }
-      double base = p(itemId) * stack.getCount();
+      double base = (PRESTIGES.containsKey(itemId) ? p(itemId) : pNew(itemId)) * stack.getCount();
       double price = 0;
       // Pickonimbus durability
       if (itemId.equals("PICKONIMBUS") && ea.contains("pickonimbus_durability") && num(ea, "pickonimbus_durability") < 2000) {
@@ -388,7 +393,10 @@ final class SkyNetworth {
       }
       boolean soulbound = num(ea, "donated_museum") > 0 || lore.contains("* Co-op Soulbound *") || lore.contains("* Soulbound *");
       if (!skin.isEmpty() && !itemId.contains(skin) && soulbound) {
-         price += p(skin) * aw("soulboundSkins");
+         price += pNew(skin) * aw("soulboundSkins");
+      } else if (!skin.isEmpty() && !itemId.contains(skin) && !prices.containsKey(skin)) {
+         // A brand-new skin has no "helmet with skin" price yet, so count the skin itself.
+         price += pNew(skin) * aw("soulboundSkins");
       }
       for (String k : new String[]{"line", "hook", "sinker"}) {
          String part = ea.getCompoundOrEmpty(k).getStringOr("part", "");
@@ -558,7 +566,7 @@ final class SkyNetworth {
          price += p(held);
       }
       if (skin != null && SOULBOUND_PETS.contains(type)) {
-         price += p("PET_SKIN_" + skin) * aw("soulboundPetSkins");
+         price += pNew("PET_SKIN_" + skin) * aw("soulboundPetSkins");
       }
       int candy = pet.has("candyUsed") ? pet.get("candyUsed").getAsInt() : 0;
       if (candy > 0 && !CANDY_BLOCKED.contains(type) && exp - candy * 1_000_000.0 < xpMax) {

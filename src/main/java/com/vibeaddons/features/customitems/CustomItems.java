@@ -333,6 +333,7 @@ public final class CustomItems extends Feature {
       if (in.isEmpty()) {
          return null;
       }
+      com.vibeaddons.features.itemlist.ItemRepo.load(false);
       String fromId = PackDisabler.headTexture(in.toUpperCase());
       if (fromId != null) {
          return fromId;

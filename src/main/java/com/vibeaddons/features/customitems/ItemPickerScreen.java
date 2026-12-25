@@ -80,6 +80,7 @@ public class ItemPickerScreen extends VibeBaseScreen {
    }
 
    private void loadSkyblock() {
+      com.vibeaddons.features.itemlist.ItemRepo.load(false);
       Map<String, Identifier> models = PackDisabler.skyblockModels();
       if (models.size() == this.skyblockSize) {
          return;
