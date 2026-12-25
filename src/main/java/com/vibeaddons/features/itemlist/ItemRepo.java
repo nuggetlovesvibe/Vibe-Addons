@@ -473,7 +473,8 @@ public final class ItemRepo {
       StringBuilder b = new StringBuilder();
       if (d > 0) b.append(d).append("d ");
       if (h > 0) b.append(h).append("h ");
-      if (m > 0 || b.isEmpty()) b.append(m).append("m");
+      if (m > 0) b.append(m).append("m ");
+      if (secs < 3600 && secs % 60 > 0) b.append(secs % 60).append("s");
       return b.toString().trim();
    }
 

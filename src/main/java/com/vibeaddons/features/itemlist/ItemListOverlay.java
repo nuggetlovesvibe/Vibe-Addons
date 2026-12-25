@@ -428,7 +428,7 @@ final class ItemListOverlay {
       Box sb = searchBox(s);
       if (sb.in(mx, my)) {
          setFocused(true);
-         if (e.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+         if (com.vibeaddons.core.util.Keys.button(e) == 1) {
             search = "";
             cursor = 0;
             return true;
@@ -464,7 +464,7 @@ final class ItemListOverlay {
             if (mx < b.x() + 16) { turn(fav, -1); return true; }
             if (mx >= b.x() + b.w() - 16) { turn(fav, 1); return true; }
             if (!fav && mx < b.x() + 18 + Minecraft.getInstance().font.width(ItemListConfig.FILTERS[c.filter]) + 2) {
-               c.filter = (c.filter + (e.button() == 1 ? ItemListConfig.FILTERS.length - 1 : 1)) % ItemListConfig.FILTERS.length;
+               c.filter = (c.filter + (com.vibeaddons.core.util.Keys.button(e) == 1 ? ItemListConfig.FILTERS.length - 1 : 1)) % ItemListConfig.FILTERS.length;
                c.save();
                return true;
             }
@@ -472,7 +472,7 @@ final class ItemListOverlay {
          }
          ItemRepo.Entry hit = hovered;
          if (hit != null) {
-            int action = switch (e.button()) {
+            int action = switch (com.vibeaddons.core.util.Keys.button(e)) {
                case 0 -> c.leftClickAction;
                case 1 -> c.rightClickAction;
                case 2 -> c.middleClickAction;
@@ -493,6 +493,7 @@ final class ItemListOverlay {
             if (e.wiki != null) net.minecraft.client.gui.screens.ConfirmLinkScreen.confirmLinkNow(s, java.net.URI.create(e.wiki));
          }
          case 3 -> toggleFavorite(e.id);
+         case 5 -> Market.open(e);
          default -> {
          }
       }
@@ -626,6 +627,7 @@ final class ItemListOverlay {
       if (target != null) {
          if (e.key() == c.keyRecipe) { RecipeScreen.open(s, target.id, false); return true; }
          if (e.key() == c.keyUsage) { RecipeScreen.open(s, target.id, true); return true; }
+         if (e.key() == c.keyMarket) { Market.open(target); return true; }
          if (e.key() == c.keyFavorite) { toggleFavorite(target.id); return true; }
       }
       return false;

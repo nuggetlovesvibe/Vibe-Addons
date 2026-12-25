@@ -238,6 +238,12 @@ public final class Theme {
       panel(g, x, y, w, h, bg == TRANSPARENT ? GLASS : bg, get().opacity, 1.0F);
    }
 
+   /** A window that has to stay readable over anything: the menu's look, but close to solid whatever its opacity. */
+   public static void window(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+      int bg = get().background;
+      panel(g, x, y, w, h, bg == TRANSPARENT ? GLASS : bg, Math.max(94, get().opacity), 1.0F);
+   }
+
    private static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h, int background, int opacity, float fade) {
       Config c = get();
       int r = radius() + 2;
