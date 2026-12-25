@@ -101,6 +101,28 @@ public final class CustomSky extends Feature {
       return (float)((System.nanoTime() - START) / 1.0E9 * c().speed % 7200.0);
    }
 
+   private static final int COVERED_TICKS = 20;
+   private static long coveredTick = -1L;
+   private static int coveredFor;
+
+   /**
+    * True after a second somewhere dark with blocks overhead, like the Glacite Tunnels: the sky is still drawn on every
+    * pixel behind the walls there, so only its plain colours are.
+    */
+   static boolean covered() {
+      long now = com.vibeaddons.core.util.Ticks.now();
+      if (coveredTick != now) {
+         coveredTick = now;
+         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+         net.minecraft.core.BlockPos eye = net.minecraft.core.BlockPos.containing(mc.gameRenderer.mainCamera().position());
+         boolean under = mc.level != null && mc.level.dimensionType().hasSkyLight()
+            && mc.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, eye) == 0
+            && mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, eye.getX(), eye.getZ()) > eye.getY() + 1;
+         coveredFor = under ? coveredFor + 1 : 0;
+      }
+      return coveredFor >= COVERED_TICKS;
+   }
+
    static int octaves() {
       return OCTAVES[Math.max(0, Math.min(2, c().quality))];
    }

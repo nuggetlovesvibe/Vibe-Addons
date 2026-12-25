@@ -19,7 +19,6 @@ import com.vibeaddons.core.util.ItemData;
 import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
@@ -35,7 +34,6 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.GameType;
 
 /**
  * Mining Ability Alert: a big title and a sound when your pickaxe ability is ready again, plus an optional
@@ -67,10 +65,6 @@ public final class MiningAbilityAlert extends Feature {
    private static final List<String> MINING_ISLANDS_LOWER = MINING_ISLANDS.stream().map(s -> s.toLowerCase(Locale.ROOT)).toList();
 
    /** Vanilla tab-list ordering, so widget headers come right before their lines. */
-   private static final Comparator<PlayerInfo> TAB_ORDER = Comparator
-      .comparingInt((PlayerInfo info) -> info.getGameMode() == GameType.SPECTATOR ? 1 : 0)
-      .thenComparing(info -> info.getTeam() == null ? "" : info.getTeam().getName())
-      .thenComparing(info -> info.getProfile().name(), String.CASE_INSENSITIVE_ORDER);
 
    /** Island from the tab list's "Area:" line, e.g. "Dwarven Mines", "Crystal Hollows", "Mineshaft". */
    private static String tabIsland = "";
@@ -260,8 +254,7 @@ public final class MiningAbilityAlert extends Feature {
       if (mc.getConnection() == null) {
          return;
       }
-      List<PlayerInfo> infos = new ArrayList<>(mc.getConnection().getListedOnlinePlayers());
-      infos.sort(TAB_ORDER);
+      List<PlayerInfo> infos = com.vibeaddons.core.util.TabLines.infos();
       List<String> lines = new ArrayList<>();
       for (PlayerInfo info : infos) {
          Component name = info.getTabListDisplayName();

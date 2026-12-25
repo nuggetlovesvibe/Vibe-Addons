@@ -48,20 +48,22 @@ public final class SkyPainter {
          int top = Palette.rgb(c.top);
          int mid = Palette.rgb(c.mid);
          int horizon = Palette.rgb(c.horizon);
+         boolean covered = CustomSky.covered();
+         int style = covered ? 0 : c.style;
          float turn = (float)(System.currentTimeMillis() % 3600000L / 3600000.0 * c.turn * Math.PI * 2.0 % (Math.PI * 2.0));
          // The four columns carry our settings; see shaders/include/sky.glsl.
          Matrix4f settings = new Matrix4f(
             r(top), g(top), b(top), CustomSky.octaves(),
             r(mid), g(mid), b(mid), c.strength,
             r(horizon), g(horizon), b(horizon), 1.0F / Math.max(0.1F, c.scale),
-            c.shooting ? 1.0F : 0.0F, turn, 0.0F, 0.0F
+            c.shooting && !covered ? 1.0F : 0.0F, turn, 0.0F, 0.0F
          );
-         if (c.style == 5) {
+         if (style == 5) {
             // The black hole grows with the size slider; the noise styles shrink their pattern instead.
             settings.m23(c.scale);
          }
          GpuBufferSlice transforms = RenderSystem.getDynamicUniforms().writeTransform(
-            RenderSystem.getModelViewMatrixCopy(), new Vector4f(c.style, CustomSky.seconds(), c.brightness, c.stars), new Vector3f(), settings);
+            RenderSystem.getModelViewMatrixCopy(), new Vector4f(style, CustomSky.seconds(), c.brightness, covered ? 0.0F : c.stars), new Vector3f(), settings);
          //#if MC >= 26.3
          //$$ pass.setPipeline(RenderSystem.getCompiledPipeline(PIPELINE));
          //#else

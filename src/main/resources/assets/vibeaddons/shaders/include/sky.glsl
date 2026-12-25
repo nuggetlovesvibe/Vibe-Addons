@@ -102,13 +102,18 @@ vec3 vibe_aurora(vec3 dir, vec3 low, vec3 high, float time, float scale, int oct
         return vec3(0.0);
     }
     vec3 sum = vec3(0.0);
-    const int STEPS = 14;
+    // Detail setting: 6, 10 or 14 layers.
+    int STEPS = octaves < 3 ? 6 : octaves < 5 ? 10 : 14;
     float jitter = vibe_hash(dir * 911.0);
     for (int i = 0; i < STEPS; i++) {
         float k = (float(i) + jitter) / float(STEPS);
         vec2 p = dir.xz / (dir.y + 0.12) * (0.75 + 0.55 * k) * scale;
         float bend = vibe_noise(vec3(p * 0.55, time * 0.05)) * 3.0;
         float band = abs(sin(p.x * 0.9 + p.y * 0.35 + bend + time * 0.04));
+        // Between the curtains there is nothing to see: skip the costly ray pattern.
+        if (band > 0.6) {
+            continue;
+        }
         float curtain = pow(1.0 - band, 7.0);
         float rays = 0.45 + 0.55 * vibe_noise(vec3(p.x * 7.0 + bend * 2.0, p.y * 1.5, time * 0.25));
         sum += mix(low, high, k) * curtain * rays * (1.0 - k * 0.75);

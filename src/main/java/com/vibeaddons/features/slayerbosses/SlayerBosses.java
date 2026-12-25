@@ -59,6 +59,33 @@ public final class SlayerBosses {
       return null;
    }
 
+   private static List<Entity> spawnedBy = List.of();
+   private static long spawnedByTick = -1L;
+   private static Object spawnedByLevel;
+
+   /** "Spawned by: name" tags near you. Searched once per tick for all the boss modules. */
+   private static List<Entity> spawnedBy(Minecraft mc, double range) {
+      long now = com.vibeaddons.core.util.Ticks.now();
+      if (spawnedByTick != now || spawnedByLevel != mc.level) {
+         spawnedByTick = now;
+         spawnedByLevel = mc.level;
+         spawnedBy = mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(SPAWNED_BY_RANGE), x -> {
+            if (!(x instanceof ArmorStand || x instanceof Display.TextDisplay)) return false;
+            String t = tag(x);
+            return t != null && t.regionMatches(true, 0, "spawned by", 0, 10);
+         });
+      }
+      if (range >= SPAWNED_BY_RANGE) return spawnedBy;
+      AABB near = mc.player.getBoundingBox().inflate(range);
+      List<Entity> out = new ArrayList<>();
+      for (Entity e : spawnedBy) {
+         if (e.getBoundingBox().intersects(near)) out.add(e);
+      }
+      return out;
+   }
+
+   private static final double SPAWNED_BY_RANGE = 48.0;
+
    static void ping() {
       Minecraft mc = Minecraft.getInstance();
       mc.execute(() -> mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 1.0F)));
@@ -179,7 +206,7 @@ public final class SlayerBosses {
          this.nearbyTags.clear();
          LivingEntity found = null;
          Entity foundName = null;
-         for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(40), x -> x instanceof ArmorStand || x instanceof Display.TextDisplay)) {
+         for (Entity e : spawnedBy(mc, 40.0)) {
             String t = tag(e);
             if (t == null || !t.toLowerCase(Locale.ROOT).equals(me)) continue;
             for (Entity n : bossTags(mc, e)) {
@@ -740,7 +767,7 @@ public final class SlayerBosses {
 
       private void scan(Minecraft mc) {
          String me = "spawned by: " + mc.player.getGameProfile().name().toLowerCase(Locale.ROOT);
-         for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(48), x -> x instanceof ArmorStand || x instanceof Display.TextDisplay)) {
+         for (Entity e : spawnedBy(mc, 48.0)) {
             String t = tag(e);
             if (t == null) continue;
             String low = t.toLowerCase(Locale.ROOT);

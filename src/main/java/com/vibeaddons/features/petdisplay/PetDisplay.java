@@ -41,10 +41,6 @@ public final class PetDisplay extends Feature {
    private static final String SAMPLE = "§6Golden Dragon";
    /** After chat names a new pet, the tab list keeps showing the old one for a few seconds: ignore it meanwhile. */
    private static final long TAB_HOLD_MS = 6000L;
-   private static final java.util.Comparator<PlayerInfo> TAB_ORDER = java.util.Comparator
-      .comparingInt((PlayerInfo info) -> info.getGameMode() == net.minecraft.world.level.GameType.SPECTATOR ? 1 : 0)
-      .thenComparing(info -> info.getTeam() == null ? "" : info.getTeam().getName())
-      .thenComparing(info -> info.getProfile().name(), String.CASE_INSENSITIVE_ORDER);
    private static long chatChangeAt;
 
    private int tick;
@@ -203,8 +199,7 @@ public final class PetDisplay extends Feature {
          return;
       }
       // In tab order (the player map is unordered), and only the line under the "Pet:" header.
-      java.util.List<PlayerInfo> infos = new java.util.ArrayList<>(mc.getConnection().getListedOnlinePlayers());
-      infos.sort(TAB_ORDER);
+      java.util.List<PlayerInfo> infos = com.vibeaddons.core.util.TabLines.infos();
       boolean underPet = false;
       for (PlayerInfo p : infos) {
          Component name = p.getTabListDisplayName();
