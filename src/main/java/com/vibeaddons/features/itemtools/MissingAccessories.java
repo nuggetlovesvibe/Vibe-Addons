@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -155,8 +156,50 @@ public final class MissingAccessories extends Feature {
       return new Catalog(power, family, lines, left, ignored);
    }
 
-   /** Something to get: gain = extra Accessory Power, cost 0 = no known price. */
-   record Deal(String id, String name, int gain, double cost, boolean craft, String kind, String note) {
+   private static final AccessoryCost.Prices PRICES = new AccessoryCost.Prices() {
+      @Override
+      public double bazaar(String id) {
+         return ItemValue.bazaarPrice(id);
+      }
+
+      @Override
+      public double listed(String id) {
+         return ItemValue.listedBin(id);
+      }
+
+      @Override
+      public double usual(String id) {
+         return ItemValue.usualBin(id);
+      }
+
+      @Override
+      public boolean soulbound(String id) {
+         ItemRepo.Entry e = ItemRepo.get(id);
+         return e != null && e.lore.stream().anyMatch(l -> l.contains("Soulbound *"));
+      }
+   };
+
+   private static List<AccessoryCost.Craft> crafts(String id) {
+      ItemRepo.Entry e = ItemRepo.get(id);
+      List<AccessoryCost.Craft> out = new ArrayList<>();
+      if (e != null) {
+         for (ItemRepo.Recipe r : e.recipes) {
+            if ((r.type == ItemRepo.RecipeType.CRAFTING || r.type == ItemRepo.RecipeType.FORGE) && r.output != null && r.output.id().equals(id)) {
+               Map<String, Double> parts = new HashMap<>();
+               r.inputs.forEach(s -> {
+                  if (s != null) {
+                     parts.merge(s.id(), s.amount(), Double::sum);
+                  }
+               });
+               out.add(new AccessoryCost.Craft(parts, r.output.amount()));
+            }
+         }
+      }
+      return out;
+   }
+
+   /** Something to get: gain = extra Accessory Power, cost 0 = no known price, about = the lowest BIN is still being looked up. */
+   record Deal(String id, String name, int gain, double cost, boolean craft, boolean about, boolean unlisted, String kind, String note) {
       double perPower() {
          return this.cost / Math.max(1, this.gain);
       }
@@ -178,6 +221,8 @@ public final class MissingAccessories extends Feature {
    private static final class Deals extends RowScreen {
       private int power;
       private int pages;
+      /** Accessories in the bag that give nothing yet, because you don't meet their requirement. */
+      private int locked;
       /** Bag pages the mod hasn't read yet (unopened since the bag grew, or empty). */
       private final List<Integer> unread = new ArrayList<>();
       /** Families whose lower tiers are dropped down. */
@@ -192,6 +237,9 @@ public final class MissingAccessories extends Feature {
          List<String> out = new ArrayList<>();
          out.add(this.pages == 0 ? "§cOpen your Accessory Bag once (every page) so the mod knows what you have"
             : "§7Accessory Power from your bag: §6" + this.power + " §8(" + this.pages + (this.pages == 1 ? " page" : " pages") + " read)");
+         if (this.locked > 0) {
+            out.add("§e" + this.locked + (this.locked == 1 ? " accessory gives" : " accessories give") + " no power: requirement not met");
+         }
          if (!this.unread.isEmpty()) {
             StringBuilder sb = new StringBuilder();
             this.unread.forEach(n -> sb.append(sb.isEmpty() ? "" : ", ").append(n));
@@ -254,10 +302,12 @@ public final class MissingAccessories extends Feature {
                this.unread.add(n);
             }
          }
+         // Only the bag gives power; accessories in your inventory count as owned, but not here.
+         this.power = best.values().stream().mapToInt(i -> i.locked ? 0 : i.power).sum();
+         this.locked = (int) best.values().stream().filter(i -> i.locked).count();
          ItemStore.inventory().items.forEach(i -> own(cat, i, best, owned));
-         this.power = best.values().stream().mapToInt(i -> i.power).sum();
          Map<String, String> where = ItemStore.whereAll();
-         BuyCost costs = new BuyCost(owned);
+         AccessoryCost costs = new AccessoryCost(PRICES, MissingAccessories::crafts, owned);
          List<Line> list = new ArrayList<>();
          for (Map.Entry<String, List<String>> e : cat.lines.entrySet()) {
             ItemStore.Item have = best.get(e.getKey());
@@ -267,9 +317,9 @@ public final class MissingAccessories extends Feature {
                int p = cat.power.get(id);
                // Upgrading keeps the recombobulator.
                int gain = (have != null && have.recomb ? AccessoryMath.recombed(p) : p) - (have == null ? 0 : have.power);
-               BuyCost.Cost c = costs.of(id);
+               AccessoryCost.Cost c = costs.of(id);
                String place = where.get(id);
-               tiers.add(new Deal(id, entry == null ? id : entry.name, gain, place != null ? 0 : c.coins(), c.craft(), have == null ? "New" : "Upgrade",
+               tiers.add(new Deal(id, entry == null ? id : entry.name, gain, place != null ? 0 : c.coins(), c.craft(), c.about(), c.unlisted(), have == null ? "New" : "Upgrade",
                   owned.contains(id) ? "§aOwned" : place != null ? "§aYou have it in: " + place : null));
             }
             // The max tier. Groups of equals (Abicases) have several: the cheapest one.
@@ -290,7 +340,7 @@ public final class MissingAccessories extends Feature {
             for (ItemStore.Item i : best.values()) {
                int gain = AccessoryMath.recombed(i.power) - i.power;
                if (!i.recomb && gain > 0 && !AccessoryMath.noRecomb(i.id)) {
-                  list.add(new Line(new Deal(i.id, i.name, gain, recomb, false, "Recombobulate", null), List.of(), null));
+                  list.add(new Line(new Deal(i.id, i.name, gain, recomb, false, false, false, "Recombobulate", null), List.of(), null));
                }
             }
          }
@@ -298,6 +348,17 @@ public final class MissingAccessories extends Feature {
             list.removeIf(l -> !l.top.available() && l.lower.stream().noneMatch(d -> d.gain > 0 && d.available()));
          }
          list.sort(Comparator.comparing(Line::top, Comparator.comparingInt((Deal d) -> rank(d)).thenComparingDouble(Deal::perPower).thenComparingInt(d -> -d.gain).thenComparing(Deal::id)));
+         // Live prices: what's dropped down first, then the list from the top, then parts of crafts.
+         Set<String> want = new LinkedHashSet<>();
+         list.forEach(l -> {
+            if (this.open.contains(l.family)) {
+               l.lower.forEach(d -> want.add(d.id));
+            }
+         });
+         list.forEach(l -> want.add(l.top.id));
+         want.addAll(costs.parts);
+         want.removeIf(id -> PRICES.soulbound(id) || PRICES.bazaar(id) > 0);
+         ItemValue.wantListed(want);
          List<Row> rows = new ArrayList<>();
          for (Line l : list) {
             StringBuilder names = new StringBuilder(l.top.name + " " + l.top.kind);
@@ -329,12 +390,12 @@ public final class MissingAccessories extends Feature {
       }
 
       private static String sub(Deal d) {
-         return d.note != null ? d.note : d.cost <= 0 ? d.kind + " §8• not sold"
+         return d.note != null ? d.note : d.cost <= 0 ? d.kind + (d.unlisted ? " §8• §7no BIN right now" : " §8• not sold")
             : d.kind + (d.craft ? " §8• §7craft" : "") + " §8• §7" + ItemValue.shortNum(d.perPower()) + " per power";
       }
 
       private static String right(Deal d) {
-         return (d.gain > 0 ? "§a+" + d.gain : "") + (d.cost > 0 ? " §6" + ItemValue.shortNum(d.cost) : "");
+         return (d.gain > 0 ? "§a+" + d.gain : "") + (d.cost > 0 ? " §6" + (d.about ? "~" : "") + ItemValue.shortNum(d.cost) : "");
       }
 
       /** The tooltip line for buying or crafting it, or null when there's nothing to open. */

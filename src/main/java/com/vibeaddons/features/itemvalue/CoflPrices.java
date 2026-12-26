@@ -98,6 +98,7 @@ final class CoflPrices {
       BZ.clear();
       BZ_CRAFT.clear();
       LIVE.clear();
+      LISTED.clear();
       tagsAt = 0L;
    }
 
@@ -150,6 +151,41 @@ final class CoflPrices {
          LIVE_PENDING.add(tag);
       }
       return e == null || e.value == null ? 0 : e.value;
+   }
+
+   /** Lowest BIN per item for the price lists: 0 = nothing listed. */
+   private static final Map<String, Entry<Long>> LISTED = new ConcurrentHashMap<>();
+   private static volatile Deque<String> listedQueue = new java.util.concurrent.ConcurrentLinkedDeque<>();
+
+   /** Lowest BIN listed when it was last looked up: 0 = nothing listed, -1 = not looked up yet. Doesn't ask by itself. */
+   static long listed(String tag) {
+      Entry<Long> e = LISTED.get(tag);
+      return e == null ? -1L : e.value;
+   }
+
+   /** Asks for the lowest BIN of these items, most wanted first, in the background. Replaces the previous wishes. */
+   static void wantListed(java.util.Collection<String> tags) {
+      long now = System.currentTimeMillis();
+      Deque<String> q = new java.util.concurrent.ConcurrentLinkedDeque<>();
+      for (String t : tags) {
+         Entry<Long> e = LISTED.get(t);
+         if (e == null || now - e.at > NEW_TTL) {
+            q.add(t);
+         }
+      }
+      listedQueue = q;
+   }
+
+   /** Whether a long list of look-ups may send one more: it leaves room for the items you hover. */
+   private static synchronized boolean spare() {
+      long now = System.currentTimeMillis();
+      int recent = 0;
+      for (long t : SENT) {
+         if (now - t <= 60_000L) {
+            recent++;
+         }
+      }
+      return recent < 45;
    }
 
    /** Goes up when an item gets its first live price, so totals worked out without it can be redone. */
@@ -216,6 +252,13 @@ final class CoflPrices {
          }
          if (!CRAFT_PENDING.isEmpty() && allow()) {
             flushCraft();
+            return;
+         }
+         if (!listedQueue.isEmpty() && spare() && allow()) {
+            String tag = listedQueue.poll();
+            if (tag != null) {
+               loadLive(tag);
+            }
          }
       } catch (Throwable ignored) {
       }
@@ -314,6 +357,7 @@ final class CoflPrices {
             JsonObject o = GSON.fromJson(body, JsonObject.class);
             long buy = (long) num(o, "buy");
             Long live = buy > 0 && num(o, "available") > 0 ? buy : null;
+            LISTED.put(tag, new Entry<>(live == null ? 0L : live, now));
             Entry<Long> had = LIVE.put(tag, new Entry<>(live, now));
             if (live != null && (had == null || had.value == null)) {
                newPrices++;

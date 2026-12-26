@@ -125,6 +125,27 @@ public final class ItemValue extends Feature {
       return bin != null ? bin : tooNew(key) ? CoflPrices.newItemBin(key) : 0.0;
    }
 
+   /** Bazaar price of an item, 0 when the Bazaar doesn't sell it. */
+   public static double bazaarPrice(String key) {
+      return onBazaar(key) ? unitPrice(key, true) : 0.0;
+   }
+
+   /** What an item usually costs on the Auction House, whether or not one is listed now. 0 when it isn't sold there. */
+   public static double usualBin(String key) {
+      refresh(false);
+      return bins.getOrDefault(key, 0.0);
+   }
+
+   /** Lowest BIN listed right now: 0 = none, -1 = not looked up yet (see {@link #wantListed}). */
+   public static double listedBin(String key) {
+      return CoflPrices.listed(key);
+   }
+
+   /** Looks up the lowest BIN of these items in the background, first ones first. */
+   public static void wantListed(java.util.Collection<String> keys) {
+      CoflPrices.wantListed(keys);
+   }
+
    /** An item none of the bulk lists know, like a skin in its first days: its price has to be asked for by itself. */
    private static boolean tooNew(String key) {
       refreshMotes();

@@ -4,22 +4,15 @@ import com.vibeaddons.features.itemlist.ItemRepo;
 import com.vibeaddons.features.itemvalue.ItemValue;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Set;
 
-/** Cheapest way to get an item: buy it, or craft it from bought parts. Parts you already own cost nothing. */
+/** Cheapest way to get an item: buy it, or craft it from bought parts. */
 final class BuyCost {
    /** coins 0 = no known way to buy or craft it. */
    record Cost(double coins, boolean craft) {
       static final Cost NONE = new Cost(0, false);
    }
 
-   private final Set<String> owned;
    private final Map<String, Cost> memo = new HashMap<>();
-
-   /** @param owned ids whose use as an ingredient is free (an accessory you're upgrading) */
-   BuyCost(Set<String> owned) {
-      this.owned = owned;
-   }
 
    Cost of(String id) {
       Cost hit = this.memo.get(id);
@@ -48,7 +41,6 @@ final class BuyCost {
 
    private double recipe(ItemRepo.Recipe r) {
       double sum = 0;
-      boolean usedOwned = false;
       for (ItemRepo.Stack s : r.inputs) {
          if (s == null) {
             continue;
@@ -57,16 +49,12 @@ final class BuyCost {
             sum += s.amount();
             continue;
          }
-         if (this.owned.contains(s.id()) && s.amount() <= 1) {
-            usedOwned = true;
-            continue;
-         }
          Cost c = this.of(s.id());
          if (c.coins <= 0) {
             return 0;
          }
          sum += c.coins * s.amount();
       }
-      return (sum == 0 && usedOwned ? 1 : sum) / Math.max(1, r.output.amount());
+      return sum / Math.max(1, r.output.amount());
    }
 }
