@@ -9,6 +9,8 @@ final class MarkerMatch {
    static final float WRONG = 14.0F;
    /** This close to a loaded teammate, a marker can be theirs. */
    static final float NEAR = 8.0F;
+   /** Someone this close to you (about 10 blocks) is loaded, so this marker can't be a teammate who isn't. */
+   static final float BESIDE = 6.0F;
 
    private MarkerMatch() {
    }
@@ -60,24 +62,25 @@ final class MarkerMatch {
    }
 
    /**
-    * Checks the order against teammates whose real position is known. Null when it holds (or nothing fits better),
-    * else the marker index per teammate that puts every loaded one on their own marker with the fewest changes.
+    * Checks the order against teammates whose real position is known, and that nobody unloaded is shown beside you
+    * (after a leap, the teammate you left used to come along). Null when it holds (or nothing fits better), else the
+    * marker index per teammate that gets both right with the fewest changes.
     *
     * @param loaded real position per teammate, null when not loaded
     */
-   static int[] corrected(float[][] markers, float[][] loaded) {
+   static int[] corrected(float[][] markers, float[][] loaded, float[] self) {
       int n = loaded.length;
       if (n != markers.length || n > 6) {
          return null;
       }
       boolean wrong = false;
       for (int i = 0; i < n; i++) {
-         wrong |= loaded[i] != null && dist(markers[i], loaded[i]) > WRONG;
+         wrong |= loaded[i] != null ? dist(markers[i], loaded[i]) > WRONG : beside(markers[i], self);
       }
       if (!wrong) {
          return null;
       }
-      Search s = new Search(markers, loaded);
+      Search s = new Search(markers, loaded, self);
       s.go(0, 0, 0.0F);
       return s.best;
    }
@@ -85,15 +88,17 @@ final class MarkerMatch {
    private static final class Search {
       final float[][] markers;
       final float[][] loaded;
+      final float[] self;
       final int[] cur;
       final boolean[] used;
       int[] best;
       int bestMoved = Integer.MAX_VALUE;
       float bestCost;
 
-      Search(float[][] markers, float[][] loaded) {
+      Search(float[][] markers, float[][] loaded, float[] self) {
          this.markers = markers;
          this.loaded = loaded;
+         this.self = self;
          this.cur = new int[loaded.length];
          this.used = new boolean[loaded.length];
       }
@@ -108,8 +113,8 @@ final class MarkerMatch {
             return;
          }
          for (int j = 0; j < this.cur.length; j++) {
-            float d = this.used[j] ? 0.0F : dist(this.markers[j], this.loaded[i]);
-            if (this.used[j] || d > NEAR) {
+            float d = dist(this.markers[j], this.loaded[i]);
+            if (this.used[j] || d > NEAR || this.loaded[i] == null && beside(this.markers[j], this.self)) {
                continue;
             }
             this.used[j] = true;
@@ -118,6 +123,10 @@ final class MarkerMatch {
             this.used[j] = false;
          }
       }
+   }
+
+   private static boolean beside(float[] marker, float[] self) {
+      return self != null && dist(marker, self) < BESIDE;
    }
 
    private static float dist(float[] a, float[] b) {

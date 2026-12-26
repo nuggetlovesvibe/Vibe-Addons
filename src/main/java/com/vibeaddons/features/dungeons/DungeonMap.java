@@ -15,6 +15,7 @@ import com.vibeaddons.core.util.ItemData;
 import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.features.dungeons.map.DungeonScan;
+import com.vibeaddons.features.dungeons.qmap.HeadLayout;
 import com.vibeaddons.features.dungeons.qmap.QScan;
 import com.vibeaddons.features.dungeons.qmap.QScan.Door;
 import com.vibeaddons.features.dungeons.qmap.QScan.DoorType;
@@ -268,14 +269,7 @@ public final class DungeonMap extends Feature {
          label(g, font, r, forLeap);
       }
       if (!Dungeon.inBoss()) {
-         // You go on top, except when leaping: there you'd cover the teammate you want to click.
-         for (int pass = 0; pass < 2; pass++) {
-            for (Mate m : QScan.MATES) {
-               if (!m.dead && m.self == (forLeap == (pass == 0))) {
-                  head(g, font, m, forLeap);
-               }
-            }
-         }
+         heads(g, font, forLeap);
       }
       g.pose().popMatrix();
       if (!forLeap && c.info && !infoLine.isEmpty()) {
@@ -524,24 +518,72 @@ public final class DungeonMap extends Feature {
       }
    }
 
-   private static void head(GuiGraphicsExtractor g, Font font, Mate m, boolean forLeap) {
+   private static long spreadAt;
+
+   private static void heads(GuiGraphicsExtractor g, Font font, boolean forLeap) {
       Config c = c();
-      float[] pos = QScan.drawPos(m);
-      if (pos == null || m.self && !c.ownHead && !forLeap) {
+      boolean names = forLeap || c.names == 2 || c.names == 1 && holdingLeap();
+      Mate self = null;
+      List<Mate> others = new ArrayList<>();
+      for (Mate m : QScan.MATES) {
+         if (m.dead || QScan.drawPos(m) == null) {
+            continue;
+         }
+         if (m.self) {
+            self = m;
+         } else {
+            others.add(m);
+         }
+      }
+      // With names up you're picking someone: move stacked heads apart. Otherwise they stay exactly where they are.
+      if (names) {
+         long now = System.nanoTime();
+         QScan.spread(others, 10.5F * c.headScale, 1.0F - (float)Math.exp((spreadAt - now) / 80_000_000.0));
+         spreadAt = now;
+      }
+      // You go on top, except when leaping: there you'd cover the teammate you want to click.
+      boolean drawSelf = self != null && (c.ownHead || forLeap);
+      if (drawSelf && names) {
+         head(g, self, self.drawX, self.drawZ);
+      }
+      for (Mate m : others) {
+         head(g, m, m.drawX + (names ? m.offX : 0), m.drawZ + (names ? m.offZ : 0));
+      }
+      if (drawSelf && !names) {
+         head(g, self, self.drawX, self.drawZ);
+      }
+      if (!names) {
          return;
       }
-      g.pose().pushMatrix();
-      g.pose().translate(pos[0], pos[1]);
-      boolean names = !m.self && (forLeap || c.names == 2 || c.names == 1 && holdingLeap());
-      if (names) {
+      float half = 5.0F * c.headScale;
+      List<float[]> taken = new ArrayList<>();
+      for (Mate m : others) {
+         float x = m.drawX + m.offX;
+         float z = m.drawZ + m.offZ;
+         taken.add(new float[]{x - half, z - half, x + half, z + half});
+      }
+      for (Mate m : others) {
+         float x = m.drawX + m.offX;
+         float w = (font.width(m.name) + 4) * c.nameScale;
+         float h = 11 * c.nameScale;
+         float top = HeadLayout.nameTop(taken, x, m.drawZ + m.offZ, half, w, h);
+         taken.add(new float[]{x - w / 2, top, x + w / 2, top + h});
+         int tw = font.width(m.name);
          g.pose().pushMatrix();
-         g.pose().translate(0, 4 * c.headScale + 2);
+         g.pose().translate(x, top);
          g.pose().scale(c.nameScale, c.nameScale);
-         int col = c.classNames ? Dungeon.classColor(m.clazz) : 0xFFFFFFFF;
-         g.text(font, m.name, -font.width(m.name) / 2, 0, col, true);
+         // A dark plate, so names stay readable over room names.
+         g.fill(-tw / 2 - 2, 0, tw - tw / 2 + 2, 11, 0xB0000000);
+         g.text(font, m.name, -tw / 2, 1, c.classNames ? Dungeon.classColor(m.clazz) : 0xFFFFFFFF, true);
          g.pose().popMatrix();
       }
-      g.pose().rotate((float)Math.toRadians(pos[2] + 180.0F));
+   }
+
+   private static void head(GuiGraphicsExtractor g, Mate m, float x, float z) {
+      Config c = c();
+      g.pose().pushMatrix();
+      g.pose().translate(x, z);
+      g.pose().rotate((float)Math.toRadians(m.drawYaw + 180.0F));
       g.pose().scale(c.headScale, c.headScale);
       if (c.heads) {
          if (c.headBorder > 0) {
@@ -600,7 +642,7 @@ public final class DungeonMap extends Feature {
       float[] f = fit();
       float x = Float.isNaN(m.drawX) ? m.x : m.drawX;
       float z = Float.isNaN(m.drawX) ? m.z : m.drawZ;
-      return new float[]{f[1] + x * f[0], f[2] + z * f[0]};
+      return new float[]{f[1] + (x + m.offX) * f[0], f[2] + (z + m.offZ) * f[0]};
    }
 
    /** Head radius in 128-space, for the Leap Menu's click targets. */
