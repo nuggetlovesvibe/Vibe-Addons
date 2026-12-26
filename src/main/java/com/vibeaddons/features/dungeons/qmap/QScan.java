@@ -513,6 +513,23 @@ public final class QScan {
       return null;
    }
 
+   /** The bundled list's name for the room whose centre is at x/z, straight from its blocks, or null. Works with the map off. */
+   public static String nameAt(ClientLevel lvl, int x, int z) {
+      LevelChunk chunk = lvl.getChunkSource().getChunk(x >> 4, z >> 4, false);
+      if (chunk == null) {
+         return null;
+      }
+      int height = topOfRoom(x, z, chunk);
+      if (height <= 0) {
+         return null;
+      }
+      Data d = BY_CORE.get(core(x, z, chunk, height));
+      if (d == null) {
+         d = BY_CORE.get(core(x, z, chunk, -1));
+      }
+      return d == null ? null : d.name();
+   }
+
    private static Room addWorldRoom(int x, int z, Data data, int core) {
       int index = (z - START) / 16 * 11 + (x - START) / 16;
       Room existing = GRID[index] instanceof Room r ? r : null;

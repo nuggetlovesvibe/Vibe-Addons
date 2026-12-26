@@ -301,6 +301,13 @@ public final class DungeonScan {
       if (ticks % 4 == 0) {
          scanMap(mc);
       }
+      // You're standing in it, so it isn't an empty column, however late its blocks came.
+      int here = cellAt(mc.player.getX(), mc.player.getZ());
+      if (emptyColumn[here]) {
+         emptyColumn[here] = false;
+         emptyTries[here] = 0;
+         worldScanned = false;
+      }
       if (!worldScanned && RoomDb.loaded()) {
          scanWorld(mc.level);
       }
@@ -504,6 +511,27 @@ public final class DungeonScan {
       return null;
    }
 
+   /** Rotation of the one-cell room centred at x/z, from its blue corner, or null while it can't be told. */
+   public static Integer cellRotation(ClientLevel lvl, int x, int z) {
+      for (int[] c : CLAY_CORNERS) {
+         if (!lvl.hasChunk(x + c[0] >> 4, z + c[1] >> 4)) {
+            return null;
+         }
+      }
+      int roof = highestY(lvl, x, z);
+      if (roof <= 0) {
+         return null;
+      }
+      for (int pass = 0; pass < 3; pass++) {
+         for (int i = 0; i < 4; i++) {
+            if (blueCorner(lvl, x + CLAY_CORNERS[i][0], z + CLAY_CORNERS[i][1], roof, pass) != null) {
+               return i * 90;
+            }
+         }
+      }
+      return null;
+   }
+
    private static void findRotation(ClientLevel lvl, Unique u) {
       if (u.rotation != null || u.data == null || u.data.isUnknown()) {
          return;
@@ -558,9 +586,16 @@ public final class DungeonScan {
             }
          }
       }
+      boolean missing = false;
       for (int pass = 0; pass < 3; pass++) {
+         // In a one-cell room the missing corner could be the right one, and a looser pass would settle on decor in another.
+         // Bigger rooms don't always load whole, so they go with what's there.
+         if (pass > 0 && missing && u.data.tileCount() == 1) {
+            return;
+         }
          for (int[] c : cand) {
             if (!lvl.hasChunk(c[0] >> 4, c[1] >> 4)) {
+               missing = true;
                continue;
             }
             BlockPos hit = blueCorner(lvl, c[0], c[1], u.highest, pass);
