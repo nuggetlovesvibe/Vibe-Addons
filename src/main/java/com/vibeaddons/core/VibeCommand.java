@@ -96,6 +96,10 @@ public final class VibeCommand {
                com.vibeaddons.core.util.Dungeon.dump();
                return 1;
             }))
+            .then(ClientCommands.literal("chestdebug").executes(ctx -> {
+               com.vibeaddons.features.croesus.ChestProfit.INSTANCE.dump();
+               return 1;
+            }))
             .then(ClientCommands.literal("dojodebug").executes(ctx -> {
                com.vibeaddons.features.dojo.Dojo.dump();
                return 1;
