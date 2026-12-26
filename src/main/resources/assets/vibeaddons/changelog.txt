@@ -1,6 +1,11 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.77
+- Party Queue Display: the card goes away as soon as you leave the party
+- Party tracking: also notices people who left without a chat message, the next time you change worlds
+- The automatic party check no longer shows the member list in chat
+
 ## 1.34.75
 - Party Queue Display: "Group is full!" goes away when someone leaves, and the missing classes show again
 
