@@ -24,6 +24,7 @@
 		"renderoptimiser.GuiTextShadowMixin",
 		"renderoptimiser.LightmapMixin",
 		"renderoptimiser.LivingEntityPotionMixin",
+		"renderoptimiser.NauseaMixin",
 		"renderoptimiser.PreparedTextBuilderMixin",
 		"renderoptimiser.ScreenContainerDimMixin",
 		"renderoptimiser.ScreenEffectRendererMixin",
