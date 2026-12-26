@@ -398,7 +398,15 @@ final class PvProfile {
    }
 
    static int petLevel(JsonObject pet) {
-      return PvLevels.petLevel(pet.get("exp").getAsDouble(), text(pet, "tier"), petMax(pet));
+      // Bingo pets level like a common pet at every rarity.
+      return PvLevels.petLevel(pet.get("exp").getAsDouble(), "BINGO".equals(text(pet, "type")) ? "COMMON" : petTier(pet), petMax(pet));
+   }
+
+   /** The rarity shown in game: a Tier Boost adds one to what Hypixel sends. */
+   static String petTier(JsonObject pet) {
+      String tier = text(pet, "tier");
+      int i = TIERS.indexOf(tier);
+      return "PET_ITEM_TIER_BOOST".equals(text(pet, "heldItem")) && !"PHOENIX".equals(text(pet, "type")) && i >= 0 && i + 1 < TIERS.size() ? TIERS.get(i + 1) : tier;
    }
 
    static final List<String> TIERS = List.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC");

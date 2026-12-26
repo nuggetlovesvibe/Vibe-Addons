@@ -166,6 +166,12 @@ final class PvNetworth {
 
    /** Pet value: lvl-100 (or 200) listing when the price list has one, else the plain tier price. */
    static double pet(String type, int tier, int level) {
+      if (level >= 200) {
+         double top = price(type + ";" + tier + "+200");
+         if (top > 0) {
+            return top;
+         }
+      }
       if (level >= 100) {
          double hi = price(type + ";" + tier + "+100");
          if (hi > 0) {
