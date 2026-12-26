@@ -210,10 +210,14 @@ public final class WorldBoxes {
 
    /** Same, in an RGB colour. */
    public static void text(LevelRenderContext ctx, Vec3 at, String text, int rgb, float scale, boolean throughWalls) {
+      text(ctx, at, net.minecraft.network.chat.Component.literal(text), rgb, scale, throughWalls);
+   }
+
+   /** Same, keeping the component's own colours (rgb where it has none). */
+   public static void text(LevelRenderContext ctx, Vec3 at, net.minecraft.network.chat.Component comp, int rgb, float scale, boolean throughWalls) {
       net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
       var cam = ctx.levelState().cameraRenderState;
       PoseStack pose = ctx.poseStack();
-      net.minecraft.network.chat.Component comp = net.minecraft.network.chat.Component.literal(text);
       float s = 0.025F * scale;
       pose.pushPose();
       pose.translate((float)(at.x - cam.pos.x), (float)(at.y - cam.pos.y), (float)(at.z - cam.pos.z));
