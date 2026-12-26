@@ -198,6 +198,11 @@ public final class ItemStore {
 
    /** The store of the SkyBlock profile you're on. */
    static Profile profile() {
+      return data().profiles.computeIfAbsent(profileKey(), k -> new Profile());
+   }
+
+   /** Account id and SkyBlock profile name, for things kept per profile. */
+   public static String profileKey() {
       Data d = data();
       String account = Minecraft.getInstance().getUser().getProfileId().toString();
       String line = TabLines.find("Profile:");
@@ -208,7 +213,7 @@ public final class ItemStore {
          d.last.put(account, name);
          changed();
       }
-      return d.profiles.computeIfAbsent(account + "/" + name, k -> new Profile());
+      return account + "/" + name;
    }
 
    static void changed() {
