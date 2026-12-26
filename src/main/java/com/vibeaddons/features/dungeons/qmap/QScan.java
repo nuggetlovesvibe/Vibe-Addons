@@ -206,6 +206,10 @@ public final class QScan {
       public float drawZ;
       public float drawYaw;
       private long drawnAt;
+      /** How far the head is moved so it doesn't cover another one. */
+      public float offX;
+      public float offZ;
+      int marker = -1;
       /** Their entity is loaded, so x and z are exact. */
       boolean loaded;
       /** When a position last came in (ms). */
@@ -228,6 +232,8 @@ public final class QScan {
    private static final List<String> ORDER = new ArrayList<>();
    private static List<String> tabOrder = List.of();
    private static int wrongOrderTicks;
+   private static int markersSeen;
+   private static int reorders;
    /** No position for this long (ms): off the map rather than somewhere they no longer are. */
    private static final long STALE = 1500L;
    public static Room currentRoom;
@@ -358,6 +364,7 @@ public final class QScan {
       ORDER.clear();
       tabOrder = List.of();
       wrongOrderTicks = 0;
+      reorders = 0;
       Arrays.fill(EMPTY, false);
       Arrays.fill(EMPTY_TRIES, 0);
       Arrays.fill(RETRY, 0L);
@@ -1020,8 +1027,11 @@ public final class QScan {
          return;
       }
       List<Mate> living = new ArrayList<>();
+      float[] self = null;
       for (Mate m : MATES) {
-         if (!m.self && !m.dead) {
+         if (m.self) {
+            self = m.loaded ? new float[]{m.x, m.z} : null;
+         } else if (!m.dead) {
             living.add(m);
          }
       }
@@ -1045,7 +1055,7 @@ public final class QScan {
          refs[i] = Float.isNaN(m.x) ? null : new float[]{m.x, m.z};
          loaded[i] = m.loaded ? refs[i] : null;
       }
-      int[] match = MarkerMatch.corrected(markers, loaded);
+      int[] match = MarkerMatch.corrected(markers, loaded, self);
       if (match == null) {
          wrongOrderTicks = 0;
          match = MarkerMatch.inOrder(markers, refs);
@@ -1054,9 +1064,12 @@ public final class QScan {
       } else {
          wrongOrderTicks = 0;
          reorder(living, match);
+         reorders++;
       }
+      markersSeen = markers.length;
       for (int i = 0; i < match.length; i++) {
          Mate m = living.get(i);
+         m.marker = match[i];
          if (match[i] < 0 || m.loaded) {
             continue;
          }
@@ -1099,6 +1112,30 @@ public final class QScan {
          m.drawYaw += dy * t;
       }
       return new float[]{m.drawX, m.drawZ, m.drawYaw};
+   }
+
+   /** Eases every teammate's head towards a spot where it covers nobody else's. Call once their drawPos is current. */
+   public static void spread(List<Mate> mates, float min, float ease) {
+      List<float[]> points = new ArrayList<>();
+      for (Mate m : mates) {
+         points.add(new float[]{m.drawX, m.drawZ});
+      }
+      HeadLayout.spread(points, min);
+      for (int i = 0; i < points.size(); i++) {
+         Mate m = mates.get(i);
+         m.offX += (points.get(i)[0] - m.drawX - m.offX) * ease;
+         m.offZ += (points.get(i)[1] - m.drawZ - m.offZ) * ease;
+      }
+   }
+
+   /** For /vibe dungeondebug: who has which map marker. */
+   public static String describeMates() {
+      StringBuilder sb = new StringBuilder("tab order " + tabOrder + ", markers " + markersSeen + ", order fixes " + reorders);
+      for (Mate m : MATES) {
+         sb.append(" | ").append(m.name).append(m.self ? " (you)" : " #" + m.marker).append(m.dead ? " dead" : "")
+            .append(m.loaded ? " loaded " : " marker ").append(Math.round(m.x)).append(',').append(Math.round(m.z));
+      }
+      return sb.toString();
    }
 
    public static Mate mate(String name) {
