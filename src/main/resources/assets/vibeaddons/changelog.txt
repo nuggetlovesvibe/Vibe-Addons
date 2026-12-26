@@ -1,6 +1,10 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.71
+- Profile Viewer: Golden, Jade and Rose Dragons show their real level up to 200 instead of stopping at 100, and count as max level pets
+- Profile Viewer: pets with a Tier Boost show the boosted rarity and the right level, and Bingo pets show the right level
+
 ## 1.34.70
 - Chest Profit: reworked how it finds reward chests, because nothing was showing. It now goes by what's in the menu instead of one exact chest name, for dungeon and Kuudra chests
 - Chest Profit: new highlights in Croesus's list. Purple is unopened with no kismet used, green is unopened with the kismet already used. Colours and an off switch are in its settings
