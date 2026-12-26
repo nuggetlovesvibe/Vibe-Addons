@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.63
+- New module: Big Party Names (Dungeons). Shows your party members' names big and through walls, the same size however far away they are, so you can always see them in boss fights. Size, class colours, distance and boss-only are in its settings
+
 ## 1.34.62
 - Party Queue Display: shows the class of people who were already in your party before you queued it, so they no longer count as missing. Uses your Hypixel API key, or your party's listing when you open Party Finder
 
