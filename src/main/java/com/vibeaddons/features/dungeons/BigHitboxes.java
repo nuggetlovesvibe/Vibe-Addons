@@ -16,7 +16,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ButtonBlock;
-import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.MushroomBlock;
@@ -30,7 +29,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Big Hitboxes: chests, levers, buttons and mushrooms are easier to click. Based on NoammAddons' secret hitboxes.
+ * Big Hitboxes: levers, buttons and mushrooms are easier to click. Based on NoammAddons' secret hitboxes.
  * Only what you aim at (and its outline) grows. Collision stays vanilla, so you never walk differently from what the
  * server expects.
  */
@@ -49,7 +48,7 @@ public final class BigHitboxes extends Feature {
    private static final Sized PRESSED = new Sized(s -> buttonBase(s, 1.0));
 
    private BigHitboxes() {
-      super(ID, "Big Hitboxes", "Makes chests, levers, buttons and mushrooms easier to click by growing their hitbox", Category.DUNGEONS, false);
+      super(ID, "Big Hitboxes", "Makes levers, buttons and mushrooms easier to click by growing their hitbox", Category.DUNGEONS, false);
    }
 
    @Override
@@ -81,9 +80,6 @@ public final class BigHitboxes extends Feature {
 
    private static VoxelShape bigger(BlockState state, BlockGetter level, BlockPos pos) {
       Block b = state.getBlock();
-      if (b instanceof ChestBlock) {
-         return Opts.b(ID, "chests", true) ? Shapes.block() : null;
-      }
       if (b instanceof LeverBlock) {
          if (!Opts.b(ID, "levers", true) || LIGHTS_OFF.contains(pos) && Dungeon.floor() == 7) {
             return null;
@@ -143,7 +139,6 @@ public final class BigHitboxes extends Feature {
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> s
          .toggle("dungeons", "Only in dungeons", true)
-         .toggle("chests", "Chests", true)
          .toggle("levers", "Levers", true)
          .slider("leversize", "Lever size", 0.5, 1.0, 0.05, 1.0, BigHitboxes::percent)
          .toggle("buttons", "Buttons", true)
