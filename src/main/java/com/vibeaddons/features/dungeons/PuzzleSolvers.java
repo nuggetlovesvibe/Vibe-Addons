@@ -49,6 +49,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.PositionMoveRotation;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.decoration.ItemFrame;
@@ -194,6 +195,7 @@ public final class PuzzleSolvers extends Feature {
          this.level = mc.level;
          this.blazeSideKnown = false;
          this.exitRoom();
+         this.maze.clear();
          this.lividId = null;
          this.lividTimer = -1;
       }
@@ -214,6 +216,7 @@ public final class PuzzleSolvers extends Feature {
       // Blaze only reads name tags, so it needs neither the room's rotation nor its name: the room scan doesn't always
       // recognise the blaze rooms. Only this puzzle has "Blaze" tags in a dungeon.
       this.tickBlaze(mc);
+      this.tickMaze(mc);
       if (this.room != null && !this.entered && this.room.rotation != null && this.room.main != null) {
          this.entered = true;
          this.roomName = this.room.name;
@@ -255,11 +258,6 @@ public final class PuzzleSolvers extends Feature {
             }
          }
          case "Quiz" -> this.enterQuiz();
-         case "Teleport Maze" -> {
-            if (c.maze) {
-               this.scanMaze(lvl);
-            }
-         }
          case "Tic Tac Toe" -> this.tttDirty = 3;
          case "Ice Fill" -> {
             if (c.iceFill) {
@@ -282,7 +280,6 @@ public final class PuzzleSolvers extends Feature {
       this.boulder.clear();
       this.quizPos = null;
       this.quizCorrect = -1;
-      this.mazePads = null;
       this.waterPattern = -1;
       this.waterSolution.clear();
       this.waterClicks.clear();
@@ -630,133 +627,48 @@ public final class PuzzleSolvers extends Feature {
 
    // ---------------------------------------------------------------- Teleport Maze
 
-   private static final class Pad {
-      final BlockPos pos;
-      final int cell;
-      double angle;
-      boolean bad;
+   private final TeleportMaze maze = new TeleportMaze();
 
-      Pad(BlockPos pos, int cell) {
-         this.pos = pos;
-         this.cell = cell;
-      }
-   }
-
-   private List<Pad> mazePads;
-   private int mazeMinX;
-   private int mazeMinZ;
-
-   private void scanMaze(ClientLevel lvl) {
-      List<Pad> pads = new ArrayList<>();
-      int minX = Integer.MAX_VALUE;
-      int minZ = Integer.MAX_VALUE;
-      List<BlockPos> found = new ArrayList<>();
-      for (int dx = 0; dx <= 31; dx++) {
-         for (int dz = 0; dz <= 31; dz++) {
-            BlockPos p = new BlockPos(this.center.getX() + dx - 16, 69, this.center.getZ() + dz - 16);
-            if (lvl.getBlockState(p).is(Blocks.END_PORTAL_FRAME)) {
-               found.add(p);
-               minX = Math.min(minX, p.getX());
-               minZ = Math.min(minZ, p.getZ());
-            }
-         }
-      }
-      if (found.isEmpty()) {
+   /**
+    * Finds the maze by its pads, not by the room scan: that needs the room's name and rotation, and one missed look (the
+    * blocks weren't there yet) left the solver off for the whole room.
+    */
+   private void tickMaze(Minecraft mc) {
+      if (!c().maze) {
+         this.maze.clear();
          return;
       }
-      for (BlockPos p : found) {
-         int cx = (p.getX() - minX) / 8;
-         int cz = (p.getZ() - minZ) / 8;
-         pads.add(new Pad(p, Math.clamp(cx * 3 + cz, 0, 8)));
-      }
-      this.mazeMinX = minX;
-      this.mazeMinZ = minZ;
-      this.mazePads = pads;
-   }
-
-   private int mazeCell(double x, double z) {
-      int xi = (int)x;
-      int zi = (int)z;
-      if (xi < this.mazeMinX || xi > this.mazeMinX + 23 || zi < this.mazeMinZ || zi > this.mazeMinZ + 23) {
-         return -1;
-      }
-      return (xi - this.mazeMinX) / 8 * 3 + (zi - this.mazeMinZ) / 8;
-   }
-
-   private Pad padNear(double x, double z) {
-      int cell = this.mazeCell(x, z);
-      if (cell < 0) {
-         return null;
-      }
-      for (Pad p : this.mazePads) {
-         if (p.cell == cell && Math.abs(x - (p.pos.getX() + 0.5)) + Math.abs(z - (p.pos.getZ() + 0.5)) <= 3.0) {
-            return p;
+      if (mc.player.tickCount % 10 == 0) {
+         int half = DungeonScan.ROOM / 2;
+         int cx = DungeonScan.START_X + (int)Math.round((mc.player.getX() - DungeonScan.START_X) / DungeonScan.ROOM) * DungeonScan.ROOM;
+         int cz = DungeonScan.START_Z + (int)Math.round((mc.player.getZ() - DungeonScan.START_Z) / DungeonScan.ROOM) * DungeonScan.ROOM;
+         List<BlockPos> found = new ArrayList<>();
+         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+         for (int dx = -half; dx < half; dx++) {
+            for (int dz = -half; dz < half; dz++) {
+               if (mc.level.getBlockState(m.set(cx + dx, 69, cz + dz)).is(Blocks.END_PORTAL_FRAME)) {
+                  found.add(m.immutable());
+               }
+            }
+         }
+         // Never fewer pads than already known: leaving the room (or a chunk that is still loading) must not forget it.
+         if (found.size() >= TeleportMaze.MIN_PADS && found.size() >= this.maze.pads().size()) {
+            this.maze.update(found);
          }
       }
-      return null;
-   }
-
-   private boolean startOrEnd(Pad pad) {
-      if (pad.cell == 4) {
-         return true;
-      }
-      int n = 0;
-      for (Pad p : this.mazePads) {
-         if (p.cell == pad.cell) {
-            n++;
-         }
-      }
-      return n == 1;
+      this.maze.walk(mc.player.getX(), mc.player.getZ());
    }
 
    private void mazeTeleport(ClientboundPlayerPositionPacket packet) {
-      if (!this.in("Teleport Maze") || this.mazePads == null || !c().maze) {
-         return;
-      }
-      Vec3 pos = packet.change().position();
-      if (pos.x % 0.5 != 0 || pos.y != 69.5 || pos.z % 0.5 != 0) {
-         return;
-      }
       Minecraft mc = Minecraft.getInstance();
-      Pad from = this.padNear(mc.player.getX(), mc.player.getZ());
-      Pad to = this.padNear(pos.x, pos.z);
-      if (from == null || to == null || this.startOrEnd(to)) {
+      if (this.maze.pads().isEmpty() || mc.player == null || !c().maze) {
          return;
       }
-      from.bad = true;
-      to.bad = true;
-      double yaw = Math.toRadians(packet.change().yRot());
-      double lx = -Math.sin(yaw);
-      double lz = Math.cos(yaw);
-      for (Pad p : this.mazePads) {
-         if (this.startOrEnd(p) || p.bad) {
-            continue;
-         }
-         double dx = p.pos.getX() + 0.5 - pos.x;
-         double dz = p.pos.getZ() + 0.5 - pos.z;
-         double dist = Math.sqrt(dx * dx + dz * dz);
-         double dot = Math.clamp((lx * dx + lz * dz) / dist, -1.0, 1.0);
-         p.angle += Math.toDegrees(Math.acos(dot));
+      PositionMoveRotation to = PositionMoveRotation.calculateAbsolute(PositionMoveRotation.of(mc.player), packet.change(), packet.relatives());
+      Vec3 pos = to.position();
+      if (Math.abs(pos.y - 69.5) <= 2.0) {
+         this.maze.teleport(mc.player.getX(), mc.player.getZ(), pos.x, pos.z, to.yRot());
       }
-   }
-
-   private Pad nextPad() {
-      Minecraft mc = Minecraft.getInstance();
-      int cell = this.mazeCell(mc.player.getX(), mc.player.getZ());
-      if (cell < 0 || cell == 4) {
-         return null;
-      }
-      Pad best = null;
-      for (Pad p : this.mazePads) {
-         if (p.cell != cell || p.bad) {
-            continue;
-         }
-         if (best == null || p.angle < best.angle || p.angle == best.angle
-            && mc.player.distanceToSqr(Vec3.atCenterOf(p.pos)) < mc.player.distanceToSqr(Vec3.atCenterOf(best.pos))) {
-            best = p;
-         }
-      }
-      return best;
    }
 
    // ---------------------------------------------------------------- Water Board
@@ -1359,6 +1271,20 @@ public final class PuzzleSolvers extends Feature {
             }
          }
       }
+      if (c.maze && this.maze.cell(mc.player.getX(), mc.player.getZ()) >= 0 && !Dungeon.inBoss()) {
+         for (TeleportMaze.Pad p : this.maze.pads()) {
+            if (p.bad) {
+               box(ctx, p.pos, 0xFF5555, false);
+            }
+         }
+         TeleportMaze.Pad next = this.maze.next(mc.player.getX(), mc.player.getZ());
+         if (next != null) {
+            box(ctx, next.pos, 0x55FF55, true);
+            if (c.mazeTracer) {
+               WorldBoxes.line(ctx, eye, Vec3.atCenterOf(next.pos).add(0, 0.3125, 0), 0xFF55FF55, 2.0F, true);
+            }
+         }
+      }
       if (!this.entered) {
          return;
       }
@@ -1394,20 +1320,6 @@ public final class PuzzleSolvers extends Feature {
       }
       if (c.quiz && this.quizPos != null && this.quizCorrect >= 0 && this.quizCorrect < 3) {
          box(ctx, this.quizPos[this.quizCorrect], 0x55FFFF, true);
-      }
-      if (c.maze && this.mazePads != null) {
-         for (Pad p : this.mazePads) {
-            if (p.bad) {
-               box(ctx, p.pos, 0xFF5555, false);
-            }
-         }
-         Pad next = this.nextPad();
-         if (next != null) {
-            box(ctx, next.pos, 0x55FF55, true);
-            if (c.mazeTracer) {
-               WorldBoxes.line(ctx, eye, Vec3.atCenterOf(next.pos).add(0, 0.3125, 0), 0xFF55FF55, 2.0F, true);
-            }
-         }
       }
       if (c.water && this.waterPattern >= 0) {
          List<Object[]> order = this.waterOrder();

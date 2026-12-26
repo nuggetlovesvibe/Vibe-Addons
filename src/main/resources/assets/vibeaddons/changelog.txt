@@ -1,6 +1,10 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.73
+- Teleport Maze solver: fixed it not showing anything in some runs. It now finds the maze by its pads instead of relying on the room being recognised, and keeps looking until all of them have loaded
+- Teleport Maze solver: teleports still count when you've already run past the pad because of ping
+
 ## 1.34.72
 - Chest Profit: runs you already used a kismet on are green in Croesus now, also ones from before the update
 - Chest Profit: enchanted books show their enchant instead of "Combinable in Anvil"
