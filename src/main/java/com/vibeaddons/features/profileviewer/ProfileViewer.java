@@ -8,7 +8,10 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
 
 /** Profile Viewer: /pv [name] opens a player's SkyBlock profile. Asks Hypixel directly with the user's own API key. */
 public final class ProfileViewer extends Feature {
@@ -53,6 +56,13 @@ public final class ProfileViewer extends Feature {
                }).executes(c -> open(StringArgumentType.getString(c, "player")))));
          }
       });
+   }
+
+   /** A player's name for a chat line: clicking it opens their profile. A rank in front of the name is fine. */
+   public static MutableComponent clickableName(String color, String name) {
+      String player = name.substring(name.lastIndexOf(' ') + 1);
+      return Component.literal(color + name).withStyle(s -> s.withClickEvent(new ClickEvent.RunCommand("/vibepv " + player))
+         .withHoverEvent(new HoverEvent.ShowText(Component.literal("§eClick to view §b" + player + "§e's profile"))));
    }
 
    static void msg(String s) {

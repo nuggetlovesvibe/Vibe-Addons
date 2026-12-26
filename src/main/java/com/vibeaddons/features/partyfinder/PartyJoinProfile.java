@@ -15,6 +15,7 @@ import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.Chat;
 import com.vibeaddons.core.util.PartyTracker;
 import com.vibeaddons.features.partyfinder.FinderParty.Member;
+import com.vibeaddons.features.profileviewer.ProfileViewer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -90,7 +91,7 @@ public final class PartyJoinProfile extends Feature {
       this.shown = m;
       this.until = System.currentTimeMillis() + Config.get().seconds * 1000L;
       if (Config.get().chat) {
-         Component line = Component.literal("§f" + m.name() + " " + PartyQueueDisplay.code(m.clazz()) + m.clazz() + " §7" + m.level() + " ");
+         Component line = Component.empty().append(ProfileViewer.clickableName("§f", m.name())).append(" " + PartyQueueDisplay.code(m.clazz()) + m.clazz() + " §7" + m.level() + " ");
          if (PartyTracker.isLeader()) {
             line = line.copy().append(button("§c[Kick]", "/party kick " + m.name())).append(" ").append(button("§8[Blacklist]", "/vibe blacklist add " + m.name()));
          }
