@@ -166,7 +166,7 @@ public final class SkyNetworth {
       ItemLore l = s.get(DataComponents.LORE);
       if (l != null) {
          for (var c : l.lines()) {
-            out.add(c.getString());
+            out.add(com.vibeaddons.core.util.Skyblock.strip(c.getString()));
          }
       }
       return out;
@@ -404,11 +404,26 @@ public final class SkyNetworth {
             price += p(part.toUpperCase(Locale.ROOT));
          }
       }
+      CompoundTag tiers = ea.getCompoundOrEmpty("booster_tiers");
+      for (String b : tiers.keySet()) {
+         String key = b.toUpperCase(Locale.ROOT) + "_BOOSTER";
+         price += (p(key) > 0 ? p(key) : p(key + "_COMMON")) * aw("booster");
+         for (int i = 1; i < Math.min(num(tiers, b), TIERS.length); i++) {
+            price += p(key + "_" + TIERS[i]) * aw("booster");
+         }
+      }
       var boosters = ea.getListOrEmpty("boosters");
-      for (int i = 0; i < boosters.size(); i++) {
+      for (int i = 0; tiers.isEmpty() && i < boosters.size(); i++) {
          price += p(boosters.get(i).asString().orElse("").toUpperCase(Locale.ROOT) + "_BOOSTER") * aw("booster");
       }
       price += num(ea, "levelable_overclocks") * p("OVERCLOCKER_3000") * aw("overclocker3000");
+      // Cakes in a New Year Cake Bag
+      byte[] cakes = ea.getByteArray("new_year_cake_bag_data").orElse(null);
+      if (cakes != null) {
+         for (CompoundTag c : PvTags.slots(PvTags.root(cakes))) {
+            price += p("NEW_YEAR_CAKE_" + num(c.getCompoundOrEmpty("tag").getCompoundOrEmpty("ExtraAttributes"), "new_years_cake"));
+         }
+      }
       return Math.max(0, base + price);
    }
 
@@ -563,6 +578,13 @@ public final class SkyNetworth {
       }
       if (skin != null && SOULBOUND_PETS.contains(type)) {
          price += pNew("PET_SKIN_" + skin) * aw("soulboundPetSkins");
+      }
+      if (type.equals("PRECURSOR_DRONE") && pet.get("extra") instanceof JsonObject extra) {
+         for (String k : extra.keySet()) {
+            if (k.endsWith("_mod") && !extra.get(k).isJsonNull()) {
+               price += p(k.substring(0, k.length() - 4).toUpperCase(Locale.ROOT));
+            }
+         }
       }
       int candy = pet.has("candyUsed") ? pet.get("candyUsed").getAsInt() : 0;
       if (candy > 0 && !CANDY_BLOCKED.contains(type) && exp - candy * 1_000_000.0 < xpMax) {

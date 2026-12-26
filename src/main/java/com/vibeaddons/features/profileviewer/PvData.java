@@ -99,7 +99,7 @@ record PvData(String name, String uuid, List<PvProfile> profiles) {
                String id = PvProfile.text(p, "profile_id"), cute = PvProfile.text(p, "cute_name"), mode = PvProfile.text(p, "game_mode");
                out.add(new PvProfile(id == null ? "" : id, cute == null ? "Unknown" : cute, mode == null ? "normal" : mode,
                   p.get("selected") instanceof JsonPrimitive s && s.getAsBoolean(), members.size(),
-                  PvProfile.at(p, "banking.balance") instanceof JsonPrimitive b ? b.getAsDouble() : -1, member));
+                  PvProfile.at(p, "banking.balance") instanceof JsonPrimitive b ? b.getAsDouble() : -1, uuid, member));
             }
          }
       }

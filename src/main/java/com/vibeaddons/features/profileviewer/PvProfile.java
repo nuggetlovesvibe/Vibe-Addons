@@ -23,14 +23,19 @@ import net.minecraft.world.item.ItemStack;
  * unpacked on the loading thread; stacks and prices are made on the client thread, a few milliseconds per frame.
  */
 final class PvProfile {
-   /** A place items are kept. pageSize splits it in the "where" text (0 = one page). */
-   record Box(String category, String where, String path, int pageSize) {
+   /**
+    * A place items are kept. category is its part of the networth, pageSize splits it in the "where" text (0 = one page) and tab is the
+    * Items page it's on, or null if it isn't on one.
+    */
+   record Box(String category, String where, String path, int pageSize, String tab) {
+      Box(String category, String where, String path, int pageSize) {
+         this(category, where, path, pageSize, category);
+      }
    }
 
    record Found(ItemStack stack, String where) {
    }
 
-   private static final String[] ESSENCE = {"WITHER", "SPIDER", "UNDEAD", "DRAGON", "GOLD", "DIAMOND", "ICE", "CRIMSON"};
 
    final String id;
    final String cute;
@@ -39,6 +44,7 @@ final class PvProfile {
    final int members;
    /** Coins in the bank, or -1 when the player hides it. */
    final double bank;
+   private final String uuid;
    private final JsonObject member;
    private final List<Box> boxes = new ArrayList<>();
    private final Map<String, List<CompoundTag>> tags = new ConcurrentHashMap<>();
@@ -47,27 +53,38 @@ final class PvProfile {
    private final Map<ItemStack, Integer> rarities = new IdentityHashMap<>();
    private int builtFor = -1;
 
-   PvProfile(String id, String cute, String mode, boolean selected, int members, double bank, JsonObject member) {
+   PvProfile(String id, String cute, String mode, boolean selected, int members, double bank, String uuid, JsonObject member) {
       this.id = id;
       this.cute = cute;
       this.mode = mode;
       this.selected = selected;
       this.members = members;
       this.bank = bank;
+      this.uuid = uuid;
       this.member = member;
-      this.boxes.add(new Box("Armor", "Wearing", "inventory.inv_armor.data", 0));
-      this.boxes.add(new Box("Equipment", "Equipment", "inventory.equipment_contents.data", 0));
+      this.boxes.add(new Box("Armor", "Wearing", "inventory.inv_armor.data", 0, "Inventory"));
+      this.boxes.add(new Box("Equipment", "Equipment", "inventory.equipment_contents.data", 0, "Inventory"));
       this.boxes.add(new Box("Inventory", "Inventory", "inventory.inv_contents.data", 0));
       this.boxes.add(new Box("Ender Chest", "Ender Chest", "inventory.ender_chest_contents.data", 45));
       this.obj("inventory.backpack_contents").keySet().stream().sorted(java.util.Comparator.comparingInt(PvProfile::number))
          .forEach(k -> this.boxes.add(new Box("Backpacks", "Backpack " + (number(k) + 1), "inventory.backpack_contents." + k + ".data", 0)));
-      this.boxes.add(new Box("Wardrobe", "Wardrobe", "inventory.wardrobe_contents.data", 36));
+      // The backpack items themselves, which can be worth millions.
+      this.obj("inventory.backpack_icons").keySet().forEach(k -> this.boxes.add(new Box("Backpacks", "Backpack " + (number(k) + 1), "inventory.backpack_icons." + k + ".data", 0, null)));
+      this.boxes.add(new Box("Wardrobe", "Wardrobe", this.obj("loadout.armor").isEmpty() ? "inventory.wardrobe_contents.data" : "loadout.armor", 36));
+      this.boxes.add(new Box("Equipment", "Equipment Sets", "loadout.equipment", 36, "Wardrobe"));
       this.boxes.add(new Box("Accessories", "Accessory Bag", "inventory.bag_contents.talisman_bag.data", 0));
       this.boxes.add(new Box("Vault", "Personal Vault", "inventory.personal_vault_contents.data", 0));
       this.boxes.add(new Box("Bags", "Potion Bag", "inventory.bag_contents.potion_bag.data", 0));
       this.boxes.add(new Box("Bags", "Fishing Bag", "inventory.bag_contents.fishing_bag.data", 0));
       this.boxes.add(new Box("Bags", "Quiver", "inventory.bag_contents.quiver.data", 0));
       this.boxes.add(new Box("Bags", "Sack of Sacks", "inventory.bag_contents.sacks_bag.data", 0));
+      String[][] rare = {{"Candy Bag", "shared_inventory.candy_inventory_contents.data"}, {"Carnival Masks", "shared_inventory.carnival_mask_inventory_contents.data"},
+         {"Farming Toolkit", "garden_player_data.farming_toolkit"}, {"Hunting Toolkit", "foraging.hunting_toolkit"}};
+      for (String[] r : rare) {
+         if (at(member, r[1]) != null) {
+            this.boxes.add(new Box("Bags", r[0], r[1], 0));
+         }
+      }
    }
 
    private static int number(String s) {
@@ -85,12 +102,17 @@ final class PvProfile {
       }
    }
 
-   private List<CompoundTag> tags(String path) {
-      return this.tags.computeIfAbsent(path, p -> PvItems.tags(this.str(p, null)));
+   List<CompoundTag> tags(String path) {
+      return this.tags.computeIfAbsent(path, p -> p.startsWith("loadout.") ? PvTags.loadout(this.member, p.substring(8))
+         : p.endsWith("_toolkit") ? PvTags.toolkit(this.obj(p)) : PvTags.tags(this.str(p, null)));
    }
 
-   List<Box> boxes(String category) {
-      return this.boxes.stream().filter(b -> b.category().equals(category)).toList();
+   List<Box> allBoxes() {
+      return this.boxes;
+   }
+
+   List<Box> boxes(String tab) {
+      return this.boxes.stream().filter(b -> tab.equals(b.tab())).toList();
    }
 
    // ----- reading -----
@@ -245,16 +267,16 @@ final class PvProfile {
       return out;
    }
 
-   /** Everything in one storage category with its worth, most valuable first. where limits it to one container. */
-   List<PvNetworth.Valued> valued(java.util.Set<String> categories, String where) {
+   /** Everything on one tab of the Items page with its worth, most valuable first. where limits it to one container. */
+   List<PvNetworth.Valued> valued(String tab, String where) {
       this.checkLooks();
-      String key = categories + where;
+      String key = tab + where;
       if (this.networth == null || this.valued != null && this.valuedFor.equals(key) && this.valuedAt == this.networth) {
          return this.networth == null ? List.of() : this.valued;
       }
       List<PvNetworth.Valued> out = new ArrayList<>();
       for (Box b : this.boxes) {
-         if (categories.contains(b.category()) && (where == null || b.where().equals(where))) {
+         if (tab.equals(b.tab()) && (where == null || b.where().equals(where))) {
             List<ItemStack> l = this.items(b.path());
             for (int i = 0; i < l.size(); i++) {
                double v = l.get(i).isEmpty() ? 0 : this.value(l.get(i));
@@ -287,6 +309,9 @@ final class PvProfile {
    private int slot;
    private boolean priced;
    private int newPrices;
+   private boolean museumCounted;
+   /** Something new to count: work the total out again behind the one shown. */
+   private boolean stale;
    private long waitingSince;
 
    PvNetworth networth() {
@@ -296,9 +321,16 @@ final class PvProfile {
    /** Works on the networth for at most a few milliseconds. Call once per frame. */
    void work() {
       this.checkLooks();
+      if (!this.museumCounted && this.museum() != null) {
+         // The museum comes with its own request, so it joins the total once it's here.
+         this.museumCounted = true;
+         this.boxes.addAll(this.museumBoxes);
+         this.found = null;
+         this.stale = this.networth != null && this.building == null && !this.museumBoxes.isEmpty();
+      }
       boolean sky = SkyNetworth.ready();
       int fresh = com.vibeaddons.features.itemvalue.ItemValue.newPrices();
-      if (this.networth != null && this.building == null && this.priced == sky && this.newPrices == fresh) {
+      if (this.networth != null && this.building == null && this.priced == sky && this.newPrices == fresh && !this.stale) {
          return;
       }
       if (!sky) {
@@ -316,11 +348,14 @@ final class PvProfile {
          if (this.priced != sky) {
             this.networth = null; // a late price for one new item redoes the total behind the old one instead
          }
+         if (this.priced != sky || this.newPrices != fresh) {
+            this.values.clear();
+         }
+         this.stale = false;
          this.newPrices = fresh;
          this.priced = sky;
          this.box = 0;
          this.slot = 0;
-         this.values.clear();
       }
       long end = System.nanoTime() + 3_000_000L;
       while (System.nanoTime() < end) {
@@ -348,8 +383,10 @@ final class PvProfile {
             n.add("Sacks", p.getAsDouble() * PvNetworth.price(e.getKey()));
          }
       }
-      for (String es : ESSENCE) {
-         n.add("Essence", this.num("currencies.essence." + es + ".current") * PvNetworth.price("ESSENCE_" + es));
+      for (Map.Entry<String, JsonElement> e : this.obj("currencies.essence").entrySet()) {
+         if (e.getValue() instanceof JsonObject o) {
+            n.add("Essence", num(o, "current") * PvNetworth.price("ESSENCE_" + e.getKey().toUpperCase(Locale.ROOT)));
+         }
       }
       for (JsonObject p : this.pets()) {
          n.add("Pets", petValue(p));
@@ -441,29 +478,63 @@ final class PvProfile {
    }
 
    /** This player's museum, null while loading; empty if there is none, it's hidden or it couldn't be loaded. */
-   JsonObject museum(String uuid) {
-      if (!this.museumAsked) {
+   JsonObject museum() {
+      if (!this.museumAsked && !this.museumDone) {
          this.museumAsked = true;
-         com.vibeaddons.features.partyfinder.HypixelStats.data("museum?profile=" + this.id, r -> {
-            this.museum = r == null ? new JsonObject() : obj(r, "members." + uuid);
-            this.museumDone = true;
-         });
+         com.vibeaddons.features.partyfinder.HypixelStats.data("museum?profile=" + this.id, this::museumAnswer);
       }
       return this.museumDone ? this.museum : null;
+   }
+
+   private static final int MUSEUM_PAGE = 45;
+   private volatile List<Box> museumBoxes = List.of();
+
+   /** Unpacks the donated items (on the thread that asked for them) into boxes for the networth and item search. */
+   void museumAnswer(JsonObject r) {
+      JsonObject m = r == null ? new JsonObject() : obj(r, "members." + this.uuid);
+      List<CompoundTag> donated = new ArrayList<>(), borrowed = new ArrayList<>();
+      for (Map.Entry<String, JsonElement> e : obj(m, "items").entrySet()) {
+         if (e.getValue() instanceof JsonObject o) {
+            // A borrowed item is in the player's own storage and counted there.
+            boolean out = o.get("borrowing") instanceof JsonPrimitive b && b.isBoolean() && b.getAsBoolean();
+            unpack(o, out ? borrowed : donated);
+         }
+      }
+      if (m.get("special") instanceof JsonArray special) {
+         for (JsonElement e : special) {
+            if (e instanceof JsonObject o) {
+               unpack(o, donated);
+            }
+         }
+      }
+      List<Box> out = new ArrayList<>();
+      for (int i = 0; i < donated.size(); i += MUSEUM_PAGE) {
+         String path = "museum." + i / MUSEUM_PAGE;
+         this.tags.put(path, donated.subList(i, Math.min(donated.size(), i + MUSEUM_PAGE)));
+         out.add(new Box("Museum", "Museum", path, 0, null));
+      }
+      this.tags.put("museum.borrowed", borrowed);
+      this.museumBoxes = out;
+      this.museum = m;
+      this.museumDone = true;
+   }
+
+   private static void unpack(JsonObject donation, List<CompoundTag> out) {
+      if (at(donation, "items.data") instanceof JsonPrimitive p) {
+         PvTags.tags(p.getAsString()).stream().filter(t -> !t.isEmpty()).forEach(out::add);
+      }
    }
 
    private List<ItemStack> museumItems;
 
    /** Donated items, most valuable first. */
-   List<ItemStack> museumItems(JsonObject museum) {
+   List<ItemStack> museumItems() {
       this.checkLooks();
       if (this.museumItems == null) {
          List<ItemStack> out = new ArrayList<>();
-         for (Map.Entry<String, JsonElement> e : obj(museum, "items").entrySet()) {
-            if (e.getValue() instanceof JsonObject o && at(o, "items.data") instanceof JsonPrimitive p) {
-               PvItems.decode(p.getAsString()).stream().filter(s -> !s.isEmpty()).forEach(out::add);
-            }
-         }
+         this.museumBoxes.forEach(b -> out.addAll(this.items(b.path())));
+         out.addAll(this.items("museum.borrowed"));
+         out.removeIf(ItemStack::isEmpty);
          out.sort((a, b) -> Double.compare(this.value(b), this.value(a)));
          this.museumItems = out;
       }

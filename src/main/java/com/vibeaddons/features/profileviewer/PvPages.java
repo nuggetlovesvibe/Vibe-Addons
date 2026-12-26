@@ -467,8 +467,7 @@ final class PvPages {
       };
       if (side) {
          PvNetworth nw = this.p.networth();
-         List<PvNetworth.Valued> l = this.p.valued(this.storage == 0 ? java.util.Set.of("Inventory", "Armor", "Equipment") : java.util.Set.of(STORAGE[this.storage]),
-            this.storage == 6 ? this.boxName() : null);
+         List<PvNetworth.Valued> l = this.p.valued(STORAGE[this.storage], this.storage == 6 ? this.boxName() : null);
          if (nw == null) {
             this.ui.card("Working out values...", x + gw + GAP, top, w - gw - GAP, 40);
          } else {
@@ -554,7 +553,7 @@ final class PvPages {
       if (pages.size() > 1) {
          for (int i = 0; i < pages.size(); i++) {
             int idx = i;
-            String label = this.storage == 6 ? names.get(i) : names.get(i).substring(names.get(i).lastIndexOf(' ') + 1);
+            String label = this.storage == 6 || this.storage == 3 ? names.get(i) : names.get(i).substring(names.get(i).lastIndexOf(' ') + 1);
             int pw = Math.max(20, this.ui.width(label) + 12);
             if (px + pw > x + w) {
                px = x;
@@ -1136,7 +1135,7 @@ final class PvPages {
 
    // ----- museum -----
    private int museum(int x, int y, int w) {
-      JsonObject m = this.p.museum(this.data.uuid());
+      JsonObject m = this.p.museum();
       if (m == null) {
          return this.message("Loading museum...", x, y, w);
       }
@@ -1148,7 +1147,7 @@ final class PvPages {
       this.ui.tile("Museum value", fmt(PvProfile.num(m, "value")), GOLD, -1, m.get("appraisal") instanceof JsonPrimitive b && b.getAsBoolean() ? "Appraised" : null, x, y, tw);
       this.ui.tile("Donated", String.valueOf(PvProfile.obj(m, "items").size()), GREEN, -1, "Items and armor sets", x + tw + GAP, y, tw);
       this.ui.tile("Special items", String.valueOf(special), PINK, -1, null, x + 2 * (tw + GAP), y, tw);
-      List<ItemStack> l = this.p.museumItems(m);
+      List<ItemStack> l = this.p.museumItems();
       int s = 20, cols = Math.max(1, (w - 14) / (s + 2)), h = 26 + (l.size() + cols - 1) / cols * (s + 2);
       this.ui.card("Donated items, most valuable first", x, y + TILE + GAP, w, h);
       this.ui.grid(this.p, l, cols, x + (w - cols * (s + 2) + 2) / 2, y + TILE + GAP + 20, s);

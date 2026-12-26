@@ -125,6 +125,9 @@ public record PlayerStats(double cata, double classAverage, long secrets, int ru
       for (String k : new String[]{"equipment_contents", "ender_chest_contents", "wardrobe_contents", "personal_vault_contents"}) {
          collect(owned, items(inv, k));
       }
+      if (m.has("loadout")) {
+         collect(owned, PvItems.wardrobe(m));
+      }
       JsonObject packs = obj(inv, "backpack_contents");
       for (String k : packs.keySet()) {
          collect(owned, items(packs, k));
