@@ -18,6 +18,8 @@ public final class RenderOptimiserConfig {
    public boolean hideFallingBlocks = false;
    public boolean hideLightning = false;
    public boolean hideBlindness = false;
+   /** On by default: nobody wants the screen wobble. Only applies while the module is on. */
+   public boolean hideNausea = true;
    public boolean hideFire = false;
    public boolean hideParticles = false;
    public boolean hidePotionBubbles = false;

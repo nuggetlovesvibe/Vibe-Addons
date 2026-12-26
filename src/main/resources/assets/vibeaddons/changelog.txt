@@ -5,6 +5,9 @@
 - Big Party Names: each teammate's class shows big above their name and their health big under it
 - Big Party Names and Teammate Highlight: new class colours. Mage blue, Tank green, Archer light red, Healer pink, Berserk deep red
 
+## 1.34.64
+- Render Optimiser: new "Hide nausea" option that removes the nausea screen wobble. It's on by default, so you only need Render Optimiser turned on
+
 ## 1.34.63
 - New module: Big Party Names (Dungeons). Shows your party members' names big and through walls, the same size however far away they are, so you can always see them in boss fights. Size, class colours, distance and boss-only are in its settings
 
