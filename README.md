@@ -131,7 +131,7 @@ The whole mod needs a license key. Make keys on the Vibe dashboard (License keys
 | Party Join Profile (`partyjoinprofile`) | Dungeons | Mini profile when someone joins your group: class, S / S+ times, magical power, secrets, armor and hotbar (stats need a Hypixel API key: `/vibe hypixelkey <key>`). |
 | Party Requirements (`partyrequirements`) | Dungeons | While you lead, kicks joiners below the floor's class level, Catacombs level, S+ time, secrets, magical power or item requirements. Optional duplicate class kick. Never kicks someone whose stats couldn't be loaded. |
 | Party Blacklist (`partyblacklist`) | Dungeons | Kicks blacklisted players when they join your group and warns you when you join theirs. `/vibe blacklist add <name> [reason]`, `remove`, `list`. |
-| Big Party Names (`bigpartynames`) | Dungeons | Your dungeon party's names, big and through walls, the same size on screen at any distance. Size, class colours, distance and boss-only options. |
+| Big Party Names (`bigpartynames`) | Dungeons | Your dungeon party's names, big and through walls, the same size on screen at any distance, with their class letter on top. Size, class letter, class colours, distance and boss-only options. |
 | Position Messages (`positionmessages`) | Dungeons | Sends a party message once per run when you reach a saved spot in a boss room. `/vibe posmsg add <message>`, `remove <number>`, `list`. |
 | Skyblock Kick (`skyblockkick`) | Misc | Countdown until you can rejoin SkyBlock after a kick, plus a warp cooldown timer. |
 | Screen Stretch (`screenstretch`) | Visual | Stretched resolution in game: 4:3, 5:4, 5:3, 16:10 or custom. Optionally keeps mod HUDs in place when the resolution or aspect ratio changes. |

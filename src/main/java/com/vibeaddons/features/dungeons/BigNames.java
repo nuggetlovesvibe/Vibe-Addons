@@ -42,8 +42,9 @@ public final class BigNames extends Feature {
          double size = Opts.n(ID, "size", DEFAULT_SIZE);
          boolean classColor = Opts.b(ID, "classcolor", true);
          boolean distance = Opts.b(ID, "distance", false);
-         // Teammate Highlight writes the class right above the head: sit on top of it.
-         double gap = PickedHelpers.Teammates.INSTANCE.isEnabled() ? 1.0 : 0.4;
+         boolean letter = Opts.b(ID, "letter", true);
+         // Teammate Highlight writes the class right above the head (unless the letter replaces it): sit on top of it.
+         double gap = PickedHelpers.Teammates.INSTANCE.isEnabled() && !letter ? 1.0 : 0.4;
          for (Player p : mc.level.players()) {
             Dungeon.Teammate t = teammate(p);
             if (t == null) {
@@ -52,10 +53,16 @@ public final class BigNames extends Feature {
             Vec3 head = p.getPosition(pt).add(0.0, p.getBbHeight() + gap, 0.0);
             double dist = head.distanceTo(cam);
             float scale = scale(size, dist);
-            int rgb = classColor ? Dungeon.classColor(t.clazz()) & 0xFFFFFF : 0xFFFFFF;
+            int cls = classRgb(t.clazz());
+            int rgb = classColor ? cls : 0xFFFFFF;
             String text = distance ? t.name() + " §7" + Math.round(dist) + "m" : t.name();
             // Text hangs down from its anchor, so raise it by its own height.
-            WorldBoxes.text(ctx, head.add(0.0, 9 * 0.025 * scale, 0.0), text, rgb, scale, true);
+            double line = 9 * 0.025 * scale;
+            WorldBoxes.text(ctx, head.add(0.0, line, 0.0), text, rgb, scale, true);
+            String l = letter ? classLetter(t.clazz()) : "";
+            if (!l.isEmpty()) {
+               WorldBoxes.text(ctx, head.add(0.0, line * 2.1, 0.0), l, cls, scale, true);
+            }
          }
       });
    }
@@ -63,6 +70,31 @@ public final class BigNames extends Feature {
    /** World scale that keeps the name as large on screen as a nametag of this size seen from 10 blocks. */
    static float scale(double size, double distance) {
       return (float)(size * Math.max(distance, NEAR) / 10.0);
+   }
+
+   /** A, B, M, H or T; empty while the class isn't known. */
+   static String classLetter(String clazz) {
+      return switch (clazz == null ? "" : clazz) {
+         case "Archer", "Berserk", "Mage", "Healer", "Tank" -> clazz.substring(0, 1);
+         default -> "";
+      };
+   }
+
+   /** Name colours: Archer and Berserk are both red, light and deep. */
+   private static int classRgb(String clazz) {
+      return switch (clazz == null ? "" : clazz) {
+         case "Archer" -> 0xFF5555;
+         case "Berserk" -> 0xD81010;
+         case "Healer" -> 0xFF69C8;
+         case "Mage" -> 0x4D9BFF;
+         case "Tank" -> 0x55FF55;
+         default -> 0xAAAAAA;
+      };
+   }
+
+   /** True when the class letter is drawn, so Teammate Highlight leaves its own class text out. */
+   static boolean showsClass() {
+      return active() && Opts.b(ID, "letter", true);
    }
 
    private static boolean active() {
@@ -92,6 +124,7 @@ public final class BigNames extends Feature {
       return new OptsScreen(parent, this, s -> s
          .slider("size", "Name size", 1.0, 6.0, 0.25, DEFAULT_SIZE, v -> String.format(java.util.Locale.ROOT, "%.2fx", v))
          .toggle("boss", "Only in boss fights", false)
+         .toggle("letter", "Class letter above the name", true)
          .toggle("classcolor", "Class colours", true)
          .toggle("distance", "Show distance", false)
          .toggle("hidenormal", "Hide their normal nametag", true));
