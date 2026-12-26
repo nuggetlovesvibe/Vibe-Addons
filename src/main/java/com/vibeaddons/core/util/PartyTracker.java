@@ -43,6 +43,8 @@ public final class PartyTracker {
    public static final List<String> MEMBERS = new ArrayList<>();
    /** Who left or was removed from this party, yourself included once you leave, until they're back. */
    public static final Set<String> GONE = new HashSet<>();
+   /** Counts everyone who left or was removed, so others can tell that someone did. */
+   public static int departures;
    public static String leader;
    public static boolean inParty;
 
@@ -122,6 +124,7 @@ public final class PartyTracker {
    }
 
    private static void remove(String name) {
+      departures++;
       MEMBERS.remove(name);
       if (MEMBERS.isEmpty()) {
          disband();

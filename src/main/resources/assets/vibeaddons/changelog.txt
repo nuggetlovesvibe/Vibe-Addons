@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.74
+- Party Queue Display: "Group is full!" goes away when someone leaves, and the missing classes show again
+
 ## 1.34.73
 - Teleport Maze solver: fixed it not showing anything in some runs. It now finds the maze by its pads instead of relying on the room being recognised, and keeps looking until all of them have loaded
 - Teleport Maze solver: teleports still count when you've already run past the pad because of ping
