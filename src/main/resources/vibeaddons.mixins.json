@@ -87,6 +87,7 @@
 		"nametags.NameTagDisplayMixin",
 		"nametags.ArmorStandNameMixin",
 		"scrolltooltips.TooltipPositionMixin",
+		"itemvalue.HoveredStackMixin",
 		"customitems.DyedItemColorMixin",
 		"customitems.DataComponentHolderMixin",
 		"customitems.ItemModelResolverMixin",
