@@ -37,6 +37,45 @@ class ItemToolsTest {
    }
 
    @Test
+   void accessoryCost() {
+      Map<String, Double> listed = new java.util.HashMap<>(Map.of("ARTIFACT", 11_300_000.0, "RING", 1_300_000.0, "TALISMAN", 0.0));
+      Map<String, Double> usual = Map.of("ARTIFACT", 11_400_000.0, "RING", 1_200_000.0, "TALISMAN", 500.0);
+      AccessoryCost.Prices p = new AccessoryCost.Prices() {
+         public double bazaar(String id) {
+            return id.equals("DUST") ? 10 : 0;
+         }
+
+         public double listed(String id) {
+            return listed.getOrDefault(id, -1.0);
+         }
+
+         public double usual(String id) {
+            return usual.getOrDefault(id, 0.0);
+         }
+
+         public boolean soulbound(String id) {
+            return id.startsWith("BOUND");
+         }
+      };
+      Map<String, List<AccessoryCost.Craft>> crafts = Map.of(
+         "RING", List.of(new AccessoryCost.Craft(Map.of("TALISMAN", 8.0), 1)),
+         "ARTIFACT", List.of(new AccessoryCost.Craft(Map.of("RING", 9.0), 1)),
+         "BOUND", List.of(new AccessoryCost.Craft(Map.of("RING", 4.0, "DUST", 5.0), 1)));
+      java.util.function.Function<String, List<AccessoryCost.Craft>> r = id -> crafts.getOrDefault(id, List.of());
+      // The lowest BIN, never 9 rings of 8 talismans at 500 each.
+      assertEquals(new AccessoryCost.Cost(11_300_000, false, false, false), new AccessoryCost(p, r, Set.of()).of("ARTIFACT"));
+      assertEquals(new AccessoryCost.Cost(0, false, false, true), new AccessoryCost(p, r, Set.of()).of("TALISMAN"));
+      assertEquals(new AccessoryCost.Cost(5_200_050, true, false, false), new AccessoryCost(p, r, Set.of()).of("BOUND"));
+      // Owning one ring makes one free, not all four.
+      assertEquals(3_900_050, new AccessoryCost(p, r, Set.of("RING")).of("BOUND").coins());
+      // Not listed and its parts aren't either: no price.
+      listed.put("RING", 0.0);
+      assertEquals(new AccessoryCost.Cost(0, false, false, true), new AccessoryCost(p, r, Set.of()).of("RING"));
+      listed.remove("ARTIFACT");
+      assertEquals(new AccessoryCost.Cost(11_400_000, false, true, false), new AccessoryCost(p, r, Set.of()).of("ARTIFACT"));
+   }
+
+   @Test
    void accessoryTiers() {
       Map<String, List<String>> up = Map.of("RING", List.of("ARTIFACT"), "TALISMAN", List.of("RING"), "ARTIFACT", List.of("RELIC"));
       Set<String> known = Set.of("TALISMAN", "RING", "ARTIFACT");

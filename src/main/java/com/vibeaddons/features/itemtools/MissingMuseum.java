@@ -240,7 +240,7 @@ public final class MissingMuseum extends Feature {
          this.donated = done.size();
          this.total = c.xp.size();
          Map<String, String> where = ItemStore.whereAll();
-         BuyCost costs = new BuyCost(Set.of());
+         BuyCost costs = new BuyCost();
          List<Entry> list = new ArrayList<>();
          for (Map.Entry<String, Integer> e : c.xp.entrySet()) {
             String id = e.getKey();
