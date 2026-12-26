@@ -53,6 +53,8 @@ public final class ItemStore {
       /** Accessory Power, 0 for anything else. */
       int power;
       boolean recomb;
+      /** An accessory whose requirement you don't meet: it gives no power until you do. */
+      boolean locked;
    }
 
    static final class Place {
@@ -310,7 +312,7 @@ public final class ItemStore {
             places.remove(key);
             changed();
          }
-      } else if (old == null || !same(old.items, p.items)) {
+      } else if (old == null || old.pages != p.pages || !same(old.items, p.items)) {
          places.put(key, p);
          changed();
       }
@@ -372,7 +374,19 @@ public final class ItemStore {
       it.recomb = ItemData.tag(st).getIntOr("rarity_upgrades", 0) > 0;
       List<String> lore = ItemData.lore(st);
       it.power = power(lore);
+      it.locked = it.power > 0 && locked(lore);
       return it;
+   }
+
+   /** Whether the item says you're missing its requirement ("☠ Requires Zombie Slayer 6."). */
+   static boolean locked(List<String> lore) {
+      for (String l : lore) {
+         String s = Skyblock.strip(l).trim();
+         if (s.startsWith("☠ Requires ") || s.startsWith("❣ Requires ")) {
+            return true;
+         }
+      }
+      return false;
    }
 
    /** Accessory Power of an item from its lore (the printed number, else by rarity), 0 when it isn't an accessory. */
@@ -433,7 +447,7 @@ public final class ItemStore {
       for (int i = 0; i < a.size(); i++) {
          Item x = a.get(i);
          Item y = b.get(i);
-         if (x.count != y.count || x.power != y.power || x.recomb != y.recomb || !x.id.equals(y.id) || !x.name.equals(y.name)) {
+         if (x.count != y.count || x.power != y.power || x.recomb != y.recomb || x.locked != y.locked || !x.id.equals(y.id) || !x.name.equals(y.name)) {
             return false;
          }
       }

@@ -221,6 +221,8 @@ public final class MissingAccessories extends Feature {
    private static final class Deals extends RowScreen {
       private int power;
       private int pages;
+      /** Accessories in the bag that give nothing yet, because you don't meet their requirement. */
+      private int locked;
       /** Bag pages the mod hasn't read yet (unopened since the bag grew, or empty). */
       private final List<Integer> unread = new ArrayList<>();
       /** Families whose lower tiers are dropped down. */
@@ -235,6 +237,9 @@ public final class MissingAccessories extends Feature {
          List<String> out = new ArrayList<>();
          out.add(this.pages == 0 ? "§cOpen your Accessory Bag once (every page) so the mod knows what you have"
             : "§7Accessory Power from your bag: §6" + this.power + " §8(" + this.pages + (this.pages == 1 ? " page" : " pages") + " read)");
+         if (this.locked > 0) {
+            out.add("§e" + this.locked + (this.locked == 1 ? " accessory gives" : " accessories give") + " no power: requirement not met");
+         }
          if (!this.unread.isEmpty()) {
             StringBuilder sb = new StringBuilder();
             this.unread.forEach(n -> sb.append(sb.isEmpty() ? "" : ", ").append(n));
@@ -298,7 +303,8 @@ public final class MissingAccessories extends Feature {
             }
          }
          // Only the bag gives power; accessories in your inventory count as owned, but not here.
-         this.power = best.values().stream().mapToInt(i -> i.power).sum();
+         this.power = best.values().stream().mapToInt(i -> i.locked ? 0 : i.power).sum();
+         this.locked = (int) best.values().stream().filter(i -> i.locked).count();
          ItemStore.inventory().items.forEach(i -> own(cat, i, best, owned));
          Map<String, String> where = ItemStore.whereAll();
          AccessoryCost costs = new AccessoryCost(PRICES, MissingAccessories::crafts, owned);

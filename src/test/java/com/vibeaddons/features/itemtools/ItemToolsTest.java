@@ -76,6 +76,12 @@ class ItemToolsTest {
    }
 
    @Test
+   void accessoryRequirement() {
+      assertTrue(ItemStore.locked(List.of("§7Accessory Power: §6+5", "§4☠ §cRequires §5Zombie Slayer 6§c.", "§a§lUNCOMMON ACCESSORY")));
+      assertFalse(ItemStore.locked(List.of("§7Accessory Power: §6+5", "§7Requires quest progress!", "§a§lUNCOMMON ACCESSORY")));
+   }
+
+   @Test
    void accessoryTiers() {
       Map<String, List<String>> up = Map.of("RING", List.of("ARTIFACT"), "TALISMAN", List.of("RING"), "ARTIFACT", List.of("RELIC"));
       Set<String> known = Set.of("TALISMAN", "RING", "ARTIFACT");
