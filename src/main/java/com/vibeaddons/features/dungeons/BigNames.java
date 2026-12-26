@@ -9,6 +9,7 @@ import com.vibeaddons.core.util.Dungeon;
 import com.vibeaddons.core.util.SafeEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -42,20 +43,33 @@ public final class BigNames extends Feature {
          double size = Opts.n(ID, "size", DEFAULT_SIZE);
          boolean classColor = Opts.b(ID, "classcolor", true);
          boolean distance = Opts.b(ID, "distance", false);
-         // Teammate Highlight writes the class right above the head: sit on top of it.
-         double gap = PickedHelpers.Teammates.INSTANCE.isEnabled() ? 1.0 : 0.4;
+         boolean showClass = Opts.b(ID, "class", true);
+         boolean health = Opts.b(ID, "health", true);
+         // Teammate Highlight writes the class right above the head (unless the big one replaces it): sit on top of it.
+         double gap = PickedHelpers.Teammates.INSTANCE.isEnabled() && !showClass ? 1.0 : 0.4;
          for (Player p : mc.level.players()) {
             Dungeon.Teammate t = teammate(p);
             if (t == null) {
                continue;
             }
-            Vec3 head = p.getPosition(pt).add(0.0, p.getBbHeight() + gap, 0.0);
-            double dist = head.distanceTo(cam);
+            Vec3 at = p.getPosition(pt).add(0.0, p.getBbHeight() + gap, 0.0);
+            double dist = at.distanceTo(cam);
             float scale = scale(size, dist);
-            int rgb = classColor ? Dungeon.classColor(t.clazz()) & 0xFFFFFF : 0xFFFFFF;
+            int cls = classRgb(t.clazz());
+            int rgb = classColor ? cls : 0xFFFFFF;
             String text = distance ? t.name() + " §7" + Math.round(dist) + "m" : t.name();
-            // Text hangs down from its anchor, so raise it by its own height.
-            WorldBoxes.text(ctx, head.add(0.0, 9 * 0.025 * scale, 0.0), text, rgb, scale, true);
+            // Lines stack up from the head. Text hangs down from its anchor, so each is raised by its own height.
+            double line = 10 * 0.025 * scale;
+            Component hp = health ? p.belowNameDisplay() : null;
+            if (hp != null) {
+               at = at.add(0.0, line, 0.0);
+               WorldBoxes.text(ctx, at, hp, 0xFFFFFF, scale, true);
+            }
+            at = at.add(0.0, line, 0.0);
+            WorldBoxes.text(ctx, at, text, rgb, scale, true);
+            if (showClass && !t.clazz().isEmpty()) {
+               WorldBoxes.text(ctx, at.add(0.0, line, 0.0), t.clazz(), cls, scale, true);
+            }
          }
       });
    }
@@ -63,6 +77,23 @@ public final class BigNames extends Feature {
    /** World scale that keeps the name as large on screen as a nametag of this size seen from 10 blocks. */
    static float scale(double size, double distance) {
       return (float)(size * Math.max(distance, NEAR) / 10.0);
+   }
+
+   /** Name colours: Archer and Berserk are both red, light and deep. */
+   static int classRgb(String clazz) {
+      return switch (clazz == null ? "" : clazz) {
+         case "Archer" -> 0xFF5555;
+         case "Berserk" -> 0xD81010;
+         case "Healer" -> 0xFF69C8;
+         case "Mage" -> 0x4D9BFF;
+         case "Tank" -> 0x55FF55;
+         default -> 0xAAAAAA;
+      };
+   }
+
+   /** True when the class name is drawn big, so Teammate Highlight leaves its own class text out. */
+   static boolean showsClass() {
+      return active() && Opts.b(ID, "class", true);
    }
 
    private static boolean active() {
@@ -92,6 +123,8 @@ public final class BigNames extends Feature {
       return new OptsScreen(parent, this, s -> s
          .slider("size", "Name size", 1.0, 6.0, 0.25, DEFAULT_SIZE, v -> String.format(java.util.Locale.ROOT, "%.2fx", v))
          .toggle("boss", "Only in boss fights", false)
+         .toggle("class", "Class above the name", true)
+         .toggle("health", "Health under the name", true)
          .toggle("classcolor", "Class colours", true)
          .toggle("distance", "Show distance", false)
          .toggle("hidenormal", "Hide their normal nametag", true));

@@ -76,10 +76,10 @@ public final class PickedHelpers {
                   if (p == mc.player) continue;
                   Dungeon.Teammate t = Dungeon.teammate(p.getGameProfile().name());
                   if (t == null || t.dead()) continue;
-                  int col = Dungeon.classColor(t.clazz()) | 0xFF000000;
+                  int col = BigNames.classRgb(t.clazz()) | 0xFF000000;
                   AABB box = p.getBoundingBox().move(p.getPosition(pt).subtract(p.position()));
                   WorldBoxes.outline(ctx, box, col, 2.0F, true);
-                  WorldBoxes.text(ctx, p.getPosition(pt).add(0, p.getBbHeight() + 0.9, 0), t.clazz(), col & 0xFFFFFF, 1.0F, true);
+                  if (!BigNames.showsClass()) WorldBoxes.text(ctx, p.getPosition(pt).add(0, p.getBbHeight() + 0.9, 0), t.clazz(), col & 0xFFFFFF, 1.0F, true);
                }
             } catch (Throwable ignored) {
             }
