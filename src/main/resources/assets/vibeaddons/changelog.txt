@@ -6,6 +6,14 @@
 - Party tracking: also notices people who left without a chat message, the next time you change worlds
 - The automatic party check no longer shows the member list in chat
 
+## 1.34.76
+- Score Calculator: Paul's +10 (EZPZ) is added by itself while he's mayor. The setting is now Auto / On / Off, use On for Jerry's Perkpocalypse
+- Score Calculator: the Mimic's +2 counts without having Mimic Detection turned on
+- Score Calculator: fixed time and cleared % not being read when Hypixel's sidebar splits the line, and the score dipping right after blood is done
+- Score Calculator: "Secrets for 300" now assumes you'll finish the remaining rooms and puzzles
+- Mimic Detection: walking away from the Mimic no longer counts as killing it
+- /vibe dungeondebug shows everything the score is made of
+
 ## 1.34.75
 - Party Queue Display: "Group is full!" goes away when someone leaves, and the missing classes show again
 

@@ -68,9 +68,8 @@ public final class MoreHelpers {
    /** Mimic Detection: tells you (and your party) when the Mimic dies. */
    public static final class Mimic extends Feature {
       public static final Mimic INSTANCE = new Mimic();
-      private final Set<Integer> seen = new HashSet<>();
-      private boolean done;
-      /** Set when we saw the Mimic die this run; read by Score Calculator. */
+      private final Set<Entity> seen = new HashSet<>();
+      /** Set when we saw the Mimic die this run; read by Score Calculator, so it is tracked for that too. */
       static boolean killed;
       private Object level;
 
@@ -94,36 +93,44 @@ public final class MoreHelpers {
       }
 
       private void announce(String title, String party) {
-         this.done = true;
          killed = true;
+         if (!this.isEnabled()) return;
          HudMessage.show(title, 2500L);
          if (Cfg.get().mimicParty) Chat.command("pc " + party);
+      }
+
+      private boolean wanted() {
+         return this.isEnabled() || com.vibeaddons.features.quoi.ScoreCalculator.INSTANCE.isEnabled();
       }
 
       @Override
       public void init() {
          ChatBus.listen((msg, overlay) -> {
-            if (overlay || !this.isEnabled() || this.done || !Dungeon.inClear() || Dungeon.floor() < 6) return;
+            if (overlay || !this.wanted() || killed || !Dungeon.inClear() || Dungeon.floor() < 6) return;
             if (isCharm(Skyblock.strip(msg.getString()).trim())) this.announce("§c§lMIMIC CHARMED!", "Mimic Killed! (charmed)");
          });
          SafeEvents.END_CLIENT_TICK.register(mc -> {
-            if (mc.level != this.level || !this.isEnabled() || mc.level == null || mc.player == null || !Dungeon.inDungeon() || Dungeon.floor() < 6) {
+            if (mc.level != this.level || !this.wanted() || mc.level == null || mc.player == null || !Dungeon.inDungeon() || Dungeon.floor() < 6) {
                this.level = mc.level;
                this.seen.clear();
-               this.done = false;
                killed = false;
                return;
             }
-            if (this.done || mc.player.tickCount % 2 != 0) return;
-            for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(48), x -> x instanceof Zombie z && z.isBaby())) {
-               this.seen.add(e.getId());
+            if (killed || Dungeon.inBoss()) return;
+            if (mc.player.tickCount % 2 == 0) {
+               for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(48), x -> x instanceof Zombie z && z.isBaby())) {
+                  this.seen.add(e);
+               }
             }
-            for (int id : this.seen) {
-               Entity e = mc.level.getEntity(id);
-               if (e == null || !e.isAlive()) {
+            // Dead is not the same as gone: walking away also removes the entity.
+            for (java.util.Iterator<Entity> it = this.seen.iterator(); it.hasNext();) {
+               Entity e = it.next();
+               if (e instanceof Zombie z && z.isDeadOrDying()) {
                   this.announce("§c§lMIMIC KILLED!", "Mimic Killed!");
+                  this.seen.clear();
                   break;
                }
+               if (e.isRemoved()) it.remove();
             }
          });
       }
