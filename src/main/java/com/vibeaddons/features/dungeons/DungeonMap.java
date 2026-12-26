@@ -268,16 +268,13 @@ public final class DungeonMap extends Feature {
          label(g, font, r, forLeap);
       }
       if (!Dungeon.inBoss()) {
-         Mate self = null;
-         for (Mate m : QScan.MATES) {
-            if (m.self) {
-               self = m;
-            } else if (!m.dead) {
-               head(g, font, m, forLeap);
+         // You go on top, except when leaping: there you'd cover the teammate you want to click.
+         for (int pass = 0; pass < 2; pass++) {
+            for (Mate m : QScan.MATES) {
+               if (!m.dead && m.self == (forLeap == (pass == 0))) {
+                  head(g, font, m, forLeap);
+               }
             }
-         }
-         if (self != null && !self.dead) {
-            head(g, font, self, forLeap);
          }
       }
       g.pose().popMatrix();

@@ -138,10 +138,10 @@ public final class Dungeon {
       return inDungeon() && !inBoss();
    }
 
-   /** Party members from the tab list (yourself included). Cached for half a second. */
+   /** Party members in tab-list order (yourself included). Cached for a quarter of a second. */
    public static List<Teammate> teammates() {
       long now = System.currentTimeMillis();
-      if (now - teamAt < 500L) {
+      if (now - teamAt < 250L) {
          return team;
       }
       teamAt = now;
@@ -149,7 +149,7 @@ public final class Dungeon {
       try {
          Minecraft mc = Minecraft.getInstance();
          if (mc.getConnection() != null) {
-            for (PlayerInfo p : mc.getConnection().getOnlinePlayers()) {
+            for (PlayerInfo p : TabLines.infos()) {
                Component name = p.getTabListDisplayName();
                if (name == null) {
                   continue;

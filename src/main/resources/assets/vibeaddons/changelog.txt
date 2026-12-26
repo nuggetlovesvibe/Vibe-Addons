@@ -1,6 +1,12 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.67
+- Leap Menu map and Dungeon Map: teammates' heads no longer get mixed up. Far away players could be shown in each other's place, so clicking one could leap you to somebody else
+- Heads update every tick instead of a few times a second, jump straight to the new spot when someone leaps, and move the same at any FPS
+- Players the map has no position for are left off it instead of staying where they were last seen. They're still in the list under the map
+- Leap Menu map: shows who you're about to leap to, and your own head no longer covers a teammate's
+
 ## 1.34.66
 - Terminal Solvers: slots you already clicked no longer pop back up during lag. A click only counts as lost when the server is running normally and still didn't register it, and high ping gets a longer wait
 - Terminal Solvers: the menu no longer resets or shifts when the server re-sends the open terminal, and the normal chest no longer flashes when one terminal screen replaces another
