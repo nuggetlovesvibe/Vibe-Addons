@@ -10,6 +10,7 @@ import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.Chat;
 import com.vibeaddons.core.util.ChatBus;
 import com.vibeaddons.core.util.Dungeon;
+import com.vibeaddons.core.util.Mayor;
 import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.features.tunnelmaps.Area;
@@ -30,7 +31,6 @@ import net.minecraft.network.chat.Component;
  */
 public final class ScoreCalculator extends Feature {
    public static final ScoreCalculator INSTANCE = new ScoreCalculator();
-   private static final double[] SECRET_RATIO = {0.3, 0.3, 0.4, 0.5, 0.6, 0.7, 0.85, 1.0};
    private static final Pattern SECRETS = Pattern.compile("^Secrets Found: ([\\d.]+)%$");
    private static final Pattern SECRET_COUNT = Pattern.compile("^Secrets Found: (\\d+)$");
    private static final Pattern ROOMS = Pattern.compile("^Completed Rooms: (\\d+)$");
@@ -38,8 +38,9 @@ public final class ScoreCalculator extends Feature {
    private static final Pattern PUZZLE = Pattern.compile("^(\\w+(?: \\w+)*|\\?\\?\\?): \\[([✖✔✦])]");
    private static final Pattern DEATHS = Pattern.compile("^Team Deaths: (\\d+)$");
    private static final Pattern CRYPTS = Pattern.compile("^Crypts: (\\d+)$");
-   private static final Pattern CLEARED = Pattern.compile("Cleared: (\\d+)%");
-   private static final Pattern TIME = Pattern.compile("(?:Time(?: Elapsed)?|Elapsed): (?:(\\d+)h ?)?(?:(\\d+)m ?)?(?:(\\d+)s)?");
+   private static final String[] PAUL = {"Auto", "On", "Off"};
+   /** The Watcher's last line comes before the tab list counts the blood room. */
+   private static final long BLOOD_COUNT_MS = 6000L;
    private final Bubble bubble = new Bubble("★", () -> c().bubble, () -> c().bubblePos);
    private float secretsPct;
    private int secretsFound;
@@ -47,6 +48,7 @@ public final class ScoreCalculator extends Feature {
    private int cleared;
    private int puzzles;
    private int puzzlesDone;
+   private int puzzlesFailed;
    private int deaths;
    private int crypts;
    private int seconds;
@@ -54,6 +56,7 @@ public final class ScoreCalculator extends Feature {
    private boolean prince;
    private boolean bat;
    private boolean bloodDone;
+   private long bloodSaid;
    private boolean said270;
    private boolean said300;
    private boolean was;
@@ -100,6 +103,7 @@ public final class ScoreCalculator extends Feature {
       this.cleared = 0;
       this.puzzles = 0;
       this.puzzlesDone = 0;
+      this.puzzlesFailed = 0;
       this.deaths = 0;
       this.crypts = 0;
       this.seconds = 0;
@@ -107,6 +111,7 @@ public final class ScoreCalculator extends Feature {
       this.prince = false;
       this.bat = false;
       this.bloodDone = false;
+      this.bloodSaid = 0L;
       this.said270 = false;
       this.said300 = false;
    }
@@ -114,6 +119,7 @@ public final class ScoreCalculator extends Feature {
    private void read(Minecraft mc) {
       if (mc.getConnection() != null) {
          int done = 0;
+         int failed = 0;
          for (PlayerInfo p : mc.getConnection().getOnlinePlayers()) {
             Component n = p.getTabListDisplayName();
             if (n == null) {
@@ -133,73 +139,68 @@ public final class ScoreCalculator extends Feature {
                this.deaths = Integer.parseInt(m.group(1));
             } else if ((m = CRYPTS.matcher(s)).find()) {
                this.crypts = Integer.parseInt(m.group(1));
-            } else if ((m = PUZZLE.matcher(s)).find() && m.group(2).equals("✔")) {
-               done++;
+            } else if ((m = PUZZLE.matcher(s)).find()) {
+               if (m.group(2).equals("✔")) {
+                  done++;
+               } else if (m.group(2).equals("✖")) {
+                  failed++;
+               }
             }
          }
          this.puzzlesDone = done;
+         this.puzzlesFailed = failed;
       }
       for (String raw : Area.sidebarLines()) {
-         String s = Skyblock.strip(raw).trim();
-         Matcher m;
-         if ((m = CLEARED.matcher(s)).find()) {
-            this.cleared = Integer.parseInt(m.group(1));
-         } else if ((m = TIME.matcher(s)).find() && s.contains(":")) {
-            int h = m.group(1) == null ? 0 : Integer.parseInt(m.group(1));
-            int mi = m.group(2) == null ? 0 : Integer.parseInt(m.group(2));
-            int se = m.group(3) == null ? 0 : Integer.parseInt(m.group(3));
-            if (h + mi + se > 0) {
-               this.seconds = h * 3600 + mi * 60 + se;
+         String s = Skyblock.strip(raw);
+         int pct = ScoreMath.cleared(s);
+         if (pct >= 0) {
+            if (this.bloodSaid != 0L && pct != this.cleared) {
+               this.bloodDone = true;
             }
+            this.cleared = pct;
+            continue;
          }
+         int secs = ScoreMath.elapsed(s);
+         if (secs > 0) {
+            this.seconds = secs;
+         }
+      }
+      if (this.bloodSaid != 0L && System.currentTimeMillis() - this.bloodSaid > BLOOD_COUNT_MS) {
+         this.bloodDone = true;
       }
    }
 
-   private static int speed(int floor, boolean master, int secs) {
-      int limit = master ? (floor == 6 ? 600 : floor == 7 ? 840 : 480) : (floor == 4 || floor == 6 ? 720 : floor == 7 ? 840 : 600);
-      if (secs <= limit) {
-         return 100;
-      }
-      double pct = (secs - limit) * 100.0 / limit;
-      double cut = 0;
-      double[][] steps = {{20, 2.0}, {20, 3.5}, {10, 4.0}, {10, 5.0}};
-      for (double[] st : steps) {
-         double part = Math.max(0, Math.min(st[0], pct));
-         cut += part / st[1];
-         pct -= part;
-      }
-      cut += Math.max(0, pct) / 6.0;
-      return Math.max(0, (int)(100 - cut));
+   /** Paul's EZPZ perk: +10 on every run. */
+   private static boolean paul() {
+      return switch (c().paulMode) {
+         case 1 -> true;
+         case 2 -> false;
+         default -> Mayor.hasPerk("EZPZ");
+      };
+   }
+
+   private ScoreMath.Run run() {
+      int floor = Math.max(0, Dungeon.floor());
+      int bonus = Math.min(5, this.crypts) + (this.mimic && floor >= 6 ? 2 : 0) + (this.prince ? 1 : 0) + (this.bat ? 1 : 0) + (paul() ? 10 : 0);
+      return new ScoreMath.Run(floor, Dungeon.master(), this.secretsPct, this.secretsFound, this.rooms, this.cleared, this.bloodDone, Dungeon.inBoss(),
+         this.puzzles, this.puzzlesDone, this.puzzlesFailed, this.deaths, c().spiritPet, this.seconds, bonus);
    }
 
    public Score score() {
-      int floor = Math.max(0, Dungeon.floor());
-      boolean master = Dungeon.master();
-      double ratioNeed = master ? 1.0 : SECRET_RATIO[Math.min(7, floor)];
-      int total = this.cleared > 0 ? Math.max(this.rooms, Math.round(this.rooms * 100.0F / this.cleared)) : 36;
-      int completed = this.rooms + (this.bloodDone ? 0 : 1) + (Dungeon.inBoss() ? 0 : 1);
-      double ratio = total > 0 ? Math.max(0, Math.min(1, completed / (double)total)) : 0;
-      int secrets = (int)Math.max(0, Math.min(40, Math.floor(this.secretsPct / 100.0 / ratioNeed * 40.0)));
-      int puzzlePenalty = Math.max(0, this.puzzles - this.puzzlesDone) * 10;
-      int deathPenalty = Math.max(0, this.deaths * 2 - (c().spiritPet ? 1 : 0));
-      int skill = Math.max(20, Math.min(100, 20 + (int)Math.floor(ratio * 80) - puzzlePenalty - deathPenalty));
-      int bonus = Math.min(5, this.crypts) + (this.mimic && floor >= 6 ? 2 : 0) + (this.prince ? 1 : 0) + (this.bat ? 1 : 0) + (c().paul ? 10 : 0);
-      return new Score(secrets, (int)Math.floor(ratio * 60), skill, speed(floor, master, this.seconds), bonus);
+      return ScoreMath.score(this.run());
    }
 
-   /** Rough secrets still needed for 300, from the found count and percentage. */
-   private int secretsFor300(Score s) {
-      if (s.total() >= 300 || this.secretsPct <= 0) {
-         return 0;
+   /** For /vibe dungeondebug: every number the score is made of. */
+   public String describe() {
+      if (!this.isEnabled()) {
+         return "off";
       }
-      int totalSecrets = Math.round(this.secretsFound * 100.0F / this.secretsPct);
-      boolean master = Dungeon.master();
-      double need = master ? 1.0 : SECRET_RATIO[Math.min(7, Math.max(0, Dungeon.floor()))];
-      int points = 300 - (s.total() - s.secrets());
-      if (points > 40) {
-         return -1;
-      }
-      return Math.max(0, (int)Math.ceil(points / 40.0 * Math.ceil(totalSecrets * need)) - this.secretsFound);
+      Score s = this.score();
+      return s.total() + " = secrets " + s.secrets() + " + rooms " + s.rooms() + " + skill " + s.skill() + " + speed " + s.speed() + " + bonus " + s.bonus()
+         + " | secrets " + this.secretsFound + " (" + this.secretsPct + "%), rooms " + this.rooms + ", cleared " + this.cleared + "%, blood " + this.bloodDone
+         + ", puzzles " + this.puzzlesDone + "/" + this.puzzles + " (" + this.puzzlesFailed + " failed), deaths " + this.deaths + ", crypts " + this.crypts
+         + ", mimic " + this.mimic + ", prince " + this.prince + ", bat " + this.bat + ", time " + this.seconds + "s, paul " + paul()
+         + (c().paulMode != 0 ? " (set by hand)" : Mayor.known() ? " (auto)" : " (mayor not loaded yet)");
    }
 
    private void alert(String title, String sub, String party) {
@@ -233,7 +234,7 @@ public final class ScoreCalculator extends Feature {
                out.add("§7Skill §f" + s.skill() + " §7Speed §f" + s.speed() + " §7Bonus §f" + s.bonus());
             }
             if (c().secretsNeeded && !preview) {
-               int need = this.secretsFor300(s);
+               int need = s.total() >= 300 ? 0 : ScoreMath.secretsFor300(this.run());
                if (need > 0) {
                   out.add("§7Secrets for 300: §b" + need);
                }
@@ -287,7 +288,7 @@ public final class ScoreCalculator extends Feature {
          } else if (s.startsWith("A Prince falls. +1 Bonus Score")) {
             this.prince = true;
          } else if (s.equals("[BOSS] The Watcher: You have proven yourself. You may pass.")) {
-            this.bloodDone = true;
+            this.bloodSaid = System.currentTimeMillis();
          }
       });
    }
@@ -306,7 +307,8 @@ public final class ScoreCalculator extends Feature {
       public boolean sound = true;
       public String text270 = "270 score reached!";
       public String text300 = "300 score reached!";
-      public boolean paul = false;
+      /** 0 = ask Hypixel who is mayor, 1 = on, 2 = off. */
+      public int paulMode = 0;
       public boolean spiritPet = true;
       public Bubble.Style bubble = new Bubble.Style();
       public HudPos bubblePos = new HudPos(0.40F, 0.18F);
@@ -343,7 +345,7 @@ public final class ScoreCalculator extends Feature {
          this.rows.add(new Toggle("Background box", () -> c.box, v -> c.box = v));
          this.rows.add(new Slider("Box opacity", 0, 100, 1, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Header("Score rules"));
-         this.rows.add(new Toggle("Paul's EZPZ (+10 bonus)", () -> c.paul, v -> c.paul = v));
+         this.rows.add(new Dropdown("Paul's EZPZ (+10 bonus)", PAUL, () -> c.paulMode, v -> c.paulMode = v));
          this.rows.add(new Toggle("First death has a Spirit pet", () -> c.spiritPet, v -> c.spiritPet = v));
          this.rows.add(new Header("Alerts"));
          this.rows.add(new Toggle("270 alert", () -> c.alert270, v -> c.alert270 = v));

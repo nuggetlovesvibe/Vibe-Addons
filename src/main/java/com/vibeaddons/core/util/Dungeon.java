@@ -211,6 +211,7 @@ public final class Dungeon {
          t.append(m.name()).append(" (").append(m.clazz()).append(m.dead() ? ", dead" : "").append(") ");
       }
       Chat.mod("§7Teammates: §f" + (t.length() == 0 ? "none" : t.toString()));
+      Chat.mod("§7Score: §f" + com.vibeaddons.features.quoi.ScoreCalculator.INSTANCE.describe());
       Chat.mod("§7Map heads: §f" + com.vibeaddons.features.dungeons.qmap.QScan.describeMates());
       Minecraft mc = Minecraft.getInstance();
       if (mc.level != null && mc.player != null) {
