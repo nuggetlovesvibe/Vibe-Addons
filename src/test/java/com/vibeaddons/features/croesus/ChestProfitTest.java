@@ -6,9 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class ChestProfitTest {
@@ -36,86 +34,30 @@ class ChestProfitTest {
    }
 
    @Test
+   void namesTheEnchantOfABook() {
+      assertEquals("§d§lUltimate Wisdom I", ChestProfit.enchant(List.of("§8Combinable in Anvil", "", "§d§lUltimate Wisdom I", "§7Gain Intelligence.")));
+      assertEquals("§9Infinite Quiver VI", ChestProfit.enchant(List.of("§9Infinite Quiver VI", "§7Saves arrows.")));
+      assertNull(ChestProfit.enchant(List.of("§8Combinable in Anvil")));
+   }
+
+   @Test
    void otherItemsAreNotChests() {
       assertNull(read("Backpack", List.of("§7Contents", "§7Dirt")));
       assertNull(read("Obsidian", List.of("§7Cost", "§6100 Coins")));
    }
 
+   /** Lore as on Hypixel (nug's screenshot, Dec 26 2026). */
+   private static List<String> run(String opened, String kismet) {
+      return List.of("§eFloor VII", "", "§7Players:", " §bSomeone§f: §eTank §b(34)", "", "§7Completed: §b59 mins ago", "", opened,
+         "§8Chests expire in 2d 23h!", "", "§7Available Modifiers:", kismet, " §9Dungeon Chest Key", "", "§eClick to view chests!");
+   }
+
    @Test
    void readsRunsInTheList() {
-      assertEquals(false, CroesusRuns.opened(List.of("§7Floor VII", "", "§cNo Chests Opened!")));
-      assertEquals(false, CroesusRuns.opened(List.of("§8No chests opened yet!")));
-      assertEquals(true, CroesusRuns.opened(List.of("§7Floor VII", "§7Opened Chest: §5Obsidian")));
-      assertEquals(true, CroesusRuns.opened(List.of("§aNo more Chests to open!")));
-      assertNull(CroesusRuns.opened(List.of("§7Click to go back")));
-      assertEquals(0, CroesusRuns.cell(10));
-      assertEquals(27, CroesusRuns.cell(43));
-      assertEquals(-1, CroesusRuns.cell(9));
-      assertEquals(-1, CroesusRuns.cell(53));
-   }
-
-   private static Map<Integer, RunLog.Seen> menu(String... floors) {
-      Map<Integer, RunLog.Seen> m = new HashMap<>();
-      for (int i = 0; i < floors.length; i++) {
-         m.put(i, new RunLog.Seen(floors[i].replace("*", ""), floors[i].endsWith("*")));
-      }
-      return m;
-   }
-
-   @Test
-   void kismetStaysOnItsRun() {
-      RunLog log = new RunLog();
-      log.sync(menu("M7", "M6", "M7"), true);
-      assertTrue(log.markKismet(1));
-      assertFalse(log.markKismet(1));
-      assertFalse(log.sync(menu("M7", "M6", "M7"), true));
-
-      // A run the mod counted, and one it didn't.
-      log.finished();
-      log.sync(menu("M7", "M7", "M6", "M7"), true);
-      assertTrue(log.kismet(2));
-      log.sync(menu("F5", "M7", "M7", "M6", "M7"), true);
-      assertTrue(log.kismet(3));
-      assertFalse(log.kismet(2));
-
-      // The oldest expired, others got opened.
-      log.sync(menu("F5", "M7*", "M7", "M6*"), true);
-      assertTrue(log.kismet(3));
-      assertEquals(4, log.runs.size());
-   }
-
-   @Test
-   void identicalFloorsUseTheCountedRuns() {
-      RunLog log = new RunLog();
-      log.sync(menu("M7", "M7"), true);
-      log.markKismet(0);
-      log.finished();
-      log.finished();
-      log.markKismet(0); // rerolled in the dungeon itself
-      log.sync(menu("M7", "M7", "M7", "M7"), true);
-      assertTrue(log.kismet(0));
-      assertFalse(log.kismet(1));
-      assertTrue(log.kismet(2));
-   }
-
-   @Test
-   void countedRunThatNeverReachedCroesusIsDropped() {
-      RunLog log = new RunLog();
-      log.sync(menu("M7", "M6", "F5"), true);
-      log.markKismet(1);
-      log.finished();
-      log.sync(menu("M7", "M6", "F5"), true);
-      assertTrue(log.kismet(1));
-      assertEquals(3, log.runs.size());
-   }
-
-   @Test
-   void pagesKeepTheirPlace() {
-      RunLog log = new RunLog();
-      log.sync(menu("M7", "M6"), false);
-      log.sync(Map.of(28, new RunLog.Seen("F1", false)), true);
-      log.markKismet(28);
-      log.sync(menu("M5", "M7", "M6"), false);
-      assertTrue(log.kismet(29));
+      assertEquals(CroesusRuns.State.UNOPENED, CroesusRuns.state(run("§cNo chests opened yet!", " §8§mKismet Feather")));
+      assertEquals(CroesusRuns.State.UNOPENED_NO_KISMET, CroesusRuns.state(run("§cNo chests opened yet!", " §9Kismet Feather")));
+      assertEquals(CroesusRuns.State.OPENED, CroesusRuns.state(run("§7Opened Chest: §5Obsidian", " §9Kismet Feather")));
+      assertEquals(CroesusRuns.State.OPENED, CroesusRuns.state(List.of("§aNo more Chests to open!")));
+      assertNull(CroesusRuns.state(List.of("§7Click to go back")));
    }
 }

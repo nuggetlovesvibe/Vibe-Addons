@@ -63,13 +63,8 @@ public final class ChestProfit extends Feature {
 
    @Override
    public void init() {
-      CroesusRuns.init();
       ContainerHooks.SLOT_PRE.add(this::slotHighlight);
       ContainerHooks.SLOT_POST.add(this::slotLabel);
-      ContainerHooks.SLOT_INPUTS.add((s, slot, button, input) -> {
-         if (this.isEnabled() && this.scan(s).runs().containsKey(slot)) CroesusRuns.click(slot);
-         return false;
-      });
       // Same hook as Storage Value: drawn after the whole screen, beside the GUI.
       ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
          if (screen instanceof AbstractContainerScreen<?> cs) {
@@ -126,10 +121,7 @@ public final class ChestProfit extends Feature {
 
    private static Scan read(AbstractContainerScreen<?> s) {
       String title = strip(s.getTitle().getString());
-      if (isOpened(s, title)) {
-         CroesusRuns.chest(s);
-         return new Scan(opened(s, title), Map.of(), Map.of());
-      }
+      if (isOpened(s, title)) return new Scan(opened(s, title), Map.of(), Map.of());
       Map<Integer, Value> chests = new LinkedHashMap<>();
       for (Slot slot : s.getMenu().slots) {
          if (slot.container instanceof Inventory || !slot.hasItem()) continue;
@@ -284,6 +276,7 @@ public final class ChestProfit extends Feature {
    private static Panel opened(AbstractContainerScreen<?> s, String title) {
       List<Row> rows = new ArrayList<>();
       double value = 0, cost = 0;
+      int unknown = 0;
       for (Slot slot : s.getMenu().slots) {
          if (slot.container instanceof Inventory || !slot.hasItem()) continue;
          ItemStack st = slot.getItem();
@@ -295,24 +288,33 @@ public final class ChestProfit extends Feature {
          }
          if (name.equals("Close") || name.equals("Go Back") || name.startsWith("Reroll")) continue;
          List<String> lore = ItemData.lore(st);
-         boolean book = name.equals("Enchanted Book") && !lore.isEmpty();
+         String enchant = name.equals("Enchanted Book") ? enchant(lore) : null;
          Double p = null;
          String key = ItemValue.priceKey(st);
          if (key != null && !AMOUNT.matcher(name).matches()) { // "Wither Essence x20" is one item holding 20
-            double each = ItemValue.unitPrice(key, false);
-            if (each > 0) p = each * st.getCount();
+            Double each = known(key);
+            if (each != null) p = each * st.getCount();
          }
-         if (p == null) p = price(book ? lore.get(0) : ItemData.formatted(st.getHoverName()) + (st.getCount() > 1 ? " x" + st.getCount() : ""));
+         if (p == null) p = price(enchant != null ? enchant : ItemData.formatted(st.getHoverName()) + (st.getCount() > 1 ? " x" + st.getCount() : ""));
          if (p != null) value += p;
+         else unknown++;
          String shown = ItemData.formatted(st.getHoverName());
-         if (book) shown = lore.get(0); // name the enchant
+         if (enchant != null) shown = enchant;
          rows.add(new Row(shown + (st.getCount() > 1 ? " §8x" + st.getCount() : ""), p == null ? "§8?" : "§6" + short_(p)));
       }
       double profit = value - cost;
-      String sum = "§7Profit " + (profit >= 0 ? "§a" : "§c") + short_(profit);
+      String sum = "§7Profit " + (profit >= 0 ? "§a" : "§c") + short_(profit) + (unknown > 0 ? " §8(" + unknown + " unpriced)" : "");
       rows.add(new Row("§7Value", "§6" + short_(value)));
       rows.add(new Row("§7Cost", "§c" + short_(cost)));
       return new Panel(title, sum, rows);
+   }
+
+   /** The line naming a book's enchant, like "Ultimate Wisdom I". Dungeon books say "Combinable in Anvil" above it. */
+   static String enchant(List<String> lore) {
+      for (String l : lore) {
+         if (ROMAN.matcher(strip(l)).matches()) return l;
+      }
+      return null;
    }
 
    /** Croesus run page: one row per chest with its profit. */
@@ -380,9 +382,11 @@ public final class ChestProfit extends Feature {
       return p == null ? null : p * qty;
    }
 
+   /** Null when nothing knows the item. 0 when it's on the Bazaar but nobody is buying, like most low enchants. */
    private static Double known(String key) {
       double p = ItemValue.unitPrice(key, false);
-      return p > 0 ? p : null;
+      if (p > 0) return p;
+      return ItemValue.onBazaar(key) ? 0.0 : null;
    }
 
    /** Fallback name lookup through the NEU item repo, only when it is already loaded (Item List). */
