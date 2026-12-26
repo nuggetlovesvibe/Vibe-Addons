@@ -1,6 +1,10 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.77
+- New module: Big Hitboxes (Dungeons). Chests, levers, buttons and mushrooms get a bigger hitbox so they're easier to click. Each has its own toggle, levers and buttons have a size slider, and it only works in dungeons unless you turn that off
+- Big Hitboxes: wither essence and redstone key skulls can be made bigger too (off by default)
+
 ## 1.34.76
 - Score Calculator: Paul's +10 (EZPZ) is added by itself while he's mayor. The setting is now Auto / On / Off, use On for Jerry's Perkpocalypse
 - Score Calculator: the Mimic's +2 counts without having Mimic Detection turned on

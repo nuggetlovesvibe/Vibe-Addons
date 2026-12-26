@@ -9,7 +9,7 @@ GPL-3.0 (full text: features/quoi/LICENSE-GPL-3.0.txt and the other LICENSE-GPL-
   Auto Close Chest, Mining Ability Alert, Splits, Tick Timers, Score Calculator, Dungeon Map, F7 Devices,
   and the packet hook (mixin/core/PacketProcessorMixin).
   NoammAddons by Noamm9 (https://github.com/Noamm9/NoammAddons), GPL-3.0 since it left CC0.
-  Used in: Blood Camp Helper, Tick Timers (Maxor start), Clicked Secrets and Architect Draft (timings, ids and message formats).
+  Used in: Blood Camp Helper, Tick Timers (Maxor start), Clicked Secrets, Big Hitboxes and Architect Draft (timings, ids and message formats).
   Waypointer by Babbur (https://github.com/ethanrjs/waypointer), GPL-3.0-only.
   Used in: Waypoints (features/waypointer, its mixins and assets/waypointer).
 

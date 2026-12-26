@@ -109,7 +109,9 @@
 		"breaksounds.SoundLevelMixin",
 		"visuals.WeatherLightMixin",
 		"visuals.SkyCloudsMixin",
-		"visuals.HeldItemNameMixin"
+		"visuals.HeldItemNameMixin",
+		"bighitboxes.ClipContextMixin",
+		"bighitboxes.BlockOutlineMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

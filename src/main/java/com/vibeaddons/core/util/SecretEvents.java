@@ -15,6 +15,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.SkullBlockEntity;
@@ -65,6 +66,12 @@ public final class SecretEvents {
       return false;
    }
 
+   /** A wither essence or redstone key skull. */
+   public static boolean isSecretSkull(BlockGetter level, BlockPos pos) {
+      return level.getBlockEntity(pos) instanceof SkullBlockEntity s && s.getOwnerProfile() != null
+         && SKULL_OWNERS.contains(String.valueOf(s.getOwnerProfile().partialProfile().id()));
+   }
+
    private static void fire(Kind kind, BlockPos pos) {
       for (Listener l : LISTENERS) {
          try {
@@ -98,8 +105,7 @@ public final class SecretEvents {
                fire(Kind.CHEST, pos);
             } else if (b == Blocks.LEVER) {
                fire(Kind.LEVER, pos);
-            } else if ((b == Blocks.PLAYER_HEAD || b == Blocks.PLAYER_WALL_HEAD) && world.getBlockEntity(pos) instanceof SkullBlockEntity s
-               && s.getOwnerProfile() != null && SKULL_OWNERS.contains(String.valueOf(s.getOwnerProfile().partialProfile().id()))) {
+            } else if ((b == Blocks.PLAYER_HEAD || b == Blocks.PLAYER_WALL_HEAD) && isSecretSkull(world, pos)) {
                fire(Kind.SKULL, pos);
             }
          }
