@@ -4,7 +4,6 @@ import com.vibeaddons.core.util.Dungeon;
 import com.vibeaddons.core.util.ItemData;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.core.util.TabLines;
-import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
@@ -73,9 +72,9 @@ final class SelfLevels {
       if (!fromGame && r.stats().cata() >= 1) {
          setLevel((int)r.stats().cata());
       }
-      String c = r.stats().selectedClass();
+      String c = r.stats().className();
       if (PartyQueue.Saved.get().clazz.isEmpty() && !c.isEmpty()) {
-         PartyQueue.setClass(c.substring(0, 1).toUpperCase(Locale.ROOT) + c.substring(1));
+         PartyQueue.setClass(c);
       }
    }
 

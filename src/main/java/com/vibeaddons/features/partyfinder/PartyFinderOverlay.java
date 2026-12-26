@@ -276,10 +276,7 @@ public final class PartyFinderOverlay extends Feature {
          }
          // Only the visible part of a half-scrolled card is clickable.
          int t = Math.max(cy, y);
-         this.hits.add(new Hit(cx, t, cw, Math.min(cy + CARD_H, y + h) - t, () -> {
-            PartyQueue.clicked(e.party());
-            press(s, e.slot());
-         }));
+         this.hits.add(new Hit(cx, t, cw, Math.min(cy + CARD_H, y + h) - t, () -> press(s, e.slot())));
          this.card(g, f, e, cx, cy, cw, hover);
       }
       g.disableScissor();

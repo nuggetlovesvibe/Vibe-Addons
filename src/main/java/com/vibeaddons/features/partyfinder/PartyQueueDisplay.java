@@ -59,9 +59,11 @@ public final class PartyQueueDisplay extends Feature {
       out.add("§b§lParty Queue" + (floor >= 0 ? " §r§c" + FinderParty.floorName(floor, master) : "") + " §7" + members.size() + "/5 §8" + PlayerStats.time(Math.max(1000L, ms)));
       List<String> missing = new ArrayList<>(List.of(PartyFinderHelper.CLASSES));
       for (Member m : members) {
-         missing.remove(m.clazz());
-         String line = "§f" + m.name() + (m.clazz().isEmpty() ? " §8?" : " " + code(m.clazz()) + m.clazz() + (m.level() > 0 ? " §7" + m.level() : ""));
          HypixelStats.Result r = c.stats ? HypixelStats.peek(m.name()) : null;
+         // Someone who was in the party before it was queued: chat never said their class, but Hypixel's API does.
+         String clazz = m.clazz().isEmpty() && r != null && r.stats() != null ? r.stats().className() : m.clazz();
+         missing.remove(clazz);
+         String line = "§f" + m.name() + (clazz.isEmpty() ? " §8?" : " " + code(clazz) + clazz + (m.level() > 0 ? " §7" + m.level() : ""));
          if (r != null && r.stats() != null) {
             line += " §8| §7Cata §e" + String.format(Locale.ROOT, "%.1f", r.stats().cata());
          }
