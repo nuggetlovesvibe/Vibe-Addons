@@ -29,7 +29,7 @@ import net.minecraft.world.item.component.ItemLore;
  * source it uses (SkyHelperBot/Prices pricesV2.json), item data (stars, gem slots, categories) from Hypixel's items
  * resource. Same rules: base price, then each applied upgrade at its "application worth" share.
  */
-final class SkyNetworth {
+public final class SkyNetworth {
    private static final String PRICES = "https://raw.githubusercontent.com/SkyHelperBot/Prices/main/pricesV2.json";
    private static final String ITEMS = "https://api.hypixel.net/v2/resources/skyblock/items";
    private static volatile Map<String, Double> prices = Map.of();
@@ -115,18 +115,18 @@ final class SkyNetworth {
 
    private static final Map<String, Double> ENCHANTMENTS_WORTH = Map.of("COUNTER_STRIKE", 0.2, "BIG_BRAIN", 0.35, "ULTIMATE_INFERNO", 0.35, "OVERLOAD", 0.35,
       "ULTIMATE_SOUL_EATER", 0.35, "ULTIMATE_FATAL_TEMPO", 0.65);
-   private static final Map<String, List<String>> BLOCKED_ENCHANTMENTS = Map.of("BONE_BOOMERANG", List.of("OVERLOAD", "POWER", "ULTIMATE_SOUL_EATER"),
+   public static final Map<String, List<String>> BLOCKED_ENCHANTMENTS = Map.of("BONE_BOOMERANG", List.of("OVERLOAD", "POWER", "ULTIMATE_SOUL_EATER"),
       "DEATH_BOW", List.of("OVERLOAD", "POWER", "ULTIMATE_SOUL_EATER"), "GARDENING_AXE", List.of("REPLENISH"), "GARDENING_HOE", List.of("REPLENISH"),
       "ADVANCED_GARDENING_AXE", List.of("REPLENISH"), "ADVANCED_GARDENING_HOE", List.of("REPLENISH"));
-   private static final Set<String> STACKING = Set.of("EXPERTISE", "COMPACT", "ABSORB", "CULTIVATING", "CHAMPION", "HECATOMB", "TOXOPHILITE");
-   private static final Set<String> IGNORE_SILEX = Set.of("PROMISING_SPADE", "PROMISING_AXE");
+   public static final Set<String> STACKING = Set.of("EXPERTISE", "COMPACT", "ABSORB", "CULTIVATING", "CHAMPION", "HECATOMB", "TOXOPHILITE");
+   public static final Set<String> IGNORE_SILEX = Set.of("PROMISING_SPADE", "PROMISING_AXE");
    private static final String[] MASTER_STARS = {"FIRST_MASTER_STAR", "SECOND_MASTER_STAR", "THIRD_MASTER_STAR", "FOURTH_MASTER_STAR", "FIFTH_MASTER_STAR"};
    private static final Set<String> RECOMB_CATEGORIES = Set.of("ACCESSORY", "NECKLACE", "GLOVES", "BRACELET", "BELT", "CLOAK", "VACUUM");
    private static final Set<String> RECOMB_IDS = Set.of("DIVAN_HELMET", "DIVAN_CHESTPLATE", "DIVAN_LEGGINGS", "DIVAN_BOOTS", "FERMENTO_HELMET", "FERMENTO_CHESTPLATE",
       "FERMENTO_LEGGINGS", "FERMENTO_BOOTS", "SHADOW_ASSASSIN_CLOAK", "STARRED_SHADOW_ASSASSIN_CLOAK");
-   private static final Set<String> GEMSTONE_SLOTS = Set.of("COMBAT", "OFFENSIVE", "DEFENSIVE", "MINING", "UNIVERSAL", "CHISEL");
+   public static final Set<String> GEMSTONE_SLOTS = Set.of("COMBAT", "OFFENSIVE", "DEFENSIVE", "MINING", "UNIVERSAL", "CHISEL");
    private static final String[][] TURBO = {{"TURBO_GOURD", "6", "1"}, {"ENCHANTED_TURBO_GOURD", "7", "1"}};
-   private static final Map<String, String[][]> ENCHANT_UPGRADES = new HashMap<>();
+   public static final Map<String, String[][]> ENCHANT_UPGRADES = new HashMap<>();
 
    static {
       String[][] simple = {{"SCAVENGER", "GOLDEN_BOUNTY", "6"}, {"PESTERMINATOR", "PESTHUNTING_GUIDE", "6"}, {"LUCK_OF_THE_SEA", "GOLD_BOTTLE_CAP", "7"},
@@ -577,7 +577,7 @@ final class SkyNetworth {
    }
 
    // ---------------------------------------------------------------- tables (from skyhelper-networth constants)
-   static final Map<String, String> REFORGES = Map.ofEntries(
+   public static final Map<String, String> REFORGES = Map.ofEntries(
       Map.entry("stiff", "HARDENED_WOOD"),
       Map.entry("trashy", "OVERFLOWING_TRASH_CAN"),
       Map.entry("salty", "SALT_CUBE"),
@@ -671,7 +671,7 @@ final class SkyNetworth {
       Map.entry("knowledgeable", "WATERMENS_ENCYCLOPEDIA"),
       Map.entry("tangled", "GORDIAN_KNOT"),
       Map.entry("slippery", "BLADE_OIL"));
-   static final Map<String, List<String>> PRESTIGES = Map.ofEntries(
+   public static final Map<String, List<String>> PRESTIGES = Map.ofEntries(
       Map.entry("HOT_CRIMSON_CHESTPLATE", List.of("CRIMSON_CHESTPLATE")),
       Map.entry("HOT_CRIMSON_HELMET", List.of("CRIMSON_HELMET")),
       Map.entry("HOT_CRIMSON_LEGGINGS", List.of("CRIMSON_LEGGINGS")),

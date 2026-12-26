@@ -1,6 +1,10 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.61
+- New module: Estimated Item Value. Hover any item and a panel at the side breaks down what it's worth: the clean item, reforge, recombobulator, stars and master stars, hot and fuming potato books, Art of War, gems, scrolls, drill parts, skin, dye and every enchant, then the total. Anything nobody is selling says "no price". Move or resize it in Edit GUI
+- Estimated Item Value can show only while you hold a key (Left Alt by default, both in its settings)
+
 ## 1.34.60
 - Custom Sky costs much less FPS: aurora skips the parts with nothing to see, its Quality setting now works, and underground only plain colours are drawn
 - Screen Filters: glow is cheaper and looks the same

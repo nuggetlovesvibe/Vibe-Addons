@@ -59,6 +59,9 @@ public final class ItemValue extends Feature {
    /** lowercase plain item name → SkyBlock id (for menu items without an id, like sack contents). */
    private static volatile Map<String, String> names = Map.of();
    private static volatile java.util.Set<String> itemIds = java.util.Set.of();
+   private static final String[] UPGRADE_KEYS = {"category", "upgrade_costs", "gemstone_slots", "dungeon_item_conversion_cost", "prestige"};
+   /** id → what Hypixel's item list says about upgrading it ({@link #UPGRADE_KEYS} only). */
+   private static volatile Map<String, JsonObject> upgrades = Map.of();
    private static final java.util.regex.Pattern NEW_ID = java.util.regex.Pattern.compile(
       "(?!RUNE_|ENCHANTMENT_|NEW_YEAR_CAKE_|ESSENCE_|SHARD_|ATTRIBUTE_SHARD_|SKYBLOCK_)(?!.*_SKINNED_)[A-Z][A-Z0-9_]+");
    private static long motesAt;
@@ -126,6 +129,12 @@ public final class ItemValue extends Feature {
    private static boolean tooNew(String key) {
       refreshMotes();
       return !bins.isEmpty() && !bazaar.isEmpty() && !itemIds.isEmpty() && !itemIds.contains(key) && NEW_ID.matcher(key).matches();
+   }
+
+   /** Star costs, gem slots and category of an item, or null (unknown item, or the list hasn't loaded yet). */
+   static JsonObject upgradeInfo(String id) {
+      refreshMotes();
+      return upgrades.get(id);
    }
 
    /** Goes up when a new item gets its first price. */
@@ -207,6 +216,7 @@ public final class ItemValue extends Feature {
          Map<String, Double> out = new HashMap<>();
          Map<String, String> byName = new HashMap<>();
          java.util.Set<String> ids = new java.util.HashSet<>();
+         Map<String, JsonObject> ups = new HashMap<>();
          for (JsonElement e : GSON.fromJson(body, JsonObject.class).getAsJsonArray("items")) {
             JsonObject o = e.getAsJsonObject();
             if (!o.has("id")) {
@@ -214,6 +224,15 @@ public final class ItemValue extends Feature {
             }
             String id = o.get("id").getAsString();
             ids.add(id);
+            JsonObject up = new JsonObject();
+            for (String k : UPGRADE_KEYS) {
+               if (o.has(k)) {
+                  up.add(k, o.get(k));
+               }
+            }
+            if (up.size() > 0) {
+               ups.put(id, up);
+            }
             if (o.has("motes_sell_price")) {
                out.put(id, o.get("motes_sell_price").getAsDouble());
             }
@@ -224,6 +243,7 @@ public final class ItemValue extends Feature {
          motes = out;
          names = byName;
          itemIds = ids;
+         upgrades = ups;
       } catch (Exception ignored) {
          motesAt = System.currentTimeMillis() - 3_540_000L; // retry in a minute
       }
