@@ -4,6 +4,8 @@ import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.JsonConfig;
 import com.vibeaddons.core.util.Chat;
 import com.vibeaddons.core.util.ChatBus;
+import com.vibeaddons.core.util.ContainerHooks;
+import com.vibeaddons.core.util.Dungeon;
 import com.vibeaddons.core.util.ItemData;
 import com.vibeaddons.core.util.PartyTracker;
 import com.vibeaddons.core.util.Skyblock;
@@ -29,6 +31,8 @@ public final class PartyQueue {
    /** Called on the client thread when someone else joins your group. */
    static final List<Consumer<Member>> JOINED = new ArrayList<>();
    private static final Map<String, Member> CLASSES = new LinkedHashMap<>();
+   /** When chat last told us someone's class, which beats a Party Finder listing for a while. */
+   private static final Map<String, Long> CHAT_AT = new HashMap<>();
    private static final Map<String, Long> KICKED = new HashMap<>();
    private static boolean registered;
    private static boolean queued;
@@ -78,11 +82,63 @@ public final class PartyQueue {
                   readBuilder(s);
                } else if (title.equals("Catacombs Gate")) {
                   readClass(s);
+               } else if (title.equals("Party Finder")) {
+                  readListings(s);
+               }
+            }
+            if (mc.player != null && mc.player.tickCount % 40 == 0 && Dungeon.inDungeon()) {
+               // Remembered for when the same group queues again.
+               for (Dungeon.Teammate t : Dungeon.teammates()) {
+                  learn(new Member(t.name(), t.clazz(), 0));
                }
             }
          } catch (Throwable ignored) {
          }
       });
+      // Every way of clicking a party ends here, the overlay's cards included.
+      ContainerHooks.SLOT_INPUTS.add((s, slot, button, input) -> {
+         if (s.getTitle().getString().equals("Party Finder") && slot >= 0 && slot < s.getMenu().slots.size() - 36) {
+            FinderParty p = FinderParty.read(s.getMenu().slots.get(slot).getItem());
+            if (p != null) {
+               clicked(p);
+            }
+         }
+         return false;
+      });
+   }
+
+   /**
+    * Your own party's listing names everyone's class, also for people who were in the party before it was queued (chat
+    * never says theirs).
+    */
+   private static void readListings(AbstractContainerScreen<?> s) {
+      List<Slot> slots = s.getMenu().slots;
+      for (Slot slot : slots.subList(0, Math.max(0, slots.size() - 36))) {
+         FinderParty p = FinderParty.read(slot.getItem());
+         if (p == null || p.members().stream().noneMatch(m -> m.name().equalsIgnoreCase(self()))) {
+            continue;
+         }
+         for (Member m : p.members()) {
+            if (System.currentTimeMillis() - CHAT_AT.getOrDefault(m.name(), 0L) > 30_000L) {
+               learn(m);
+            }
+         }
+      }
+   }
+
+   private static void learn(Member m) {
+      if (!List.of(PartyFinderHelper.CLASSES).contains(m.clazz())) {
+         return;
+      }
+      Member had = CLASSES.get(m.name());
+      if (m.level() > 0 || had == null || !had.clazz().equals(m.clazz())) {
+         CLASSES.put(m.name(), m);
+      }
+   }
+
+   private static void fromChat(Member m) {
+      CLASSES.put(m.name(), m);
+      CHAT_AT.put(m.name(), System.currentTimeMillis());
    }
 
    static String self() {
@@ -105,7 +161,7 @@ public final class PartyQueue {
       }
       Matcher m = SET_CLASS.matcher(l);
       if (m.matches()) {
-         CLASSES.put(m.group(1), new Member(m.group(1), m.group(2), Integer.parseInt(m.group(3))));
+         fromChat(new Member(m.group(1), m.group(2), Integer.parseInt(m.group(3))));
          if (m.group(1).equalsIgnoreCase(self())) {
             setClass(m.group(2));
          }
@@ -128,11 +184,11 @@ public final class PartyQueue {
             List<Member> there = clicked.members();
             Minecraft.getInstance().execute(() -> PartyBlacklist.INSTANCE.warn(there));
          }
-         CLASSES.put(who.name(), who);
+         fromChat(who);
          setClass(who.clazz());
          return;
       }
-      CLASSES.put(who.name(), who);
+      fromChat(who);
       KICKED.remove(who.name()); // back again: may be kicked again
       Minecraft.getInstance().execute(() -> {
          for (Consumer<Member> c : JOINED) {

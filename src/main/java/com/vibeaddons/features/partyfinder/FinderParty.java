@@ -1,10 +1,14 @@
 package com.vibeaddons.features.partyfinder;
 
+import com.vibeaddons.core.util.ItemData;
+import com.vibeaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /** One party in Hypixel's Party Finder menu, read from its head's lore. floor: 0 Entrance, 1-7, -1 unknown. */
 public record FinderParty(String leader, int floor, boolean master, String note, int classReq, int cataReq, List<Member> members, boolean requirementsNotMet) {
@@ -16,6 +20,11 @@ public record FinderParty(String leader, int floor, boolean master, String note,
    private static final Pattern NUMBER = Pattern.compile("(\\d+)\\s*$");
    private static final Pattern LEADER = Pattern.compile("(\\w{1,16})'s? Party");
    private static final String[] ROMAN = {"I", "II", "III", "IV", "V", "VI", "VII"};
+
+   /** The party a menu item stands for, or null when it isn't one. */
+   static FinderParty read(ItemStack st) {
+      return st.is(Items.PLAYER_HEAD) ? parse(Skyblock.strip(st.getHoverName().getString()).trim(), ItemData.lore(st).stream().map(Skyblock::strip).toList()) : null;
+   }
 
    /** Parses colour-stripped lines, or returns null when the item isn't a dungeon party. */
    static FinderParty parse(String title, List<String> lore) {

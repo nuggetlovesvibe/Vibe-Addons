@@ -37,6 +37,11 @@ public record PlayerStats(double cata, double classAverage, long secrets, int ru
       return floor < 0 || floor >= a.length ? 0L : a[floor];
    }
 
+   /** The class picked in game as "Mage", or "". Can be a minute or so behind. */
+   String className() {
+      return this.selectedClass.isEmpty() ? "" : this.selectedClass.substring(0, 1).toUpperCase(Locale.ROOT) + this.selectedClass.substring(1);
+   }
+
    public double secretsPerRun() {
       return this.runs <= 0 ? 0.0 : (double)this.secrets / this.runs;
    }

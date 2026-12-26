@@ -123,6 +123,14 @@ class PartyFinderTest {
    }
 
    @Test
+   void readsTheSelectedClass() {
+      assertEquals("", stats("").className());
+      PlayerStats s = PlayerStats.parse(JsonParser.parseString("{\"profiles\":[{\"selected\":true,\"members\":{\"" + UUID
+         + "\":{\"dungeons\":{\"selected_dungeon_class\":\"archer\"}}}}]}").getAsJsonObject(), UUID);
+      assertEquals("Archer", s.className());
+   }
+
+   @Test
    void requirements() {
       PartyRequirements.Req q = new PartyRequirements.Req();
       assertTrue(PartyRequirements.failures(q, 7, true, stats(""), true).isEmpty());
