@@ -104,6 +104,33 @@ class PartyFinderTest {
    }
 
    @Test
+   void partyEndsWhenYouLeave() {
+      PartyTracker.onChat("Ace joined the party.");
+      PartyTracker.onChat("You left the party.");
+      // Hypixel sends this right after, also to the one who left.
+      PartyTracker.onChat("The party was transferred to [MVP++] Ace because [MVP+] Me left");
+      assertFalse(PartyTracker.inParty);
+      assertTrue(PartyTracker.MEMBERS.isEmpty());
+      for (String none : List.of("You are not in a party.", "You are not currently in a party.", "You are not in a party right now.")) {
+         PartyTracker.onChat("Ace joined the party.");
+         assertTrue(PartyTracker.inParty);
+         PartyTracker.onChat(none);
+         assertFalse(PartyTracker.inParty, none);
+      }
+   }
+
+   @Test
+   void partyListDropsMissedLeavers() {
+      PartyTracker.onChat("Ace joined the party.");
+      PartyTracker.onChat("Bob joined the party.");
+      PartyTracker.onChat("Party Members (2)");
+      PartyTracker.onChat("Party Leader: [MVP+] Ace ●");
+      PartyTracker.onChat("Party Members: [VIP] Cid ● ");
+      assertEquals(Set.of("Ace", "Cid"), Set.copyOf(PartyTracker.MEMBERS));
+      PartyTracker.onChat("You left the party.");
+   }
+
+   @Test
    void readsYourCatacombsLevel() {
       assertEquals(37, SelfLevels.catacombs(" Catacombs 37: 45.2%"));
       assertEquals(38, SelfLevels.catacombs("The Catacombs XXXVIII"));

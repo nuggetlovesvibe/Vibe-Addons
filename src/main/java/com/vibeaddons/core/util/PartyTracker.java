@@ -31,13 +31,15 @@ public final class PartyTracker {
    private static final Pattern DUNGEON_JOIN = Pattern.compile("^Party Finder > (\\w{1,16}) joined the dungeon group! \\((\\w+) Level (\\d+)\\)$");
    private static final Pattern KUUDRA_JOIN = Pattern.compile("^Party Finder > " + RANK + "(\\w{1,16}) joined the group! \\(Combat Level (\\d+)\\)$");
    private static final Pattern LIST = Pattern.compile("^Party (Leader|Moderators|Members): (.+)$");
+   private static final Pattern LIST_HEAD = Pattern.compile("^Party Members \\((\\d+)\\)$");
+   private static final Pattern NOT_IN_PARTY = Pattern.compile("^You are not (?:currently )?in a party(?: right now)?\\.$");
    private static final Pattern[] DISBAND = {
       Pattern.compile("^" + RANK + "(\\w{1,16}) has disbanded the party!$"),
       Pattern.compile("^You have been kicked from the party by " + RANK + "(\\w{1,16})$"),
       Pattern.compile("^The party was disbanded because all invites expired and the party was empty.$"),
       Pattern.compile("^The party was disbanded because the party leader disconnected.$"),
       Pattern.compile("^You left the party.$"),
-      Pattern.compile("^You are not currently in a party.$")
+      NOT_IN_PARTY
    };
 
    public static final List<String> MEMBERS = new ArrayList<>();
@@ -55,6 +57,11 @@ public final class PartyTracker {
    private static int refreshIn = -1;
    private static long lastRefresh;
    private static long hideUntil;
+   /** When your party last ended. Hypixel still announces the new leader right after you leave. */
+   private static long endedAt;
+   /** A /p list being read: how many people it said there are, and who it named so far. */
+   private static int listSize;
+   private static final Set<String> LISTED = new HashSet<>();
 
    private PartyTracker() {
    }
@@ -76,8 +83,7 @@ public final class PartyTracker {
          }
          String plain = Skyblock.strip(message.getString());
          // Hide the reply to our own automatic /p list.
-         return !(System.currentTimeMillis() < hideUntil
-            && (plain.contains("Party Members (") || plain.contains("You are not currently in a party.")));
+         return !(System.currentTimeMillis() < hideUntil && isListReply(plain));
       });
       SafeEvents.END_CLIENT_TICK.register(mc -> {
          if (mc.level != lastLevel) {
@@ -86,7 +92,10 @@ public final class PartyTracker {
          }
          if (refreshIn > 0 && --refreshIn == 0 && wanted && mc.getConnection() != null && Skyblock.inSkyblock()) {
             long now = System.currentTimeMillis();
-            if (now - lastRefresh > 30000L) {
+            long wait = lastRefresh + 30000L - now;
+            if (wait > 0) {
+               refreshIn = (int)(wait / 50L) + 1; // too soon after the last one: ask later instead of not at all
+            } else {
                lastRefresh = now;
                hideUntil = now + 4000L;
                mc.getConnection().sendCommand("party list");
@@ -95,9 +104,20 @@ public final class PartyTracker {
       });
    }
 
+   /** Whether this message is part of the reply to /p list (each line of it is its own message, dashes included). */
+   static boolean isListReply(String plain) {
+      for (String line : plain.split("\n")) {
+         line = line.trim();
+         if (!line.isEmpty() && !line.matches("-+") && m(LIST_HEAD, line) == null && m(LIST, line) == null && m(NOT_IN_PARTY, line) == null) {
+            return false;
+         }
+      }
+      return !plain.isBlank();
+   }
+
    private static String self() {
       Minecraft mc = Minecraft.getInstance();
-      return mc.player == null ? null : mc.player.getName().getString();
+      return mc == null || mc.player == null ? null : mc.player.getName().getString();
    }
 
    public static boolean isLeader() {
@@ -135,8 +155,12 @@ public final class PartyTracker {
    private static void disband() {
       MEMBERS.clear();
       GONE.clear();
+      LISTED.clear();
+      listSize = 0;
       leader = null;
       inParty = false;
+      departures++;
+      endedAt = System.currentTimeMillis();
    }
 
    private static Matcher m(Pattern p, String s) {
@@ -170,7 +194,16 @@ public final class PartyTracker {
       if ((m = m(KICKED_OFFLINE, msg)) != null) { remove(m.group(2)); return; }
       if ((m = m(KICKED_DC, msg)) != null) { remove(m.group(2)); return; }
       if ((m = m(TRANSFER_BY, msg)) != null) { add(m.group(2)); add(m.group(4)); leader = m.group(2); return; }
-      if ((m = m(TRANSFER_LEAVE, msg)) != null) { add(m.group(2)); leader = m.group(2); remove(m.group(4)); return; }
+      if ((m = m(TRANSFER_LEAVE, msg)) != null) {
+         if (m.group(4).equals(self()) || !inParty && System.currentTimeMillis() - endedAt < 5000L) {
+            if (inParty) disband();
+            return; // it was you who left
+         }
+         add(m.group(2));
+         leader = m.group(2);
+         remove(m.group(4));
+         return;
+      }
       if ((m = m(LEADER_DC, msg)) != null) { leader = m.group(2); return; }
       if ((m = m(LEADER_BACK, msg)) != null) { leader = m.group(2); return; }
       if ((m = m(PARTY_CHAT, msg)) != null) { add(m.group(2)); return; }
@@ -179,13 +212,26 @@ public final class PartyTracker {
       for (Pattern p : DISBAND) {
          if (p.matcher(msg).find()) { disband(); GONE.add(self()); return; }
       }
+      if ((m = m(LIST_HEAD, msg)) != null) {
+         LISTED.clear();
+         listSize = Integer.parseInt(m.group(1));
+         return;
+      }
       if ((m = m(LIST, msg)) != null) {
          String type = m.group(1);
          for (String seg : m.group(2).split(" ●")) {
             Matcher mm = MEMBER.matcher(seg.trim());
             if (mm.find()) {
                add(mm.group(2));
+               LISTED.add(mm.group(2));
                if (type.equals("Leader")) leader = mm.group(2);
+            }
+         }
+         if (listSize > 0 && LISTED.size() >= listSize) {
+            // The whole party is known now: anyone else left without us seeing it.
+            listSize = 0;
+            for (String name : new ArrayList<>(MEMBERS)) {
+               if (!LISTED.contains(name)) remove(name);
             }
          }
          return;
