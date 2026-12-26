@@ -1,21 +1,18 @@
 package com.vibeaddons.features.profileviewer;
 
 import com.google.common.collect.ImmutableMultimap;
+import com.google.gson.JsonObject;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.properties.PropertyMap;
-import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtAccounter;
-import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -58,19 +55,11 @@ public final class PvItems {
    private PvItems() {
    }
 
-   /** The raw items, one per slot (empty tags for empty slots). Safe on any thread. */
-   static List<CompoundTag> tags(String b64) {
-      if (b64 == null || b64.isEmpty()) {
-         return List.of();
-      }
-      List<CompoundTag> out = new ArrayList<>();
-      try {
-         ListTag list = NbtIo.readCompressed(new ByteArrayInputStream(Base64.getDecoder().decode(b64)), NbtAccounter.unlimitedHeap()).getListOrEmpty("i");
-         for (int i = 0; i < list.size(); i++) {
-            out.add(list.get(i) instanceof CompoundTag c ? c : new CompoundTag());
-         }
-      } catch (Exception ignored) {
-      }
+   /** Every armor piece and equipment in a profile member's wardrobe. */
+   public static List<ItemStack> wardrobe(JsonObject member) {
+      List<ItemStack> out = new ArrayList<>(stacks(PvTags.loadout(member, "armor")));
+      out.addAll(stacks(PvTags.loadout(member, "equipment")));
+      out.removeIf(ItemStack::isEmpty);
       return out;
    }
 
@@ -90,7 +79,7 @@ public final class PvItems {
 
    /** One entry per slot; empty slots are ItemStack.EMPTY. */
    public static List<ItemStack> decode(String b64) {
-      return stacks(tags(b64));
+      return stacks(PvTags.tags(b64));
    }
 
    private static CompoundTag display0(CompoundTag tag) {

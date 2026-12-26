@@ -4,6 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
+import java.io.ByteArrayOutputStream;
+import java.util.Base64;
+import java.util.List;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtIo;
 import org.junit.jupiter.api.Test;
 
 class ProfileViewerTest {
@@ -45,6 +51,103 @@ class ProfileViewerTest {
    private static int petLevel(String type, String tier, String held, double xp) {
       return PvProfile.petLevel(JsonParser.parseString("{\"type\":\"" + type + "\",\"tier\":\"" + tier + "\",\"heldItem\":" + (held == null ? "null" : "\"" + held + "\"")
          + ",\"exp\":" + xp + "}").getAsJsonObject());
+   }
+
+   private static String pack(CompoundTag root) {
+      try {
+         ByteArrayOutputStream out = new ByteArrayOutputStream();
+         NbtIo.writeCompressed(root, out);
+         return Base64.getEncoder().encodeToString(out.toByteArray());
+      } catch (java.io.IOException e) {
+         throw new java.io.UncheckedIOException(e);
+      }
+   }
+
+   private static CompoundTag extra(String id) {
+      CompoundTag extra = new CompoundTag();
+      extra.putString("id", id);
+      return extra;
+   }
+
+   /** {"type":0,"data":"..."} holding one item, the way Hypixel packs it. */
+   private static String item(String id) {
+      CompoundTag tag = new CompoundTag(), item = new CompoundTag(), root = new CompoundTag();
+      tag.put("ExtraAttributes", extra(id));
+      item.putShort("id", (short) 299);
+      item.put("tag", tag);
+      ListTag list = new ListTag();
+      list.add(item);
+      root.put("i", list);
+      return "{\"type\":0,\"data\":\"" + pack(root) + "\"}";
+   }
+
+   private static String id(CompoundTag item) {
+      return item.getCompoundOrEmpty("tag").getCompoundOrEmpty("ExtraAttributes").getStringOr("id", "");
+   }
+
+   private static PvProfile profile(String member) {
+      return data("{\"profiles\":[{\"profile_id\":\"1\",\"selected\":true,\"members\":{\"aa\":{" + member + "}}}]}").profiles().get(0);
+   }
+
+   @Test
+   void wardrobeSets() {
+      String member = "{\"loadout\":{\"armor\":{\"1\":{\"HELMET\":" + item("A") + ",\"BOOTS\":" + item("B") + "},\"11\":{\"CHESTPLATE\":" + item("C") + "},\"12\":{}},"
+         + "\"equipment\":{\"2\":{\"EQUIPMENT_SLOT_4\":" + item("D") + ",\"EQUIPMENT_SLOT_1\":{\"data\":\"\"}}}}}";
+      List<CompoundTag> armor = PvTags.loadout(JsonParser.parseString(member).getAsJsonObject(), "armor");
+      // Two pages of nine columns, one set per column: helmet, chestplate, leggings, boots.
+      assertEquals(72, armor.size());
+      assertEquals("A", id(armor.get(0)));
+      assertEquals("B", id(armor.get(27)));
+      assertEquals("C", id(armor.get(36 + 9 + 1)));
+      assertEquals(3, armor.stream().filter(t -> !t.isEmpty()).count());
+      List<CompoundTag> equipment = PvTags.loadout(JsonParser.parseString(member).getAsJsonObject(), "equipment");
+      assertEquals(36, equipment.size());
+      assertEquals("D", id(equipment.get(27 + 1)));
+      assertTrue(PvTags.loadout(new com.google.gson.JsonObject(), "armor").isEmpty());
+   }
+
+   @Test
+   void wardrobeIsCounted() {
+      PvProfile now = profile("\"loadout\":{\"armor\":{\"1\":{\"HELMET\":" + item("A") + "}}}");
+      assertEquals(List.of("loadout.armor", "loadout.equipment"), now.boxes("Wardrobe").stream().map(PvProfile.Box::path).toList());
+      assertEquals(List.of("Wardrobe", "Equipment"), now.boxes("Wardrobe").stream().map(PvProfile.Box::category).toList());
+      // Profiles nobody has opened since the change can still have the old one.
+      assertEquals("inventory.wardrobe_contents.data", profile("\"inventory\":{}").boxes("Wardrobe").get(0).path());
+   }
+
+   @Test
+   void backpackItemsCountButHaveNoPage() {
+      PvProfile p = profile("\"inventory\":{\"backpack_contents\":{\"2\":" + item("A") + "},\"backpack_icons\":{\"2\":" + item("JUMBO_BACKPACK") + "}}");
+      assertEquals(1, p.boxes("Backpacks").size());
+      List<PvProfile.Box> icons = p.allBoxes().stream().filter(b -> b.path().contains("backpack_icons")).toList();
+      assertEquals(1, icons.size());
+      assertEquals("Backpacks", icons.get(0).category());
+      assertEquals("Backpack 3", icons.get(0).where());
+      assertEquals("JUMBO_BACKPACK", id(p.tags(icons.get(0).path()).get(0)));
+   }
+
+   @Test
+   void museumLeavesOutBorrowedItems() {
+      PvProfile p = profile("");
+      p.museumAnswer(JsonParser.parseString("{\"members\":{\"aa\":{\"value\":5,\"items\":{\"X\":{\"items\":" + item("DONATED") + "},\"Y\":{\"borrowing\":true,\"items\":" + item("BORROWED")
+         + "}},\"special\":[{\"items\":" + item("SPECIAL") + "}]},\"bb\":{}}}").getAsJsonObject());
+      assertEquals(List.of("DONATED", "SPECIAL"), p.tags("museum.0").stream().map(ProfileViewerTest::id).toList());
+      assertEquals(List.of("BORROWED"), p.tags("museum.borrowed").stream().map(ProfileViewerTest::id).toList());
+      assertEquals(5, PvProfile.num(p.museum(), "value"));
+      PvProfile off = profile("");
+      off.museumAnswer(null);
+      assertTrue(off.museum().isEmpty());
+   }
+
+   @Test
+   void toolkits() {
+      String kit = "{\"IS_UNLOCKED\":true,\"HOES\":{\"0\":{\"data\":\"" + pack(extra("USED")) + "\"},\"1\":{\"data\":\"" + pack(extra("STORED")) + "\"}},"
+         + "\"AXES\":[{\"data\":\"" + pack(extra("AXE")) + "\"},null],\"IN_USE\":{\"HOES\":{\"0\":true,\"1\":false}}}";
+      assertEquals(List.of("STORED", "AXE"), PvTags.toolkit(JsonParser.parseString(kit).getAsJsonObject()).stream().map(ProfileViewerTest::id).toList());
+      assertTrue(PvTags.toolkit(JsonParser.parseString(kit.replace("\"IS_UNLOCKED\":true", "\"IS_UNLOCKED\":false")).getAsJsonObject()).isEmpty());
+      PvProfile p = profile("\"foraging\":{\"hunting_toolkit\":" + kit + "}");
+      assertEquals("Hunting Toolkit", p.boxes("Bags").get(4).where());
+      assertEquals(2, p.tags("foraging.hunting_toolkit").size());
    }
 
    @Test

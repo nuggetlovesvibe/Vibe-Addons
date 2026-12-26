@@ -1,6 +1,12 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.80
+- Profile Viewer: networth now matches SkyHelper. Your wardrobe, equipment sets, museum and the backpacks themselves were missing from it, because Hypixel moved the wardrobe somewhere new
+- Profile Viewer: the Wardrobe page shows your armor sets again, and your equipment sets too
+- Profile Viewer: networth also counts tools in the farming and hunting toolkits, cakes in a New Year Cake Bag and Precursor Drone mods. Item search finds museum items
+- Party Requirements: items in a player's wardrobe count as owned again
+
 ## 1.34.79
 - Water Board: flicks from teammates count now, a lever flicked once too often shows UNDO, and the solver starts over when the board resets
 - Tic Tac Toe: finds the board wherever it hangs in the room
