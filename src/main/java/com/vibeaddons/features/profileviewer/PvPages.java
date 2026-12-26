@@ -781,7 +781,7 @@ final class PvPages {
 
    /** Pet card, 32 high. */
    private void pet(JsonObject pet, int x, int y, int w, boolean plain) {
-      String type = PvProfile.text(pet, "type"), tier = PvProfile.text(pet, "tier"), skin = PvProfile.text(pet, "skin"), held = PvProfile.text(pet, "heldItem");
+      String type = PvProfile.text(pet, "type"), tier = PvProfile.petTier(pet), skin = PvProfile.text(pet, "skin"), held = PvProfile.text(pet, "heldItem");
       int lvl = PvProfile.petLevel(pet), max = PvProfile.petMax(pet), rgb = PvProfile.rarityColor(tier);
       boolean active = PvProfile.active(pet);
       if (!plain) {

@@ -504,10 +504,6 @@ public final class SkyNetworth {
    private static final Set<String> CANDY_BLOCKED = Set.of("ENDER_DRAGON", "GOLDEN_DRAGON", "SCATHA", "JADE_DRAGON", "ROSE_DRAGON");
    private static final Set<String> SOULBOUND_PETS = Set.of("GRANDMA_WOLF", "KUUDRA", "BINGO");
 
-   private static long lvlXp(int i) {
-      return i < PvLevels.PET.length ? PvLevels.PET[i] : 1886700;
-   }
-
    static double pet(JsonObject pet) {
       if (!pet.has("type") || !pet.has("tier") || !pet.has("exp")) {
          return 0;
@@ -519,15 +515,15 @@ public final class SkyNetworth {
       String skin = pet.has("skin") && !pet.get("skin").isJsonNull() ? pet.get("skin").getAsString() : null;
       int ti = java.util.Arrays.asList(TIERS).indexOf(tier);
       String boosted = "PET_ITEM_TIER_BOOST".equals(held) && !type.equals("PHOENIX") && ti >= 0 && ti + 1 < TIERS.length ? TIERS[ti + 1] : tier;
-      int maxLevel = type.equals("GOLDEN_DRAGON") || type.equals("JADE_DRAGON") || type.equals("ROSE_DRAGON") ? 200 : 100;
+      int maxLevel = PvProfile.petMax(pet);
       int off = OFFSET.getOrDefault(type.equals("BINGO") ? "COMMON" : boosted, 0);
       int level = 1;
       long total = 0, xpMax = 0;
       for (int i = 0; i < maxLevel - 1; i++) {
-         xpMax += lvlXp(off + i);
+         xpMax += PvLevels.petXp(off + i);
       }
       for (int i = 0; i < maxLevel; i++) {
-         total += lvlXp(off + Math.min(i, maxLevel - 2));
+         total += PvLevels.petXp(off + Math.min(i, maxLevel - 2));
          if (total > exp) {
             break;
          }
@@ -537,7 +533,7 @@ public final class SkyNetworth {
       long xpTo100 = 0;
       int off100 = OFFSET.getOrDefault(boosted, 0);
       for (int i = 0; i < 99; i++) {
-         xpTo100 += lvlXp(off100 + i);
+         xpTo100 += PvLevels.petXp(off100 + i);
       }
       String baseId = tier + "_" + type;
       String petId = baseId + (skin != null ? "_SKINNED_" + skin : "");

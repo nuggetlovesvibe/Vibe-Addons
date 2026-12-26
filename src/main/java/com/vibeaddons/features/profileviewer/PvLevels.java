@@ -88,6 +88,11 @@ public final class PvLevels {
       };
    }
 
+   /** XP for one pet level. The table ends at level 100 for legendary pets; every level after that costs the same. */
+   static long petXp(int i) {
+      return PET[Math.min(i, PET.length - 1)];
+   }
+
    static int petLevel(double xp, String rarity, int maxLevel) {
       int offset = switch (rarity) {
          case "UNCOMMON" -> 6;
@@ -98,11 +103,8 @@ public final class PvLevels {
       };
       int lvl = 1;
       double left = xp;
-      for (int i = offset; i < PET.length && lvl < maxLevel; i++) {
-         if (left < PET[i]) {
-            break;
-         }
-         left -= PET[i];
+      for (int i = offset; lvl < maxLevel && left >= petXp(i); i++) {
+         left -= petXp(i);
          lvl++;
       }
       return lvl;
