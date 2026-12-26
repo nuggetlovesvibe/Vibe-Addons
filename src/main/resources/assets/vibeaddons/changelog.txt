@@ -1,6 +1,10 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.66
+- Terminal Solvers: slots you already clicked no longer pop back up during lag. A click only counts as lost when the server is running normally and still didn't register it, and high ping gets a longer wait
+- Terminal Solvers: the menu no longer resets or shifts when the server re-sends the open terminal, and the normal chest no longer flashes when one terminal screen replaces another
+
 ## 1.34.65
 - Big Party Names: each teammate's class shows big above their name and their health big under it
 - Big Party Names and Teammate Highlight: new class colours. Mage blue, Tank green, Archer light red, Healer pink, Berserk deep red
