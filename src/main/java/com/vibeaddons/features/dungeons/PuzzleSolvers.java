@@ -255,6 +255,9 @@ public final class PuzzleSolvers extends Feature {
       if (this.in("Water Board") && this.waterPattern < 0 && mc.player.tickCount % 10 == 0) {
          this.solveWater(mc.level);
       }
+      if (this.in("Water Board") && this.waterPattern >= 0) {
+         this.tickWater(mc.level);
+      }
       // A cleared room needs no more help.
       if (done) {
          this.beams.clear();
@@ -362,6 +365,8 @@ public final class PuzzleSolvers extends Feature {
       this.waterSolution.clear();
       this.waterClicks.clear();
       this.waterStart = -1;
+      this.waterLevers.clear();
+      this.waterPowered.clear();
       this.tttBest.clear();
       this.icePath.clear();
       this.iceGrid = null;
@@ -393,7 +398,8 @@ public final class PuzzleSolvers extends Feature {
       }
       if (this.in("Water Board") && this.waterPattern >= 0) {
          for (Lever l : Lever.values()) {
-            if (this.leverPos(l).equals(pos)) {
+            // Levers we watch in the world are counted there, also when a teammate flicks them.
+            if (this.leverPos(l).equals(pos) && !this.waterLevers.containsKey(l)) {
                if (l == Lever.WATER && this.waterStart < 0) {
                   this.waterStart = System.currentTimeMillis();
                }
@@ -813,8 +819,95 @@ public final class PuzzleSolvers extends Feature {
    private final Map<Lever, Integer> waterClicks = new EnumMap<>(Lever.class);
    private long waterStart = -1;
 
+   /** Where each lever block really is (the table's spot or right next to it), once seen. */
+   private final Map<Lever, BlockPos> waterLevers = new EnumMap<>(Lever.class);
+   /** Each watched lever's state last tick. */
+   private final Map<Lever, Boolean> waterPowered = new EnumMap<>(Lever.class);
+
    private BlockPos leverPos(Lever l) {
-      return real(l.rel, this.center, 360 - this.rotation);
+      BlockPos seen = this.waterLevers.get(l);
+      return seen != null ? seen : real(l.rel, this.center, 360 - this.rotation);
+   }
+
+   private BlockPos findLever(ClientLevel lvl, Lever l) {
+      BlockPos base = real(l.rel, this.center, 360 - this.rotation);
+      if (lvl.getBlockState(base).getBlock() instanceof LeverBlock) {
+         return base;
+      }
+      for (Direction d : Direction.values()) {
+         if (lvl.getBlockState(base.relative(d)).getBlock() instanceof LeverBlock) {
+            return base.relative(d);
+         }
+      }
+      return null;
+   }
+
+   /**
+    * Watches every lever's state, so flicks from anyone in the party count. When every lever goes back off at once after the
+    * water was let in, the board was reset: forget the clicks and solve it again.
+    */
+   private void tickWater(ClientLevel lvl) {
+      Map<Lever, Boolean> now = new EnumMap<>(Lever.class);
+      for (Lever l : Lever.values()) {
+         BlockPos p = this.waterLevers.get(l);
+         if (p == null) {
+            p = this.findLever(lvl, l);
+            if (p == null) {
+               continue;
+            }
+            this.waterLevers.put(l, p);
+         }
+         BlockState st = lvl.getBlockState(p);
+         if (st.getBlock() instanceof LeverBlock) {
+            now.put(l, st.getValue(LeverBlock.POWERED));
+         }
+      }
+      int changed = 0;
+      boolean allOff = !now.isEmpty();
+      for (Map.Entry<Lever, Boolean> e : now.entrySet()) {
+         Boolean before = this.waterPowered.get(e.getKey());
+         if (before != null && before.booleanValue() != e.getValue().booleanValue()) {
+            changed++;
+         }
+         allOff &= !e.getValue();
+      }
+      boolean anyClicked = !this.waterClicks.isEmpty();
+      boolean waterWentOff = Boolean.TRUE.equals(this.waterPowered.get(Lever.WATER)) && Boolean.FALSE.equals(now.get(Lever.WATER));
+      if (allOff && anyClicked && (changed >= 2 || waterWentOff)) {
+         // Reset: the gates may have moved, so read the board again.
+         this.waterClicks.clear();
+         this.waterStart = -1;
+         this.waterPattern = -1;
+         this.waterPowered.clear();
+         this.waterPowered.putAll(now);
+         return;
+      }
+      for (Map.Entry<Lever, Boolean> e : now.entrySet()) {
+         Boolean before = this.waterPowered.get(e.getKey());
+         if (before != null && before.booleanValue() != e.getValue().booleanValue()) {
+            if (e.getKey() == Lever.WATER && this.waterStart < 0) {
+               this.waterStart = System.currentTimeMillis();
+            }
+            this.waterClicks.merge(e.getKey(), 1, Integer::sum);
+         }
+      }
+      this.waterPowered.putAll(now);
+   }
+
+   /** Levers flicked an odd number of times more than the solution wants: one more flick puts them back. */
+   private List<Lever> waterMistakes() {
+      List<Lever> out = new ArrayList<>();
+      for (Lever l : Lever.values()) {
+         if (l == Lever.WATER) {
+            continue;
+         }
+         List<Double> t = this.waterSolution.get(l);
+         int extra = this.waterClicks.getOrDefault(l, 0) - (t == null ? 0 : t.size());
+         if (extra > 0 && extra % 2 == 1) {
+            out.add(l);
+         }
+      }
+      return out;
    }
 
    private void solveWater(ClientLevel lvl) {
@@ -885,72 +978,96 @@ public final class PuzzleSolvers extends Feature {
    private final List<BlockPos> tttBest = new ArrayList<>();
    private int tttDirty;
 
+   /**
+    * Finds the board wherever it hangs in the room: the nine cells are the map frames plus the stone buttons on the same wall,
+    * laid out three by three. Rows are read top to bottom and columns along the wall; minimax doesn't care which way round.
+    */
    private void solveTtt(Minecraft mc) {
       this.tttBest.clear();
       if (!c().ttt) {
          return;
       }
-      AABB area = new AABB(this.center.getX() - 9, 65, this.center.getZ() - 9, this.center.getX() + 9, 73, this.center.getZ() + 9);
+      AABB area = new AABB(this.center.getX() - 20, this.center.getY() - 20, this.center.getZ() - 20,
+         this.center.getX() + 20, this.center.getY() + 30, this.center.getZ() + 20);
       List<ItemFrame> frames = new ArrayList<>();
       for (ItemFrame f : mc.level.getEntitiesOfClass(ItemFrame.class, area)) {
          if (f.getItem().getItem() instanceof MapItem && f.getItem().has(DataComponents.MAP_ID)) {
             frames.add(f);
          }
       }
-      if (frames.size() == 8 || frames.size() % 2 == 0) {
-         return; // board full, or the other side's turn
+      if (frames.isEmpty() || frames.size() >= 9 || frames.size() % 2 == 0) {
+         return; // no board yet, board full, or the other side's turn
+      }
+      // The wall most frames hang on is the board.
+      Map<Long, List<ItemFrame>> byWall = new HashMap<>();
+      for (ItemFrame f : frames) {
+         Direction d = f.getDirection();
+         int plane = d.getAxis().choose(f.blockPosition().getX(), f.blockPosition().getY(), f.blockPosition().getZ());
+         byWall.computeIfAbsent(((long)d.ordinal() << 32) | (plane & 0xFFFFFFFFL), k -> new ArrayList<>()).add(f);
+      }
+      List<ItemFrame> wall = byWall.values().stream().max(Comparator.comparingInt(List::size)).orElse(List.of());
+      if (wall.size() != frames.size()) {
+         return; // stray maps elsewhere in the room would throw off whose turn it is
+      }
+      Direction facing = wall.get(0).getDirection();
+      if (facing.getAxis() == Direction.Axis.Y) {
+         return;
+      }
+      Direction along = facing.getClockWise();
+      int minY = Integer.MAX_VALUE;
+      int maxY = Integer.MIN_VALUE;
+      int minH = Integer.MAX_VALUE;
+      int maxH = Integer.MIN_VALUE;
+      for (ItemFrame f : wall) {
+         BlockPos bp = f.blockPosition();
+         int h = along.getAxis().choose(bp.getX(), bp.getY(), bp.getZ());
+         minY = Math.min(minY, bp.getY());
+         maxY = Math.max(maxY, bp.getY());
+         minH = Math.min(minH, h);
+         maxH = Math.max(maxH, h);
+      }
+      // Buttons on the same wall near the frames fill in the empty cells.
+      BlockPos ref = wall.get(0).blockPosition();
+      List<BlockPos> buttons = new ArrayList<>();
+      for (int dy = -3; dy <= 3; dy++) {
+         for (int dh = -3; dh <= 3; dh++) {
+            BlockPos bp = ref.relative(along, dh).above(dy);
+            if (mc.level.getBlockState(bp).is(Blocks.STONE_BUTTON)) {
+               int h = along.getAxis().choose(bp.getX(), bp.getY(), bp.getZ());
+               if (Math.max(maxY, bp.getY()) - Math.min(minY, bp.getY()) <= 2 && Math.max(maxH, h) - Math.min(minH, h) <= 2) {
+                  buttons.add(bp);
+                  minY = Math.min(minY, bp.getY());
+                  maxY = Math.max(maxY, bp.getY());
+                  minH = Math.min(minH, h);
+                  maxH = Math.max(maxH, h);
+               }
+            }
+         }
+      }
+      if (maxY - minY != 2 || maxH - minH != 2) {
+         return; // can't see the whole board yet
       }
       char[] board = "         ".toCharArray();
-      BlockPos leftmost = null;
-      boolean zFacing = false;
-      int sign = 1;
-      for (ItemFrame f : frames) {
+      for (ItemFrame f : wall) {
          MapId id = f.getItem().get(DataComponents.MAP_ID);
          MapItemSavedData md = id == null ? null : mc.level.getMapData(id);
          if (md == null) {
             continue;
          }
-         Direction dir = f.getDirection();
-         sign = dir == Direction.SOUTH || dir == Direction.WEST ? -1 : 1;
-         BlockPos fp = f.blockPosition();
-         int row = 0;
-         for (int i = 2; i >= 0; i--) {
-            int ri = i * sign;
-            BlockPos bp;
-            if (f.getX() % 0.5 == 0.0) {
-               bp = fp.offset(ri, 0, 0);
-            } else {
-               zFacing = true;
-               bp = fp.offset(0, 0, ri);
-            }
-            Block b = mc.level.getBlockState(bp).getBlock();
-            if (b == Blocks.STONE_BUTTON || b == Blocks.AIR) {
-               leftmost = bp;
-               row = i;
-               break;
-            }
-         }
-         int column = 72 - (int)f.getY();
-         if (column < 0 || column > 2) {
-            continue;
-         }
+         BlockPos bp = f.blockPosition();
+         int idx = (maxY - bp.getY()) * 3 + along.getAxis().choose(bp.getX(), bp.getY(), bp.getZ()) - minH;
          int color = md.colors[8256] & 0xFF;
-         int idx = column * 3 + row;
          if (color == 114) {
             board[idx] = 'X';
          } else if (color == 33) {
             board[idx] = 'O';
          }
       }
-      if (leftmost == null) {
-         return;
-      }
+      // A cell is always on the wall plane, at the row's height and the column's spot along the wall.
+      boolean alongX = along.getAxis() == Direction.Axis.X;
       for (int idx : TicTacToe.bestMoves(board, 'O', 'X')) {
-         int row = idx % 3;
-         int col = idx / 3;
-         int x = !zFacing ? leftmost.getX() - sign * row : leftmost.getX();
-         int z = zFacing ? leftmost.getZ() - sign * row : leftmost.getZ();
-         this.tttBest.add(new BlockPos(x, 72 - col, z));
+         int h = minH + idx % 3;
+         this.tttBest.add(new BlockPos(alongX ? h : ref.getX(), maxY - idx / 3, alongX ? ref.getZ() : h));
       }
    }
 
@@ -1345,6 +1462,9 @@ public final class PuzzleSolvers extends Feature {
          out.add(String.format(java.util.Locale.ROOT, "§dQuiz §7(§f%d/3§7): §b%.1fs", this.quizStage, (this.quizUntil - now) / 1000.0));
       }
       if (this.in("Water Board") && this.waterPattern >= 0 && c().water) {
+         for (Lever l : this.waterMistakes()) {
+            out.add("§c§lUNDO §f" + l.nice() + " §7(flicked once too often)");
+         }
          List<Object[]> order = this.waterOrder();
          for (int i = 0; i < Math.min(4, order.size()); i++) {
             Lever l = (Lever)order.get(i)[0];
@@ -1441,6 +1561,11 @@ public final class PuzzleSolvers extends Feature {
          box(ctx, this.quizPos[this.quizCorrect], 0x55FFFF, true);
       }
       if (c.water && this.waterPattern >= 0) {
+         for (Lever l : this.waterMistakes()) {
+            BlockPos p = this.leverPos(l);
+            box(ctx, p, 0xFF5555, true);
+            WorldBoxes.text(ctx, Vec3.atCenterOf(p).add(0, 1.2, 0), "§c§lUNDO", 1.4F, true);
+         }
          List<Object[]> order = this.waterOrder();
          if (!order.isEmpty()) {
             Vec3 first = Vec3.atCenterOf(this.leverPos((Lever)order.get(0)[0]));
