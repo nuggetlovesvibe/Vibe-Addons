@@ -242,6 +242,7 @@ public final class Dungeon {
             }
          }
          Chat.mod("§7Blaze tags within 40 blocks: §f" + blazes + (blazeSample == null ? "" : " §7e.g. §f" + blazeSample));
+         Chat.mod("§7Puzzles: §f" + com.vibeaddons.features.dungeons.PuzzleSolvers.INSTANCE.describe());
          com.vibeaddons.features.dungeons.map.DungeonScan.Unique room = com.vibeaddons.features.dungeons.map.DungeonScan.currentRoom;
          if (room != null) {
             int n = 0;

@@ -70,8 +70,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Puzzle Solvers: Blaze, Three Weirdos, Creeper Beams, Boulder, Quiz, Teleport Maze, Water Board, Tic Tac Toe, Ice Path,
- * Ice Fill, plus the F5 Livid finder. Each can be turned on on its own. Needs the room data and rotation from the
- * Dungeon Map scanner. Ported from NoammAddons' puzzle solvers (https://github.com/Noamm9/NoammAddons, CC0); the
+ * Ice Fill, plus the F5 Livid finder. Each can be turned on on its own. The room's name and rotation come from the
+ * Dungeon Map scanner, or from the room's own blocks when that doesn't know them. Ported from NoammAddons' puzzle solvers (https://github.com/Noamm9/NoammAddons, CC0); the
  * solution tables (beams, boulder, quiz, water) are NoammAddons' data, downloaded with the room data.
  */
 public final class PuzzleSolvers extends Feature {
@@ -82,6 +82,12 @@ public final class PuzzleSolvers extends Feature {
    private BlockPos center = BlockPos.ZERO;
    private int rotation;
    private boolean entered;
+   /** Rooms with a solver here. All of them are one grid cell, so the cell's centre is the room's. */
+   private static final Set<String> PUZZLES = Set.of("Three Weirdos", "Creeper Beams", "Boulder", "Quiz", "Water Board", "Tic Tac Toe",
+      "Ice Path", "Ice Fill");
+   private int cellIndex = -1;
+   private String warned = "";
+   private static final Map<String, JsonElement> DATA = new java.util.HashMap<>();
    private ClientLevel level;
 
    private PuzzleSolvers() {
@@ -196,6 +202,7 @@ public final class PuzzleSolvers extends Feature {
          this.blazeSideKnown = false;
          this.exitRoom();
          this.maze.clear();
+         DATA.clear();
          this.lividId = null;
          this.lividTimer = -1;
       }
@@ -208,24 +215,36 @@ public final class PuzzleSolvers extends Feature {
          this.exitRoom();
          return;
       }
-      DungeonScan.Unique now = DungeonScan.currentRoom;
-      if (now != this.room) {
+      int cell = DungeonScan.cellAt(mc.player.getX(), mc.player.getZ());
+      if (cell != this.cellIndex) {
          this.exitRoom();
-         this.room = now;
+         this.cellIndex = cell;
       }
+      this.room = DungeonScan.currentRoom;
       // Blaze only reads name tags, so it needs neither the room's rotation nor its name: the room scan doesn't always
       // recognise the blaze rooms. Only this puzzle has "Blaze" tags in a dungeon.
       this.tickBlaze(mc);
       this.tickMaze(mc);
-      if (this.room != null && !this.entered && this.room.rotation != null && this.room.main != null) {
-         this.entered = true;
-         this.roomName = this.room.name;
-         this.center = new BlockPos(this.room.main.x, 0, this.room.main.z);
-         this.rotation = this.room.rotation;
-         this.enterRoom(mc);
+      if (!this.entered && mc.player.tickCount % 5 == 0) {
+         this.identify(mc);
       }
       if (!this.entered) {
          return;
+      }
+      // Creeper Beams keeps the rotation its lanterns fit.
+      if (!this.in("Creeper Beams") && this.room != null && this.room.rotation != null && this.room.rotation != this.rotation && this.roomName.equals(this.room.name)) {
+         // The scan found the rotation after we worked it out ourselves, and disagrees: start over with its answer.
+         this.entered = false;
+         return;
+      }
+      DungeonScan.Tile tile = DungeonScan.GRID[this.cellIndex];
+      boolean done = tile != null && !tile.door && tile.state == DungeonScan.State.GREEN;
+      if (!done && mc.player.tickCount % 10 == 0) {
+         try {
+            this.retry(mc.level);
+         } catch (Exception e) {
+            this.warn(e);
+         }
       }
       if (this.in("Ice Path")) {
          this.tickIcePath(mc);
@@ -237,33 +256,90 @@ public final class PuzzleSolvers extends Feature {
          this.solveWater(mc.level);
       }
       // A cleared room needs no more help.
-      if (this.room.main.state == DungeonScan.State.GREEN && !this.roomName.contains("Blaze")) {
+      if (done) {
          this.beams.clear();
          this.boulder.clear();
       }
    }
 
-   private void enterRoom(Minecraft mc) {
+   /**
+    * Which puzzle this is and how it is turned. First choice is the dungeon scan; its room list is downloaded, so when it
+    * doesn't know the room the Dungeon Map's bundled list and the room's own corner are used, and Creeper Beams can also
+    * be told by its lanterns alone.
+    */
+   private void identify(Minecraft mc) {
+      this.center = new BlockPos(DungeonScan.START_X + this.cellIndex % 11 * 16, 0, DungeonScan.START_Z + this.cellIndex / 11 * 16);
+      if (this.room != null && this.room.data != null && !this.room.data.isUnknown() && this.room.data.type() != RoomDb.Type.PUZZLE) {
+         return;
+      }
+      String name = this.room != null && PUZZLES.contains(this.room.name) ? this.room.name : null;
+      if (name == null) {
+         name = com.vibeaddons.features.dungeons.qmap.QScan.nameAt(mc.level, this.center.getX(), this.center.getZ());
+      }
+      Integer rot = name != null && this.room != null && this.room.name.equals(name) ? this.room.rotation : null;
+      if (rot == null) {
+         rot = DungeonScan.cellRotation(mc.level, this.center.getX(), this.center.getZ());
+      }
+      if ((name == null || !PUZZLES.contains(name)) && c().beams) {
+         try {
+            int beamRot = this.beamRotation(mc.level, 3);
+            if (beamRot >= 0) {
+               name = "Creeper Beams";
+               rot = beamRot;
+            }
+         } catch (Exception e) {
+            this.warn(e);
+         }
+      }
+      if (name == null || !PUZZLES.contains(name) || rot == null) {
+         return;
+      }
+      this.entered = true;
+      this.roomName = name;
+      this.rotation = rot;
+      this.enterRoom(mc);
+   }
+
+   /** Solvers that read the room's blocks: the blocks or the solution data can arrive after you do, so keep trying. */
+   private void retry(ClientLevel lvl) {
       Config c = c();
-      ClientLevel lvl = mc.level;
+      if (this.in("Creeper Beams") && c.beams) {
+         this.solveBeams(lvl);
+      } else if (this.in("Boulder") && c.boulder && !this.boulderSolved) {
+         this.solveBoulder(lvl);
+      } else if (this.in("Ice Fill") && c.iceFill && !this.iceFillStarted) {
+         this.solveIceFill(lvl);
+      }
+   }
+
+   private void warn(Exception e) {
+      String s = this.roomName + ": " + e;
+      if (!s.equals(this.warned)) {
+         this.warned = s;
+         org.slf4j.LoggerFactory.getLogger("vibeaddons").warn("[Vibe Addons] Puzzle solver failed ({})", this.roomName, e);
+      }
+   }
+
+   /** For /vibe dungeondebug. */
+   public String describe() {
+      Minecraft mc = Minecraft.getInstance();
+      StringBuilder files = new StringBuilder();
+      for (String f : new String[]{"creeperBeamSolutions.json", "boulderSolutions.json", "quizSolutions.json", "waterSolutions.json"}) {
+         if (RoomDb.dataFile(f) == null) {
+            files.append(' ').append(f);
+         }
+      }
+      return (this.isEnabled() ? "on" : "OFF") + ", solving: " + (this.entered ? this.roomName + " " + this.rotation : "nothing")
+         + ", bundled name: " + com.vibeaddons.features.dungeons.qmap.QScan.nameAt(mc.level, this.center.getX(), this.center.getZ())
+         + ", corner: " + DungeonScan.cellRotation(mc.level, this.center.getX(), this.center.getZ()) + ", beams: " + this.beams.size()
+         + ", maze pads: " + this.maze.pads().size() + ", room data: " + RoomDb.status()
+         + (files.isEmpty() ? "" : ", missing:" + files) + (this.warned.isEmpty() ? "" : ", error: " + this.warned);
+   }
+
+   private void enterRoom(Minecraft mc) {
       switch (this.roomName) {
-         case "Creeper Beams" -> {
-            if (c.beams) {
-               this.solveBeams(lvl);
-            }
-         }
-         case "Boulder" -> {
-            if (c.boulder) {
-               this.solveBoulder(lvl);
-            }
-         }
          case "Quiz" -> this.enterQuiz();
          case "Tic Tac Toe" -> this.tttDirty = 3;
-         case "Ice Fill" -> {
-            if (c.iceFill) {
-               this.solveIceFill(lvl);
-            }
-         }
          case "Ice Path" -> this.iceGrid = null;
          default -> {
          }
@@ -278,6 +354,8 @@ public final class PuzzleSolvers extends Feature {
       this.weirdoWrong.clear();
       this.beams.clear();
       this.boulder.clear();
+      this.boulderSolved = false;
+      this.iceFillStarted = false;
       this.quizPos = null;
       this.quizCorrect = -1;
       this.waterPattern = -1;
@@ -334,8 +412,16 @@ public final class PuzzleSolvers extends Feature {
    }
 
    private static JsonElement data(String name) {
-      String s = RoomDb.dataFile(name);
-      return s == null ? null : JsonParser.parseString(s);
+      JsonElement e = DATA.get(name);
+      if (e == null) {
+         String s = RoomDb.dataFile(name);
+         if (s == null) {
+            return null;
+         }
+         e = JsonParser.parseString(s);
+         DATA.put(name, e);
+      }
+      return e;
    }
 
    // ---------------------------------------------------------------- Blaze
@@ -496,11 +582,39 @@ public final class PuzzleSolvers extends Feature {
 
    private void solveBeams(ClientLevel lvl) {
       this.beams.clear();
+      int other = this.beamRotation(lvl, this.beamCount(lvl, this.rotation) + 1);
+      if (other >= 0) {
+         this.rotation = other;
+      }
+      this.readBeams(lvl, this.rotation, this.beams);
+   }
+
+   private int beamCount(ClientLevel lvl, int rotation) {
+      List<Object[]> l = new ArrayList<>();
+      this.readBeams(lvl, rotation, l);
+      return l.size();
+   }
+
+   /** The rotation at which the most lantern pairs line up with the room, or -1 when fewer than min do. */
+   private int beamRotation(ClientLevel lvl, int min) {
+      int best = -1;
+      int most = min - 1;
+      for (int r = 0; r < 360; r += 90) {
+         int n = this.beamCount(lvl, r);
+         if (n > most) {
+            most = n;
+            best = r;
+         }
+      }
+      return best;
+   }
+
+   private void readBeams(ClientLevel lvl, int rotation, List<Object[]> out) {
       JsonElement d = data("creeperBeamSolutions.json");
       if (d == null) {
          return;
       }
-      int rot = 360 - this.rotation + 180;
+      int rot = 360 - rotation + 180;
       int ci = 0;
       for (JsonElement pair : d.getAsJsonArray()) {
          JsonArray a = pair.getAsJsonArray().get(0).getAsJsonArray();
@@ -508,7 +622,7 @@ public final class PuzzleSolvers extends Feature {
          BlockPos s = real(new BlockPos(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt()), this.center, rot);
          BlockPos e = real(new BlockPos(b.get(0).getAsInt(), b.get(1).getAsInt(), b.get(2).getAsInt()), this.center, rot);
          if (beamBlock(lvl.getBlockState(s)) && beamBlock(lvl.getBlockState(e))) {
-            this.beams.add(new Object[]{s, e, BEAM_COLORS[ci++ % BEAM_COLORS.length]});
+            out.add(new Object[]{s, e, BEAM_COLORS[ci++ % BEAM_COLORS.length]});
          }
       }
    }
@@ -521,6 +635,8 @@ public final class PuzzleSolvers extends Feature {
 
    /** box, click, render. */
    private final List<BlockPos[]> boulder = new ArrayList<>();
+   /** Solved once per visit: the boxes move while you solve it. */
+   private boolean boulderSolved;
 
    private void solveBoulder(ClientLevel lvl) {
       this.boulder.clear();
@@ -540,6 +656,7 @@ public final class PuzzleSolvers extends Feature {
       if (sol == null) {
          return;
       }
+      this.boulderSolved = true;
       for (JsonElement el : sol.getAsJsonArray()) {
          JsonArray a = el.getAsJsonArray();
          BlockPos box = real(new BlockPos(a.get(0).getAsInt(), 65, a.get(1).getAsInt()), this.center, rot);
@@ -1016,6 +1133,7 @@ public final class PuzzleSolvers extends Feature {
    // ---------------------------------------------------------------- Ice Fill
 
    private final List<List<BlockPos>> iceFill = new ArrayList<>();
+   private boolean iceFillStarted;
 
    private void solveIceFill(ClientLevel lvl) {
       this.iceFill.clear();
@@ -1037,6 +1155,7 @@ public final class PuzzleSolvers extends Feature {
       if (ice.isEmpty()) {
          return;
       }
+      this.iceFillStarted = true;
       // Separate the three boards.
       List<Set<BlockPos>> clusters = new ArrayList<>();
       Set<BlockPos> seen = new HashSet<>();
