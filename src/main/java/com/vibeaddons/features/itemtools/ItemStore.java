@@ -60,6 +60,8 @@ public final class ItemStore {
       /** Command that opens it, or null (island chests). */
       String command;
       int[] pos;
+      /** How many pages the menu had when this page was read (0 = one-page menu or not known). */
+      int pages;
       List<Item> items = new ArrayList<>();
    }
 
@@ -270,6 +272,7 @@ public final class ItemStore {
                key = prefix(e[0]) + page;
                p.label = e[0] + (page > 1 ? " page " + page : "");
                p.command = e[1];
+               p.pages = pages(title);
                dropPagesAfter(prefix(e[0]), title);
                break;
             }
@@ -315,6 +318,11 @@ public final class ItemStore {
 
    static String prefix(String menu) {
       return menu.toLowerCase(Locale.ROOT).replace(' ', '_') + ":";
+   }
+
+   static int pages(String title) {
+      Matcher m = PAGE.matcher(title);
+      return m.find() ? Integer.parseInt(m.group(2)) : 1;
    }
 
    static int page(String title) {

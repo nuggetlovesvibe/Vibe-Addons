@@ -63,6 +63,14 @@ abstract class RowScreen extends VibeBaseScreen {
    protected void buttonPressed() {
    }
 
+   /** Label of a second button beside the first, or null. */
+   protected String secondButtonLabel() {
+      return null;
+   }
+
+   protected void secondButtonPressed() {
+   }
+
    static ItemStack icon(String id) {
       ItemRepo.Entry e = id == null ? null : ItemRepo.get(id);
       try {
@@ -137,6 +145,14 @@ abstract class RowScreen extends VibeBaseScreen {
             b.setMessage(Component.literal(this.buttonLabel()));
             this.rebuildRows();
          }).bounds(this.px + 8, this.py + this.ph - 23, Math.min(190, this.pw - 84), 18).build());
+      }
+      if (this.secondButtonLabel() != null) {
+         int first = this.buttonLabel() != null ? Math.min(190, this.pw - 84) + 4 : 0;
+         int w = Math.min(110, this.pw - 84 - first);
+         if (w > 40) {
+            this.addRenderableWidget(Button.builder(Component.literal(this.secondButtonLabel()), b -> this.secondButtonPressed())
+               .bounds(this.px + 8 + first, this.py + this.ph - 23, w, 18).build());
+         }
       }
       this.rebuildRows();
    }

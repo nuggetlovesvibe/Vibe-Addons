@@ -178,6 +178,8 @@ public final class MissingAccessories extends Feature {
    private static final class Deals extends RowScreen {
       private int power;
       private int pages;
+      /** Bag pages the mod hasn't read yet (unopened since the bag grew, or empty). */
+      private final List<Integer> unread = new ArrayList<>();
       /** Families whose lower tiers are dropped down. */
       private final Set<String> open = new HashSet<>();
 
@@ -187,8 +189,25 @@ public final class MissingAccessories extends Feature {
 
       @Override
       protected List<String> header() {
-         return List.of(this.pages == 0 ? "§cOpen your Accessory Bag once (every page) so the mod knows what you have"
+         List<String> out = new ArrayList<>();
+         out.add(this.pages == 0 ? "§cOpen your Accessory Bag once (every page) so the mod knows what you have"
             : "§7Accessory Power from your bag: §6" + this.power + " §8(" + this.pages + (this.pages == 1 ? " page" : " pages") + " read)");
+         if (!this.unread.isEmpty()) {
+            StringBuilder sb = new StringBuilder();
+            this.unread.forEach(n -> sb.append(sb.isEmpty() ? "" : ", ").append(n));
+            out.add("§eNot opened yet: page" + (this.unread.size() == 1 ? " " : "s ") + sb + " §8(or empty)");
+         }
+         return out;
+      }
+
+      @Override
+      protected String secondButtonLabel() {
+         return "Open my bag";
+      }
+
+      @Override
+      protected void secondButtonPressed() {
+         ItemTools.run("accessories");
       }
 
       @Override
@@ -216,10 +235,23 @@ public final class MissingAccessories extends Feature {
          Map<String, ItemStore.Item> best = new HashMap<>();
          Set<String> owned = new HashSet<>();
          this.pages = 0;
+         int total = 0;
+         Set<Integer> read = new HashSet<>();
          for (Map.Entry<String, ItemStore.Place> e : ItemStore.profile().places.entrySet()) {
             if (e.getKey().startsWith("accessory_bag:")) {
                this.pages++;
+               total = Math.max(total, e.getValue().pages);
+               try {
+                  read.add(Integer.parseInt(e.getKey().substring("accessory_bag:".length())));
+               } catch (NumberFormatException ignored) {
+               }
                e.getValue().items.forEach(i -> own(cat, i, best, owned));
+            }
+         }
+         this.unread.clear();
+         for (int n = 1; n <= total; n++) {
+            if (!read.contains(n)) {
+               this.unread.add(n);
             }
          }
          ItemStore.inventory().items.forEach(i -> own(cat, i, best, owned));
