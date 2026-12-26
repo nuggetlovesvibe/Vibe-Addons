@@ -987,16 +987,16 @@ public final class PuzzleSolvers extends Feature {
       if (!c().ttt) {
          return;
       }
-      AABB area = new AABB(this.center.getX() - 20, this.center.getY() - 20, this.center.getZ() - 20,
-         this.center.getX() + 20, this.center.getY() + 30, this.center.getZ() + 20);
+      // The room centre has y 0, so the height range is fixed: the board hangs around y 70.
+      AABB area = new AABB(this.center.getX() - 20, 55, this.center.getZ() - 20, this.center.getX() + 20, 90, this.center.getZ() + 20);
       List<ItemFrame> frames = new ArrayList<>();
       for (ItemFrame f : mc.level.getEntitiesOfClass(ItemFrame.class, area)) {
          if (f.getItem().getItem() instanceof MapItem && f.getItem().has(DataComponents.MAP_ID)) {
             frames.add(f);
          }
       }
-      if (frames.isEmpty() || frames.size() >= 9 || frames.size() % 2 == 0) {
-         return; // no board yet, board full, or the other side's turn
+      if (frames.isEmpty()) {
+         return;
       }
       // The wall most frames hang on is the board.
       Map<Long, List<ItemFrame>> byWall = new HashMap<>();
@@ -1006,8 +1006,8 @@ public final class PuzzleSolvers extends Feature {
          byWall.computeIfAbsent(((long)d.ordinal() << 32) | (plane & 0xFFFFFFFFL), k -> new ArrayList<>()).add(f);
       }
       List<ItemFrame> wall = byWall.values().stream().max(Comparator.comparingInt(List::size)).orElse(List.of());
-      if (wall.size() != frames.size()) {
-         return; // stray maps elsewhere in the room would throw off whose turn it is
+      if (wall.size() >= 9 || wall.size() % 2 == 0) {
+         return; // board full, or the other side's turn
       }
       Direction facing = wall.get(0).getDirection();
       if (facing.getAxis() == Direction.Axis.Y) {
