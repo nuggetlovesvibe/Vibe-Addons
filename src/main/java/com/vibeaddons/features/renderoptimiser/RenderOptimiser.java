@@ -24,7 +24,7 @@ import net.minecraft.world.item.component.ResolvableProfile;
 
 /**
  * Render Optimiser: text shadow, container dim, fog, full bright, and hiding falling blocks, lightning,
- * blindness, fire, particles, potion bubbles and dungeon clutter.
+ * blindness, nausea, fire, particles, potion bubbles and dungeon clutter.
  * Ported from quoi! 1.6.0 by jcnlk (https://github.com/jcnlk/quoi), GPL-3.0; see LICENSE-GPL-3.0.txt.
  */
 public final class RenderOptimiser extends Feature {
@@ -42,7 +42,7 @@ public final class RenderOptimiser extends Feature {
    private static final List<String> HEALER_ORB_NAMES = List.of("ABILITY DAMAGE", "DAMAGE", "DEFENSE");
 
    private RenderOptimiser() {
-      super("renderoptimiser", "Render Optimiser", "Text shadow, fog, full bright, and hide particles, fire, blindness, inventory potion effects and dungeon clutter", Category.VISUAL, false);
+      super("renderoptimiser", "Render Optimiser", "Text shadow, fog, full bright, and hide particles, fire, blindness, nausea, inventory potion effects and dungeon clutter", Category.VISUAL, false);
    }
 
    @Override

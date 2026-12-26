@@ -26,6 +26,7 @@ public class RenderOptimiserScreen extends VibeScreen {
       this.rows.add(new Toggle("Hide potion bubbles", () -> c.hidePotionBubbles, v -> c.hidePotionBubbles = v));
       this.rows.add(new Header("You"));
       this.rows.add(new Toggle("Hide blindness", () -> c.hideBlindness, v -> c.hideBlindness = v));
+      this.rows.add(new Toggle("Hide nausea", () -> c.hideNausea, v -> c.hideNausea = v));
       this.rows.add(new Toggle("Hide fire overlay", () -> c.hideFire, v -> c.hideFire = v));
       this.rows.add(new Header("Dungeons"));
       this.rows.add(new Toggle("Hide soul weaver", () -> c.hideSoulWeaver, v -> c.hideSoulWeaver = v));
@@ -50,6 +51,7 @@ public class RenderOptimiserScreen extends VibeScreen {
       c.hideFallingBlocks = d.hideFallingBlocks;
       c.hideLightning = d.hideLightning;
       c.hideBlindness = d.hideBlindness;
+      c.hideNausea = d.hideNausea;
       c.hideFire = d.hideFire;
       c.hideParticles = d.hideParticles;
       c.hidePotionBubbles = d.hidePotionBubbles;
