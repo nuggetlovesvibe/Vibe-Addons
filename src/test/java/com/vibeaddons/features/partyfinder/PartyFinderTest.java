@@ -92,6 +92,18 @@ class PartyFinderTest {
    }
 
    @Test
+   void groupIsNotFullOnceSomeoneLeaves() {
+      PartyTracker.onChat("Ace joined the party.");
+      PartyTracker.onChat("Bob joined the party.");
+      PartyQueue.onLine("Party Finder > Your dungeon group is full! Click here to warp to the dungeon!");
+      assertTrue(PartyQueue.saidFull());
+      PartyTracker.onChat("[MVP+] Bob has left the party.");
+      assertFalse(PartyQueue.saidFull());
+      PartyQueue.onLine("Party Finder > Your dungeon group is full! Click here to warp to the dungeon!");
+      assertTrue(PartyQueue.saidFull());
+   }
+
+   @Test
    void readsYourCatacombsLevel() {
       assertEquals(37, SelfLevels.catacombs(" Catacombs 37: 45.2%"));
       assertEquals(38, SelfLevels.catacombs("The Catacombs XXXVIII"));

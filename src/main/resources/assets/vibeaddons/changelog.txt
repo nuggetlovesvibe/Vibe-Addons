@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.75
+- Party Queue Display: "Group is full!" goes away when someone leaves, and the missing classes show again
+
 ## 1.34.74
 - Puzzle Solvers: fixed Creeper Beams showing nothing. It finds the lanterns itself now, whichever way the room is turned, and keeps trying until they have loaded
 - Puzzle Solvers: Boulder, Quiz, Three Weirdos, Water Board, Tic Tac Toe, Ice Path and Ice Fill no longer stop working when the downloaded room list doesn't recognise the room

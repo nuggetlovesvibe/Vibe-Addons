@@ -36,7 +36,9 @@ public final class PartyQueue {
    private static final Map<String, Long> KICKED = new HashMap<>();
    private static boolean registered;
    private static boolean queued;
+   /** Hypixel said the group is full, and how many people had left by then: one more and it isn't full any more. */
    private static boolean full;
+   private static int fullAt;
    private static long since;
    private static FinderParty clicked;
    private static long clickedAt;
@@ -145,13 +147,14 @@ public final class PartyQueue {
       return Minecraft.getInstance().getUser().getName();
    }
 
-   private static void onLine(String l) {
+   static void onLine(String l) {
       if (l.equals("Party Finder > Your party has been queued in the dungeon finder!")) {
          start();
          return;
       }
       if (l.startsWith("Party Finder > Your dungeon group is full!")) {
          full = true;
+         fullAt = PartyTracker.departures;
          return;
       }
       if (l.equals("Party Finder > Your group has been de-listed!") || l.equals("Party Finder > Your group has been removed from the party finder!")
@@ -284,7 +287,11 @@ public final class PartyQueue {
    }
 
    static boolean full() {
-      return full || members().size() >= 5;
+      return saidFull() || members().size() >= 5;
+   }
+
+   static boolean saidFull() {
+      return full && fullAt == PartyTracker.departures;
    }
 
    static long since() {
