@@ -14,9 +14,11 @@ import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.Chat;
 import com.vibeaddons.core.util.ContainerHooks;
 import com.vibeaddons.core.util.Dungeon;
+import com.vibeaddons.core.util.F7;
 import com.vibeaddons.core.util.PacketHooks;
 import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
+import com.vibeaddons.features.dungeons.terminals.PendingClicks;
 import com.vibeaddons.features.dungeons.terminals.Term;
 import com.vibeaddons.features.dungeons.terminals.Term.Click;
 import com.vibeaddons.features.dungeons.terminals.TermSim;
@@ -38,6 +40,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.HashedStack;
@@ -79,8 +82,7 @@ public final class TerminalSolvers extends Feature {
    private static Term pendingHandler;
    private static String pendingTitle = "";
    public static final Map<Integer, ItemStack> ITEMS = new HashMap<>();
-   private static final List<Click> CLICKED = new ArrayList<>();
-   private static Long lastClick;
+   private static final PendingClicks PENDING = new PendingClicks();
    private static long openTime;
    private static int fcDelay;
    private static int interactCooldown;
@@ -165,6 +167,11 @@ public final class TerminalSolvers extends Feature {
          if (packet instanceof ClientboundOpenScreenPacket p) {
             String t = p.getTitle().getString();
             Term h = inTerminalArea() ? Term.fromTitle(t) : null;
+            if (inTerm && h != null && h == handler && t.equals(title) && !resetNextTick && !ITEMS.isEmpty()) {
+               // The server re-sent the terminal that is already open: keep what was solved and clicked.
+               windowId = pendingWindow = p.getContainerId();
+               return false;
+            }
             if (inTerm) {
                reset();
             }
@@ -186,7 +193,9 @@ public final class TerminalSolvers extends Feature {
          return false;
       });
       ContainerHooks.CLOSE.add(() -> {
-         if (inTerm) {
+         // The screen this terminal replaces also closes, after the terminal took over: that must not wipe it.
+         Minecraft mc = Minecraft.getInstance();
+         if (inTerm && (mc.player == null || mc.player.containerMenu.containerId != windowId)) {
             reset();
          }
       });
@@ -334,9 +343,12 @@ public final class TerminalSolvers extends Feature {
       Term h = pendingHandler;
       if (!inTerm || handler != h || windowId != pendingWindow) {
          begin();
+      } else if (!ITEMS.isEmpty()) {
+         refresh(h, items); // the whole menu again, mid-terminal: clicks on their way still count
+         return;
       }
       ITEMS.clear();
-      CLICKED.clear();
+      PENDING.clear();
       h.reset();
       for (int i = 0; i < Math.min(items.size(), h.slotCount); i++) {
          ITEMS.put(i, items.get(i));
@@ -363,17 +375,48 @@ public final class TerminalSolvers extends Feature {
          ITEMS.put(p.getSlot(), item);
          return;
       }
-      if (item.is(Items.STAINED_GLASS_PANE.black()) || h == Term.RUBIX) {
+      if (item.is(Items.STAINED_GLASS_PANE.black())) {
          return;
       }
-      ITEMS.put(p.getSlot(), item);
-      h.solve(ITEMS, title, p.getSlot(), item);
+      setItem(h, p.getSlot(), item);
       if (h != Term.MELODY) {
-         for (Click c : CLICKED) {
-            h.predict(c);
+         solvePending(h, p.getSlot(), item);
+      } else {
+         h.solve(ITEMS, title, p.getSlot(), item);
+         autoLastSlot = null;
+      }
+   }
+
+   private static void refresh(Term h, List<ItemStack> items) {
+      for (int i = 0; i < Math.min(items.size(), h.slotCount); i++) {
+         setItem(h, i, items.get(i));
+      }
+      if (h == Term.MELODY) {
+         for (Map.Entry<Integer, ItemStack> e : new ArrayList<>(ITEMS.entrySet())) {
+            h.solve(ITEMS, title, e.getKey(), e.getValue());
          }
       } else {
-         autoLastSlot = null;
+         solvePending(h, 0, ItemStack.EMPTY);
+      }
+   }
+
+   private static void setItem(Term h, int slot, ItemStack item) {
+      ItemStack old = ITEMS.put(slot, item);
+      if (h == Term.RUBIX) {
+         int answered = PendingClicks.rubixAnswered(Term.Rubix.index(old), Term.Rubix.index(item), PENDING.on(slot), Term.Rubix.ORDER.length);
+         PENDING.confirm(slot, answered, System.currentTimeMillis());
+      }
+   }
+
+   /** Solves from the server's items, drops the clicks they already show, and predicts the ones still on their way. */
+   private static void solvePending(Term h, int slot, ItemStack item) {
+      h.solve(ITEMS, title, slot, item);
+      for (Click c : PENDING.clicks()) {
+         if (h != Term.RUBIX && h.solution.stream().noneMatch(s -> s.slot() == c.slot())) {
+            PENDING.confirm(c.slot(), 1, System.currentTimeMillis());
+         } else {
+            h.predict(c);
+         }
       }
    }
 
@@ -399,9 +442,8 @@ public final class TerminalSolvers extends Feature {
       handler = null;
       title = "";
       ITEMS.clear();
-      CLICKED.clear();
+      PENDING.clear();
       windowId = -1;
-      lastClick = null;
       openTime = 0;
       fcDelay = 0;
       for (Term t : Term.ALL) {
@@ -435,15 +477,14 @@ public final class TerminalSolvers extends Feature {
          interactCooldown--;
       }
       Term h = handler;
-      if (inTerm && h != null && lastClick != null && System.currentTimeMillis() - lastClick >= c().breakTimeout && mc.player != null) {
+      if (inTerm && !(mc.gui.screen() instanceof AbstractContainerScreen<?> s && s.getMenu().containerId == windowId)) {
+         reset(); // something else took the terminal's place
+      }
+      long now = System.currentTimeMillis();
+      PENDING.tick(now, F7.serverTicks());
+      if (inTerm && h != null && mc.player != null && PENDING.expire(now, c().breakTimeout, h == Term.NUMBERS)) {
          // Hypixel dropped a click: read the menu again.
-         var items = mc.player.containerMenu.getItems();
-         for (int i = 0; i < Math.min(items.size(), h.slotCount); i++) {
-            ITEMS.put(i, items.get(i));
-         }
-         h.solve(ITEMS, title, 0, ItemStack.EMPTY);
-         CLICKED.clear();
-         lastClick = System.currentTimeMillis();
+         refresh(h, mc.player.containerMenu.getItems());
          autoLastSlot = null;
       }
       autoTick();
@@ -483,11 +524,10 @@ public final class TerminalSolvers extends Feature {
       conn.send(new ServerboundContainerClickPacket(windowId, mc.player.containerMenu.getStateId(), (short)c.slot(),
          (byte)(c.btn() == 0 ? 2 : c.btn()), c.btn() == 0 ? ContainerInput.CLONE : ContainerInput.PICKUP, new Int2ObjectOpenHashMap<>(),
          HashedStack.create(ItemStack.EMPTY, conn.decoratedHashOpsGenenerator())));
-      CLICKED.add(c);
       if (handler != null) {
          handler.onSlotClick(c.slot());
          if (handler != Term.MELODY) {
-            lastClick = System.currentTimeMillis();
+            PENDING.add(c, System.currentTimeMillis());
          }
       }
       playClick();
