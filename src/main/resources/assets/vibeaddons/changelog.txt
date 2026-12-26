@@ -8,6 +8,9 @@
 - Chest Profit: shards, dyes and pets get prices too, and chests you already opened are no longer picked as the best one
 - /vibe chestdebug copies the text of the last menu you opened, for when a chest still isn't read right
 
+## 1.34.69
+- Click a player's name in the Party Finder join messages ("PF > name joined the group!" and the Party Join Profile line) to open their Profile Viewer
+
 ## 1.34.68
 - Leap Menu map and Dungeon Map: extra check so the last person you leapt to can't follow you on the map when you leap again. Someone who isn't near you is never kept beside your head
 - Leap Menu map and Dungeon Map: heads that are stacked on each other move apart while names are showing, so you can see and click each one

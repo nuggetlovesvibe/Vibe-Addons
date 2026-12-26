@@ -10,6 +10,7 @@ import com.vibeaddons.core.JsonConfig;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.Chat;
 import com.vibeaddons.core.util.Skyblock;
+import com.vibeaddons.features.profileviewer.ProfileViewer;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -171,12 +172,12 @@ public final class ChatReplacements extends Feature {
          }
          Matcher m = PF_CLASS.matcher(plain);
          if (m.find()) {
-            Chat.local(Component.literal("§dPF > §b" + m.group(1) + " §echanged to §b" + m.group(2) + " " + m.group(3) + "§e!"));
+            Chat.local(Component.literal("§dPF > ").append(ProfileViewer.clickableName("§b", m.group(1))).append(" §echanged to §b" + m.group(2) + " " + m.group(3) + "§e!"));
             return true;
          }
          m = PF_JOIN.matcher(plain);
          if (m.find()) {
-            Chat.local(Component.literal("§dPF > §b" + m.group(1) + " §ejoined the group! (§b" + m.group(2) + " " + m.group(3) + "§e)"));
+            Chat.local(Component.literal("§dPF > ").append(ProfileViewer.clickableName("§b", m.group(1))).append(" §ejoined the group! (§b" + m.group(2) + " " + m.group(3) + "§e)"));
             return true;
          }
       }
