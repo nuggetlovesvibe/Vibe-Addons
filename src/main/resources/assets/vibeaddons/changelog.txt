@@ -1,6 +1,11 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.72
+- Chest Profit: runs you already used a kismet on are green in Croesus now, also ones from before the update
+- Chest Profit: enchanted books show their enchant instead of "Combinable in Anvil"
+- Chest Profit: books nobody on the Bazaar is buying count as 0 instead of "?". If something really has no price, the profit line says how many items are unpriced
+
 ## 1.34.71
 - Profile Viewer: Golden, Jade and Rose Dragons show their real level up to 200 instead of stopping at 100, and count as max level pets
 - Profile Viewer: pets with a Tier Boost show the boosted rarity and the right level, and Bingo pets show the right level
