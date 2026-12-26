@@ -36,17 +36,27 @@ class MarkerMatchTest {
 
    @Test
    void loadedTeammatesFixAWrongOrder() {
-      assertArrayEquals(new int[]{2, 1, 0}, MarkerMatch.corrected(at(A, B, C), at(C, null, null)));
-      assertArrayEquals(new int[]{1, 2, 0}, MarkerMatch.corrected(at(A, B, C), at(B, C, null)));
+      assertArrayEquals(new int[]{2, 1, 0}, MarkerMatch.corrected(at(A, B, C), at(C, null, null), null));
+      assertArrayEquals(new int[]{1, 2, 0}, MarkerMatch.corrected(at(A, B, C), at(B, C, null), null));
    }
 
    @Test
    void leavesTheOrderAloneWhenItHoldsOrNothingFits() {
-      assertNull(MarkerMatch.corrected(at(A, B, C), at(A, null, C)));
-      assertNull(MarkerMatch.corrected(at(A, B), at(null, null)));
+      assertNull(MarkerMatch.corrected(at(A, B, C), at(A, null, C), null));
+      assertNull(MarkerMatch.corrected(at(A, B), at(null, null), null));
       // Just leapt here, their marker hasn't caught up and no other marker is near.
-      assertNull(MarkerMatch.corrected(at(A, B), at(C, null)));
+      assertNull(MarkerMatch.corrected(at(A, B), at(C, null), null));
       // Leapt next to B: the only near marker is B's own.
-      assertNull(MarkerMatch.corrected(at(A, B), at(B, B)));
+      assertNull(MarkerMatch.corrected(at(A, B), at(B, B), null));
+   }
+
+   @Test
+   void theTeammateYouLeftDoesNotComeAlong() {
+      // You leapt from the first teammate to the second, the order is off by one, so the first got the second's marker.
+      assertArrayEquals(new int[]{1, 0, 2}, MarkerMatch.corrected(at(B, A, C), at(null, B, null), B));
+      // Nobody else can own that marker either: leave it.
+      assertNull(MarkerMatch.corrected(at(B, A), at(null, null), B));
+      // The right order is left alone after the leap.
+      assertNull(MarkerMatch.corrected(at(A, B, C), at(null, B, null), B));
    }
 }
