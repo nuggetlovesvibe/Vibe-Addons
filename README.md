@@ -131,6 +131,7 @@ The whole mod needs a license key. Make keys on the Vibe dashboard (License keys
 | Party Join Profile (`partyjoinprofile`) | Dungeons | Mini profile when someone joins your group: class, S / S+ times, magical power, secrets, armor and hotbar (stats need a Hypixel API key: `/vibe hypixelkey <key>`). |
 | Party Requirements (`partyrequirements`) | Dungeons | While you lead, kicks joiners below the floor's class level, Catacombs level, S+ time, secrets, magical power or item requirements. Optional duplicate class kick. Never kicks someone whose stats couldn't be loaded. |
 | Party Blacklist (`partyblacklist`) | Dungeons | Kicks blacklisted players when they join your group and warns you when you join theirs. `/vibe blacklist add <name> [reason]`, `remove`, `list`. |
+| Big Hitboxes (`bighitboxes`) | Dungeons | Bigger click hitboxes for levers, buttons and mushrooms (and optionally essence and redstone key skulls), with lever and button size sliders. Collision doesn't change. |
 | Big Party Names (`bigpartynames`) | Dungeons | Your dungeon party's names, big and through walls, the same size on screen at any distance, with their class above and health below. Size, class, health, class colours, distance and boss-only options. |
 | Position Messages (`positionmessages`) | Dungeons | Sends a party message once per run when you reach a saved spot in a boss room. `/vibe posmsg add <message>`, `remove <number>`, `list`. |
 | Skyblock Kick (`skyblockkick`) | Misc | Countdown until you can rejoin SkyBlock after a kick, plus a warp cooldown timer. |

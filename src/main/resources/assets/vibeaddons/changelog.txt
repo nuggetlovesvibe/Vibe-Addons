@@ -1,6 +1,10 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.78
+- New module: Big Hitboxes (Dungeons). Levers, buttons and mushrooms get a bigger hitbox so they're easier to click. Each has its own toggle, levers and buttons have a size slider, and it only works in dungeons unless you turn that off
+- Big Hitboxes: wither essence and redstone key skulls can be made bigger too (off by default)
+
 ## 1.34.77
 - Party Queue Display: the card goes away as soon as you leave the party
 - Party tracking: also notices people who left without a chat message, the next time you change worlds
