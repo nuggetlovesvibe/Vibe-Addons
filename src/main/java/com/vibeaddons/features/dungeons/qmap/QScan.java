@@ -205,7 +205,11 @@ public final class QScan {
       public float drawX = Float.NaN;
       public float drawZ;
       public float drawYaw;
-      String icon = "";
+      private long drawnAt;
+      /** Their entity is loaded, so x and z are exact. */
+      boolean loaded;
+      /** When a position last came in (ms). */
+      long seenAt;
 
       Mate(String name) {
          this.name = name;
@@ -220,6 +224,12 @@ public final class QScan {
    public static final Set<Door> DOORS = new LinkedHashSet<>();
    private static final Map<String, Room> UNIQUE = new HashMap<>();
    public static final List<Mate> MATES = new ArrayList<>();
+   /** Teammates (yourself included) in the order Hypixel sends their map markers. */
+   private static final List<String> ORDER = new ArrayList<>();
+   private static List<String> tabOrder = List.of();
+   private static int wrongOrderTicks;
+   /** No position for this long (ms): off the map rather than somewhere they no longer are. */
+   private static final long STALE = 1500L;
    public static Room currentRoom;
    public static Room mimicRoom;
    public static final List<BlockPos> MIMIC_CHESTS = new ArrayList<>();
@@ -345,6 +355,9 @@ public final class QScan {
       DOORS.clear();
       UNIQUE.clear();
       MATES.clear();
+      ORDER.clear();
+      tabOrder = List.of();
+      wrongOrderTicks = 0;
       Arrays.fill(EMPTY, false);
       Arrays.fill(EMPTY_TRIES, 0);
       Arrays.fill(RETRY, 0L);
@@ -371,26 +384,20 @@ public final class QScan {
       }
       ticks++;
       initFloor(Dungeon.floor());
-      if (ticks % 10 == 0 || MATES.isEmpty()) {
+      if (ticks % 5 == 0 || MATES.isEmpty()) {
          updateMates(mc);
       }
-      if (ticks % 4 == 0) {
-         readHotbarMap(mc);
+      MapItemSavedData map = hotbarMap(mc);
+      if (map != null && ticks % 4 == 0) {
+         updateColours(map.colors, Dungeon.floor());
       }
+      placeMates(mc, map);
       scanDungeon(mc.level);
       if (ticks % 20 == 0 && mimicRoom == null && !mimicKilled && Dungeon.floor() > 5) {
          scanMimic(mc.level);
       }
       Room r = roomAt(mc.player.getX(), mc.player.getZ());
       currentRoom = r != null && r.identified() ? r : null;
-      for (Mate m : MATES) {
-         AbstractClientPlayer e = m.self ? mc.player : find(mc, m.name);
-         if (e != null && e.isAlive()) {
-            m.x = worldX(e.getX());
-            m.z = worldZ(e.getZ());
-            m.yaw = e.getYRot();
-         }
-      }
    }
 
    // ---------------------------------------------------------------- world scan
@@ -676,15 +683,11 @@ public final class QScan {
       mapH = size[1];
    }
 
-   private static void readHotbarMap(Minecraft mc) {
+   private static MapItemSavedData hotbarMap(Minecraft mc) {
       ItemStack st = mc.player.getInventory().getItem(8);
       MapId id = st.get(DataComponents.MAP_ID);
       MapItemSavedData data = id == null ? null : mc.level.getMapData(id);
-      if (data == null || data.colors == null) {
-         return;
-      }
-      readDecorations(mc, data);
-      updateColours(data.colors, Dungeon.floor());
+      return data == null || data.colors == null ? null : data;
    }
 
    private static int gap() {
@@ -949,30 +952,71 @@ public final class QScan {
       return null;
    }
 
-   /** Teammates in tab-list order (Hypixel numbers the map icons in this order). */
    private static void updateMates(Minecraft mc) {
-      List<Dungeon.Teammate> team = new ArrayList<>(Dungeon.teammates());
-      team.sort((a, b) -> a.name().compareTo(b.name()));
+      Map<String, Dungeon.Teammate> team = new HashMap<>();
+      List<String> names = new ArrayList<>();
+      boolean anyDead = false;
+      for (Dungeon.Teammate t : Dungeon.teammates()) {
+         names.add(t.name());
+         team.put(t.name(), t);
+         anyDead |= t.dead();
+      }
+      // The order is settled while everyone is alive, so a death can't shuffle it.
+      if (!anyDead && !names.equals(tabOrder)) {
+         tabOrder = names;
+         ORDER.clear();
+      }
+      ORDER.retainAll(names);
+      for (String n : names) {
+         if (!ORDER.contains(n)) {
+            ORDER.add(n);
+         }
+      }
       String me = mc.player.getName().getString();
       Map<String, Mate> old = new HashMap<>();
       for (Mate m : MATES) {
          old.put(m.name, m);
       }
       MATES.clear();
-      for (Dungeon.Teammate t : team) {
-         Mate m = old.getOrDefault(t.name(), new Mate(t.name()));
+      for (String n : ORDER) {
+         Dungeon.Teammate t = team.get(n);
+         Mate m = old.containsKey(n) ? old.get(n) : new Mate(n);
          m.dead = t.dead();
          if (!t.clazz().isEmpty()) {
             m.clazz = t.clazz();
          }
-         m.self = t.name().equals(me);
+         m.self = n.equals(me);
          MATES.add(m);
       }
    }
 
-   private static void readDecorations(Minecraft mc, MapItemSavedData data) {
+   /** Puts everyone on the map: loaded players at their real position, the rest at their map marker. */
+   private static void placeMates(Minecraft mc, MapItemSavedData data) {
+      long now = System.currentTimeMillis();
+      for (Mate m : MATES) {
+         AbstractClientPlayer e = m.dead ? null : m.self ? mc.player : find(mc, m.name);
+         m.loaded = e != null && e.isAlive();
+         if (m.loaded) {
+            m.x = worldX(e.getX());
+            m.z = worldZ(e.getZ());
+            m.yaw = e.getYRot();
+            m.seenAt = now;
+         }
+      }
+      if (data != null) {
+         readDecorations(data, now);
+      }
+      for (Mate m : MATES) {
+         if (m.dead || now - m.seenAt > STALE) {
+            m.x = Float.NaN;
+            m.drawX = Float.NaN;
+         }
+      }
+   }
+
+   private static void readDecorations(MapItemSavedData data, long now) {
       Map<String, MapDecoration> decos = data.decorations;
-      if (decos == null || decos.isEmpty() || startX < 0) {
+      if (decos == null || startX < 0) {
          return;
       }
       List<Mate> living = new ArrayList<>();
@@ -981,28 +1025,58 @@ public final class QScan {
             living.add(m);
          }
       }
-      for (Map.Entry<String, MapDecoration> e : decos.entrySet()) {
-         String key = e.getKey();
-         if (e.getValue().type().value() == MapDecorationTypes.FRAME.value() || key.isEmpty()) {
+      int gap = gap();
+      List<MapDecoration> found = new ArrayList<>();
+      for (MapDecoration d : decos.values()) {
+         if (d.type().value() != MapDecorationTypes.FRAME.value()) { // the frame is you
+            found.add(d);
+         }
+      }
+      float[][] markers = new float[found.size()][];
+      for (int i = 0; i < markers.length; i++) {
+         float x = (found.get(i).x() + 128) / 2.0F - startX - roomSize / 2.0F;
+         float z = (found.get(i).y() + 128) / 2.0F - startZ - roomSize / 2.0F;
+         markers[i] = new float[]{x * 20 / gap + 8, z * 20 / gap + 8};
+      }
+      float[][] refs = new float[living.size()][];
+      float[][] loaded = new float[living.size()][];
+      for (int i = 0; i < refs.length; i++) {
+         Mate m = living.get(i);
+         refs[i] = Float.isNaN(m.x) ? null : new float[]{m.x, m.z};
+         loaded[i] = m.loaded ? refs[i] : null;
+      }
+      int[] match = MarkerMatch.corrected(markers, loaded);
+      if (match == null) {
+         wrongOrderTicks = 0;
+         match = MarkerMatch.inOrder(markers, refs);
+      } else if (++wrongOrderTicks < 20) {
+         match = MarkerMatch.inOrder(markers, refs);
+      } else {
+         wrongOrderTicks = 0;
+         reorder(living, match);
+      }
+      for (int i = 0; i < match.length; i++) {
+         Mate m = living.get(i);
+         if (match[i] < 0 || m.loaded) {
             continue;
          }
-         char last = key.charAt(key.length() - 1);
-         if (Character.isDigit(last) && last - '0' < living.size()) {
-            living.get(last - '0').icon = key;
-         }
+         m.x = markers[match[i]][0];
+         m.z = markers[match[i]][1];
+         m.yaw = found.get(match[i]).rot() * 22.5F;
+         m.seenAt = now;
       }
-      int gap = gap();
-      for (Mate m : living) {
-         MapDecoration d = decos.get(m.icon);
-         if (d == null || find(mc, m.name) != null) {
-            continue; // loaded players use their real position
-         }
-         float x = (d.x() + 128) / 2.0F - startX - roomSize / 2.0F;
-         float z = (d.y() + 128) / 2.0F - startZ - roomSize / 2.0F;
-         m.x = x * 20 / gap + 8;
-         m.z = z * 20 / gap + 8;
-         m.yaw = d.rot() * 22.5F;
+   }
+
+   /** Keeps a corrected order: living teammate i owns marker match[i]. */
+   private static void reorder(List<Mate> living, int[] match) {
+      int[] places = new int[match.length];
+      for (int i = 0; i < places.length; i++) {
+         places[i] = ORDER.indexOf(living.get(i).name);
       }
+      for (int i = 0; i < places.length; i++) {
+         ORDER.set(places[match[i]], living.get(i).name);
+      }
+      MATES.sort(java.util.Comparator.comparingInt(m -> ORDER.indexOf(m.name)));
    }
 
    /** Smoothed map position for drawing: x, z, yaw; null if not placed yet. */
@@ -1010,15 +1084,19 @@ public final class QScan {
       if (Float.isNaN(m.x)) {
          return null;
       }
-      if (Float.isNaN(m.drawX)) {
+      long now = System.nanoTime();
+      float t = 1.0F - (float)Math.exp((m.drawnAt - now) / 60_000_000.0);
+      m.drawnAt = now;
+      // First time, or a leap (further than anyone runs between updates): go straight there.
+      if (Float.isNaN(m.drawX) || Math.hypot(m.x - m.drawX, m.z - m.drawZ) > 16.0) {
          m.drawX = m.x;
          m.drawZ = m.z;
          m.drawYaw = m.yaw;
       } else {
-         m.drawX += (m.x - m.drawX) * 0.3F;
-         m.drawZ += (m.z - m.drawZ) * 0.3F;
+         m.drawX += (m.x - m.drawX) * t;
+         m.drawZ += (m.z - m.drawZ) * t;
          float dy = ((m.yaw - m.drawYaw) % 360.0F + 540.0F) % 360.0F - 180.0F;
-         m.drawYaw += dy * 0.3F;
+         m.drawYaw += dy * t;
       }
       return new float[]{m.drawX, m.drawZ, m.drawYaw};
    }

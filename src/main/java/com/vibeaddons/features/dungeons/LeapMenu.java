@@ -259,14 +259,14 @@ public final class LeapMenu extends Feature {
       this.mapX = (sw - size) / 2.0F;
       this.mapY = (sh - size) / 2.0F + 6;
       this.mapScale = scale;
-      String title = "Spirit Leap §7- click a head";
-      Fonts.text(g, font, title, (sw - Fonts.width(font, title)) / 2, Math.round(this.mapY) - 14, Theme.accent(), true);
       g.pose().pushMatrix();
       g.pose().translate(this.mapX, this.mapY);
       g.pose().scale(scale, scale);
       DungeonMap.draw(g, false, true);
       g.pose().popMatrix();
       int hovered = this.mapHover(mx, my);
+      String title = hovered < 0 ? "Spirit Leap §7- click a head" : "Leap to " + this.entries.get(hovered).name();
+      Fonts.text(g, font, title, (sw - Fonts.width(font, title)) / 2, Math.round(this.mapY) - 14, Theme.accent(), true);
       for (int i = 0; i < this.entries.size(); i++) {
          float[] p = this.headScreen(this.entries.get(i).name());
          if (p == null) {
@@ -385,7 +385,18 @@ public final class LeapMenu extends Feature {
       if (i < 0 || i >= this.entries.size()) {
          return;
       }
-      Entry e = this.entries.get(i);
+      // The menu can be refilled between the last frame and the click: leap to the player, not to the slot.
+      String name = this.entries.get(i).name();
+      this.collect(s);
+      Entry e = null;
+      for (Entry x : this.entries) {
+         if (x.name().equals(name)) {
+            e = x;
+         }
+      }
+      if (e == null) {
+         return;
+      }
       if (e.dead()) {
          Chat.mod("§c" + e.name() + " is dead!");
          return;
