@@ -1,11 +1,14 @@
 package com.vibeaddons.core.update;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** The updater's version ordering and jar choice: a mistake here offers the wrong (or an older) jar to everyone. */
@@ -43,5 +46,15 @@ class UpdaterTest {
       assertEquals("a.jar", Updater.jarFor(json("{\"jar\":\"a.jar\",\"minecraft\":\"26.2\"}"), "26.2.1"));
       assertNull(Updater.jarFor(json("{\"jar\":\"a.jar\",\"minecraft\":\"26.2\"}"), "26.3"));
       assertEquals("a.jar", Updater.jarFor(json("{\"jar\":\"a.jar\"}"), "26.3"));
+   }
+
+   @Test
+   void restartScriptOnlyRelaunchesWhenAsked() {
+      Path p = Path.of("a b");
+      List<String> swapOnly = Updater.scriptCommand(p, 5, p, p, p, null, 7);
+      assertTrue(swapOnly.contains("-GamePid"));
+      assertFalse(swapOnly.contains("-Launcher"));
+      List<String> relaunch = Updater.scriptCommand(p, 5, p, p, p, new String[]{"prism.exe", "--launch", "26.3 Fabric"}, 7);
+      assertEquals(List.of("-Launcher", "prism.exe", "-LauncherPid", "7", "-Instance", "26.3 Fabric"), relaunch.subList(relaunch.size() - 6, relaunch.size()));
    }
 }

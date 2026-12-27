@@ -2,6 +2,7 @@ package com.vibeaddons.core.update;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import java.io.InputStream;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -13,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.zip.ZipEntry;
@@ -22,6 +24,7 @@ import net.fabricmc.loader.api.ModContainer;
 import net.fabricmc.loader.api.metadata.ModOrigin.Kind;
 import net.minecraft.client.Minecraft;
 import com.vibeaddons.VibeAddons;
+import com.vibeaddons.core.FeatureConfig;
 
 public final class Updater {
    /** Release folder in the repo: holds version.json and the current jar. */
@@ -39,6 +42,8 @@ public final class Updater {
    private static volatile Path swapOld;
    private static volatile Path swapPending;
    private static volatile Path swapFinal;
+   /** The Windows helper script, extracted before the game closes. Null: use the plain commands instead. */
+   private static volatile Path swapScript;
 
    private Updater() {
    }
@@ -289,6 +294,7 @@ public final class Updater {
       swapOld = oldJar;
       swapPending = pending;
       swapFinal = finalJar;
+      swapScript = windows() ? extractScript() : null;
       if (!shutdownHookAdded) {
          shutdownHookAdded = true;
          Runtime.getRuntime().addShutdownHook(new Thread(Updater::runSwapHelper, "Vibe Addons update swap"));
@@ -341,6 +347,38 @@ public final class Updater {
       th.start();
    }
 
+   private static boolean windows() {
+      return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
+   }
+
+   private static Path extractScript() {
+      try (InputStream in = Updater.class.getResourceAsStream("/assets/vibeaddons/update/restart.ps1")) {
+         if (in == null) {
+            return null;
+         }
+         Path dir = FeatureConfig.dir().resolve("update");
+         Files.createDirectories(dir);
+         Path script = dir.resolve("restart.ps1");
+         Files.write(script, in.readAllBytes());
+         return script.toAbsolutePath();
+      } catch (Exception e) {
+         return null;
+      }
+   }
+
+   /** The PowerShell call that swaps the jars and, when {@code again} is set, reopens the instance in Prism. */
+   static List<String> scriptCommand(Path script, long gamePid, Path old, Path pending, Path finalJar, String[] again, long launcherPid) {
+      List<String> cmd = new ArrayList<>(List.of(
+         "powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+         "-File", script.toString(), "-GamePid", Long.toString(gamePid),
+         "-Old", old.toString(), "-Pending", pending.toString(), "-Final", finalJar.toString()
+      ));
+      if (again != null) {
+         cmd.addAll(List.of("-Launcher", again[0], "-LauncherPid", Long.toString(launcherPid), "-Instance", again[2]));
+      }
+      return cmd;
+   }
+
    private static String[] relaunchCommand() {
       try {
          String launcher = ProcessHandle.current().parent().flatMap(p -> p.info().command()).orElse(null);
@@ -365,10 +403,22 @@ public final class Updater {
          return;
       }
       try {
-         boolean windows = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
          String[] again = relaunch ? relaunchCommand() : null;
+         Path script = swapScript;
+         if (script != null) {
+            try {
+               long launcherPid = ProcessHandle.current().parent().map(ProcessHandle::pid).orElse(0L);
+               new ProcessBuilder(scriptCommand(script, ProcessHandle.current().pid(), swapOld, swapPending, swapFinal, again, launcherPid))
+                  .redirectErrorStream(true)
+                  .redirectOutput(script.resolveSibling("restart.log").toFile())
+                  .start();
+               return;
+            } catch (Exception ignored) {
+               // No PowerShell: the plain commands below still do the swap.
+            }
+         }
          ProcessBuilder pb;
-         if (windows) {
+         if (windows()) {
             String cmd = "ping -n 4 127.0.0.1 >nul & del /f /q " + q(swapOld) + " & move /y " + q(swapPending) + " " + q(swapFinal);
             if (again != null) {
                cmd = cmd + " & start \"\" " + q(again[0]) + " " + again[1] + " " + q(again[2]);
