@@ -16,6 +16,7 @@
 		"galaxyhand.GameRendererMixin",
 		"galaxyhand.ItemInHandLayerMixin",
 		"galaxyhand.ItemInHandRendererMixin",
+		"galaxyhand.ItemSeeThroughMixin",
 		"galaxyhand.OverlayTextureAccessor",
 		"galaxyhand.ShaderManagerMixin",
 		"renderoptimiser.ClientLevelParticlesMixin",

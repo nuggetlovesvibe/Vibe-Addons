@@ -1,6 +1,11 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.87
+- Galaxy Hand: new Look setting with four new looks: Deep Nebula, Spiral Galaxies, Cosmic Silk and Constellations. They work with every colour, and Classic (the old look) stays the default
+- Galaxy Hand: the new looks are slightly see-through, so the world shows through the dark parts. The See-through slider changes how much, 0% is solid
+- Galaxy Hand: shooting stars now and then, a soft breathing glow along the edges, and no boxes on the sides of held items. Other Vibe users on this version see your look too
+
 ## 1.34.86
 - Mining Ability Alert: the cooldown HUD now shows in the Golemforge (the old Gold Mine), with Maniac Miner and every other ability
 - Mining Ability Alert: other items' cooldown messages no longer change your pickaxe ability timer, and Tunnel Vision is recognised
