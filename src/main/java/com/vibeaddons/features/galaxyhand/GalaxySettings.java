@@ -30,8 +30,8 @@ public final class GalaxySettings {
    };
    /** Pattern drawn in the chosen colour. Saved and shared by index: only add at the end (up to 16). */
    public static final String[] LOOKS = new String[]{"Classic", "Deep Nebula", "Spiral Galaxies", "Cosmic Silk", "Constellations"};
-   /** Saved and shared by index, like LOOKS: only add at the end (up to 31). Simple is the original thin line. */
-   public static final String[] OUTLINES = new String[]{"Simple", "Neon", "Plasma", "Crystal"};
+   /** Saved and shared by index, like LOOKS: only add at the end (up to 31). All of them are thin lines. */
+   public static final String[] OUTLINES = new String[]{"Thin", "Glow", "Flow"};
    public static final String[] VAPOR_DIRECTIONS = new String[]{
       "North", "North-East", "East", "South-East", "South", "South-West", "West", "North-West", "Random"
    };
@@ -41,7 +41,8 @@ public final class GalaxySettings {
    public static final String[] BACKGROUND_MODES = new String[]{"Follow look", "Still"};
    public int style = 1;
    public int look = 0;
-   public int outlineStyle = 1;
+   /** Index into OUTLINES. */
+   public int lineStyle = 0;
    /**
     * How much of the world shows through the arm, body or item (0..0.8). The original skin or texture never does.
     * Bright stars and the outline stay more solid. Replaces the old seeThrough and galaxyOpacity settings.
@@ -117,7 +118,7 @@ public final class GalaxySettings {
    public void copyFrom(GalaxySettings o) {
       this.style = o.style;
       this.look = o.look;
-      this.outlineStyle = o.outlineStyle;
+      this.lineStyle = o.lineStyle;
       this.transparency = o.transparency;
       this.outline = o.outline;
       this.starDensity = o.starDensity;
@@ -139,7 +140,7 @@ public final class GalaxySettings {
    public void clamp() {
       this.style = Math.floorMod(this.style, STYLE_NAMES.length);
       this.look = this.look < 0 || this.look >= LOOKS.length ? 0 : this.look;
-      this.outlineStyle = this.outlineStyle < 0 || this.outlineStyle >= OUTLINES.length ? 0 : this.outlineStyle;
+      this.lineStyle = this.lineStyle < 0 || this.lineStyle >= OUTLINES.length ? 0 : this.lineStyle;
       this.transparency = Math.max(0.0F, Math.min(0.8F, this.transparency));
       this.brightness = Math.max(0.2F, Math.min(3.0F, this.brightness));
       this.vaporSpeed = Math.max(0.0F, Math.min(3.0F, this.vaporSpeed));

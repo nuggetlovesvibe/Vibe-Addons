@@ -7,7 +7,6 @@
 //   D = (twinkleAmount 0..1, twinkleOn 0/1, starDrift 0..9 (0-7 = N..NW, 8 = random, 9 = still), outlineBrightness 0..2)
 //   C = (starDensity 0..0.5, vaporAngle 0..1 (0 = up, clockwise; 1.0 = random/multi), outline 0/1, followLook 0/1)
 
-#define GALAXY_LINE_PX 1.25        // outline thickness in screen pixels
 #define GALAXY_STYLES 17
 #define GALAXY_PERIOD 12.0        // galaxy units per full 360-degree turn (pattern repeats seamlessly)
 
@@ -61,7 +60,7 @@ int galaxy_style(vec4 A) { return clamp(int(A.x + 0.5) % 32, 0, GALAXY_STYLES - 
 int galaxy_look(vec4 A) { return int(A.x + 0.5) / 32 % 16; }
 float galaxy_see_through(vec4 A) { return float(int(A.x + 0.5) / 512 % 128) * 0.01; }
 
-// 0 = Simple, 1 = Neon, 2 = Plasma, 3 = Crystal.
+// 0 = Thin, 1 = Glow, 2 = Flow (GalaxySettings.OUTLINES).
 int galaxy_outline(vec4 A) { return int(A.x + 0.5) / 65536; }
 
 float galaxy_time() {
@@ -456,25 +455,6 @@ vec3 galaxy_color(vec4 clip, vec4 A, vec4 B, vec4 C, vec4 D) {
     return col * A.y;
 }
 
-// Pixels to the nearest edge of the current quad. Huge for quads that are thin on screen.
-float galaxy_quad_edge_px(vec2 q) {
-    vec2 w = max(fwidth(q), vec2(1e-5));
-    vec2 sizePx = 1.0 / w;
-    if (min(sizePx.x, sizePx.y) < 12.0) return 1e4;
-    vec2 d = min(q, 1.0 - q) / w;
-    return min(d.x, d.y);
-}
-
-// True for the thin side strips of flat (extruded) items: their UVs barely change in one direction.
-bool galaxy_is_side_strip(sampler2D tex, vec2 uv) {
-    vec2 size = vec2(textureSize(tex, 0));
-    vec2 dx = dFdx(uv * size);
-    vec2 dy = dFdy(uv * size);
-    float det = abs(dx.x * dy.y - dx.y * dy.x);
-    float len = max(dot(dx, dx), dot(dy, dy));
-    return det < len * 0.02;
-}
-
 // Pixels to the nearest transparent texel (outline of a flat item sprite). Edges further than reach are ignored.
 float galaxy_alpha_edge_px(sampler2D tex, vec2 uv, float reach) {
     vec2 size = vec2(textureSize(tex, 0));
@@ -499,16 +479,12 @@ float galaxy_alpha_edge_px(sampler2D tex, vec2 uv, float reach) {
 }
 
 // Pixel size a glow should have at this resolution (1 = 1080p).
-#define GALAXY_GLOW_PX 30.0         // width of the soft edge glow on looks 1..4, at 1080p
 #define GALAXY_FAR 1e4
 float galaxy_px_scale() { return max(ScreenSize.y / 1080.0, 0.5); }
 
-// Classic with the Simple outline is drawn exactly as it always was.
-bool galaxy_modern(vec4 A) { return galaxy_look(A) > 0 || galaxy_outline(A) > 0; }
-
 // How far an edge effect reaches inwards, in pixels.
 float galaxy_reach_px(vec4 A) {
-    return (galaxy_outline(A) == 0 ? GALAXY_GLOW_PX : 46.0) * galaxy_px_scale();
+    return (galaxy_outline(A) == 0 ? 4.0 : 18.0) * galaxy_px_scale();
 }
 
 // Edge distances are kept in pairs: x = to the outer rim (sky or world behind it), y = to an inner edge (the next side
@@ -570,66 +546,35 @@ bool galaxy_is_side_quad(sampler2D tex, vec2 uv, vec2 quad) {
     return min(length(du), length(dv)) < 1.05;
 }
 
-// Adds the outline and its glow to col. solid: raised where the outline should not be see-through.
-vec3 galaxy_edge_light(vec3 col, vec2 edges, vec3 pos, vec4 clip, vec4 A, vec4 B, vec4 D, out float solid) {
+// The palette's own colour that stands out most from its glow, at full strength.
+vec3 g_partner(int st) {
+    vec3 all[3] = vec3[](G_LOW[st], G_HIGH[st], G_ACCENT[st]), best = G_GLOW[st];
+    float far = -1.0;
+    for (int i = 0; i < 3; i++) {
+        vec3 c = all[i] / (max(all[i].r, max(all[i].g, all[i].b)) + 0.001);
+        float d = distance(c, G_GLOW[st]);
+        if (d > far) { far = d; best = c; }
+    }
+    return best;
+}
+
+// Adds the outline to col: a thin line in the colour's own glow tint. solid: raised where it should not be see-through.
+// Your own first-person hand has this switched off and gets its line from hand_outline.glsl.
+vec3 galaxy_edge_light(vec3 col, vec2 edges, vec4 clip, vec4 A, vec4 B, vec4 D, out float solid) {
     int st = galaxy_style(A), kind = galaxy_outline(A);
-    float t = galaxy_time(), px = galaxy_px_scale();
+    float t = galaxy_time(), power = D.w;
     vec2 at = clip.xy / clip.w;
-    vec3 glowCol = G_GLOW[st], lineCol = mix(G_LINE[st], G_GLOW[st], 0.25);
-    if (st == 7) {
-        glowCol = g_hue_rotate(vec3(0.95, 0.42, 0.90), t * 0.6 + B.y * 6.2831853 + at.x * 1.5);
-        lineCol = mix(vec3(1.0), glowCol, 0.45);
+    vec3 tint = st == 5 ? vec3(0.05) : st == 7 ? g_hue_rotate(vec3(0.95, 0.42, 0.90), t * 0.6) : G_GLOW[st];
+    if (kind == 2) {
+        vec3 to = st == 5 ? vec3(0.5) : st == 7 ? g_hue_rotate(tint, 1.6) : g_partner(st);
+        tint = mix(tint, to, 0.5 + 0.5 * sin((at.x - at.y) * 9.0 - t * 1.8));
     }
-    float power = D.w;
-    vec2 e = edges / px;                 // in 1080p pixels
-    float line, near, wide;
-    if (kind == 0) {
-        float m = min(e.x, e.y);
-        float x = clamp(1.0 - m / GALAXY_GLOW_PX, 0.0, 1.0);
-        line = 1.0 - smoothstep(1.1, 2.3, m);
-        near = 0.0;
-        wide = x * x * x * 0.62 * (0.88 + 0.24 * sin(at.x * 5.0 + at.y * 4.0 - t * 1.1));
-    } else if (kind == 1) {
-        // Neon: a white-hot tube on the rim with a tight and a wide bloom. Inner edges are thin and dim.
-        float hum = 0.93 + 0.07 * sin(t * 2.3) + 0.10 * sin(at.x * 5.0 + at.y * 4.0 - t * 1.3);
-        line = max(1.0 - smoothstep(2.0, 4.0, e.x), 0.34 * (1.0 - smoothstep(0.4, 1.6, e.y)));
-        near = (1.25 * exp(-e.x / 7.0) + 0.22 * exp(-e.y / 4.0)) * hum;
-        wide = (exp(-e.x / 17.0) * smoothstep(46.0, 25.0, e.x) + 0.10 * exp(-e.y / 10.0)) * 0.70 * hum;
-        lineCol = mix(lineCol, vec3(1.0), 0.72);
-    } else if (kind == 2) {
-        // Plasma: the glow licks inwards like flames and bright charges run along the rim.
-        vec2 q = vec2(at.x * ScreenSize.x / max(ScreenSize.y, 1.0), at.y);
-        float n = g_fbmN(q * 9.0 + vec2(t * 0.25, -t * 0.55), 0.0, 3);
-        float n2 = g_noise(q * 26.0 + vec2(-t * 1.1, t * 0.8), 0.0);
-        float reach = 5.0 + 40.0 * smoothstep(0.30, 0.78, n) * (0.65 + 0.35 * n2);
-        float x = clamp(1.0 - e.x / reach, 0.0, 1.0);
-        float charge = pow(0.5 + 0.5 * sin((q.x * 0.8 + q.y) * 9.0 - t * 2.4 + n * 5.0), 6.0);
-        line = max(1.0 - smoothstep(1.2 + 1.4 * charge, 2.6 + 2.2 * charge, e.x), 0.28 * (1.0 - smoothstep(0.4, 1.6, e.y)));
-        near = x * x * (0.55 + 0.9 * charge) + 0.18 * exp(-e.y / 4.0);
-        wide = x * 0.38;
-        lineCol = mix(lineCol, vec3(1.0), 0.35 + 0.6 * charge);
-    } else {
-        // Crystal: a polished glass bevel. A crisp bright rim, a second hairline inside it and a gleam sweeping past.
-        float sweep = fract((at.x + at.y * 0.7) * 0.42 - t * 0.16);
-        float gleam = exp(-pow((sweep - 0.5) * 11.0, 2.0));
-        float bevel = 1.0 - smoothstep(7.0, 9.0, e.x);
-        float hair = smoothstep(6.4, 7.4, e.x) * (1.0 - smoothstep(8.0, 9.2, e.x));
-        line = max(max(1.0 - smoothstep(1.3, 2.4, e.x), hair * (0.35 + 0.5 * gleam)), 0.30 * (1.0 - smoothstep(0.4, 1.5, e.y)));
-        near = bevel * (0.30 + 0.85 * gleam) + 0.12 * exp(-e.y / 4.0);
-        wide = exp(-e.x / 13.0) * 0.30 * smoothstep(46.0, 25.0, e.x);
-        lineCol = mix(lineCol, vec3(1.0), 0.45 + 0.5 * gleam);
-    }
+    vec2 e = edges / galaxy_px_scale();   // in 1080p pixels
+    float line = max(1.0 - smoothstep(0.7, 1.7, e.x), 0.15 * (1.0 - smoothstep(0.3, 1.3, e.y)));
+    float glow = kind == 0 ? 0.0 : exp(-e.x / 5.0) * (kind == 1 ? 0.35 : 0.22);
     line = clamp(line * min(power, 1.0), 0.0, 1.0);
-    if (st == 5) {
-        col = mix(col, glowCol, clamp((near + wide) * power * 0.75, 0.0, 0.9));
-        lineCol = vec3(0.05);
-    } else {
-        vec3 light = glowCol * (near * 0.95 + wide) * power;
-        col = kind == 0 ? col + light : col + light * (1.0 - 0.35 * clamp(col, 0.0, 1.0));
-        lineCol = mix(lineCol, vec3(1.0), clamp(power - 1.0, 0.0, 1.0));
-    }
-    solid = clamp(line + near, 0.0, 1.0);
-    return mix(col, lineCol, line);
+    solid = clamp(line + glow, 0.0, 1.0);
+    return mix(col, clamp(tint, 0.0, 1.0), max(line, clamp(glow * power, 0.0, 1.0)));
 }
 
 // The arm, body or item itself is see-through, never just the galaxy on it: the original texture is not mixed back in.
@@ -648,26 +593,11 @@ vec4 galaxy_finish(vec4 original, vec3 col, float solid, vec4 A) {
     return vec4(col, alpha);
 }
 
-vec3 galaxy_classic(vec4 clip, float shade, float edgePx, vec4 A, vec4 B, vec4 C, vec4 D) {
-    int st = galaxy_style(A);
-    vec3 col = galaxy_color(clip, A, B, C, D);
-    col *= mix(0.6, 1.08, shade);
-    // Outline is only the thin edge line: no glow bleeding into the rest of the model.
-    float line = 1.0 - smoothstep(GALAXY_LINE_PX, GALAXY_LINE_PX + 1.0, edgePx);
-    vec3 lineCol = G_LINE[st];
-    if (st == 7) lineCol = mix(vec3(1.0), g_hue_rotate(vec3(0.95, 0.42, 0.90), galaxy_time() * 0.6 + B.y * 6.2831853), 0.3);
-    // Outline brightness D.w (0..2): below 1 fades the line out, above 1 pushes it to full white (black on Void).
-    lineCol = mix(lineCol, st == 5 ? vec3(0.0) : vec3(1.0), clamp(D.w - 1.0, 0.0, 1.0));
-    return mix(col, lineCol, line * min(D.w, 1.0));
-}
-
-vec4 galaxy_modern_pixel(vec4 original, vec4 clip, vec4 surface, vec2 edges, bool side, vec4 A, vec4 B, vec4 C, vec4 D) {
+vec4 galaxy_pixel(vec4 original, vec4 clip, float shade, vec2 edges, vec4 A, vec4 B, vec4 C, vec4 D) {
     if (C.z < 0.5) edges = vec2(GALAXY_FAR);   // outline turned off
-    vec3 col = galaxy_color(clip, A, B, C, D) * mix(0.62, 1.12, surface.x);
-    // Thickness of flat items: tinted like the edge of a glass pane when a fancy outline is on.
-    if (side && galaxy_outline(A) > 0 && C.z > 0.5 && galaxy_style(A) != 5) col = col * 0.8 + G_GLOW[galaxy_style(A)] * 0.16 * D.w;
+    vec3 col = galaxy_color(clip, A, B, C, D) * mix(0.62, 1.12, shade);
     float solid;
-    col = galaxy_edge_light(col, edges, surface.yzw, clip, A, B, D, solid);
+    col = galaxy_edge_light(col, edges, clip, A, B, D, solid);
     return galaxy_finish(original, col, solid, A);
 }
 
@@ -675,20 +605,11 @@ vec4 galaxy_modern_pixel(vec4 original, vec4 clip, vec4 surface, vec2 edges, boo
 // original: what the game would have drawn. surface: (shade 0..1, position with the camera at 0,0,0).
 
 vec4 galaxy_part_pixel(vec4 original, vec4 clip, vec2 quad, vec4 surface, vec4 A, vec4 B, vec4 C, vec4 D) {
-    if (galaxy_modern(A)) return galaxy_modern_pixel(original, clip, surface, galaxy_part_edges(quad, surface.yzw, A), false, A, B, C, D);
-    return galaxy_finish(original, galaxy_classic(clip, surface.x, C.z < 0.5 ? GALAXY_FAR : galaxy_quad_edge_px(quad), A, B, C, D), 0.0, A);
+    return galaxy_pixel(original, clip, surface.x, galaxy_part_edges(quad, surface.yzw, A), A, B, C, D);
 }
 
 vec4 galaxy_item_pixel(vec4 original, sampler2D tex, vec4 clip, vec2 quad, vec2 uv, vec4 surface, vec4 A, vec4 B, vec4 C, vec4 D) {
-    if (galaxy_modern(A)) {
-        bool side = galaxy_is_side_quad(tex, uv, quad);
-        vec2 edges = vec2(GALAXY_FAR);
-        if (!side) edges = min(galaxy_part_edges(quad, surface.yzw, A), galaxy_sprite_edges(tex, uv, A));
-        else surface.x *= 0.8;
-        return galaxy_modern_pixel(original, clip, surface, edges, side, A, B, C, D);
-    }
-    float shade = surface.x, edgePx = GALAXY_FAR;
-    if (galaxy_is_side_strip(tex, uv)) shade *= 0.8;   // no outline on the thin sides of flat items
-    else if (C.z > 0.5) edgePx = min(galaxy_alpha_edge_px(tex, uv, GALAXY_LINE_PX + 1.0), galaxy_quad_edge_px(quad));
-    return galaxy_finish(original, galaxy_classic(clip, shade, edgePx, A, B, C, D), 0.0, A);
+    // No outline on the thin sides of flat items.
+    if (galaxy_is_side_quad(tex, uv, quad)) return galaxy_pixel(original, clip, surface.x * 0.8, vec2(GALAXY_FAR), A, B, C, D);
+    return galaxy_pixel(original, clip, surface.x, min(galaxy_part_edges(quad, surface.yzw, A), galaxy_sprite_edges(tex, uv, A)), A, B, C, D);
 }
