@@ -1,6 +1,11 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.97
+- Better FPS with Galaxy Hand on. It looks the same, but the outline only works on the pixels around your hand instead of the whole screen, and hidden sides aren't drawn anymore
+- Better FPS with Custom Sky on: only the sky you can actually see is drawn, not the part behind blocks. Helps most in dungeons, caves and the Hub
+- Mobs and players take a little less work to draw, and the Item List loads faster after starting the game
+
 ## 1.34.96
 - Dungeon Waypoints: right click a waypoint to turn its number or its name off just for that one. Numbers and Names in the module settings still switch them all
 

@@ -6,7 +6,7 @@
 //   TextureMat[0]  = top colour, detail (noise octaves)
 //   TextureMat[1]  = accent colour, strength
 //   TextureMat[2]  = horizon colour, scale
-//   TextureMat[3]  = shooting stars (0/1), turn angle, unused, unused
+//   TextureMat[3]  = shooting stars (0/1), turn angle, how depth reads infinitely far away (0 or -1), unused
 
 float vibe_hash(vec3 p) {
     p = fract(p * vec3(0.1031, 0.1030, 0.0973));

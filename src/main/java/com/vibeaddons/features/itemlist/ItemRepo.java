@@ -463,8 +463,13 @@ public final class ItemRepo {
    }
 
    private static void dedupe(List<Recipe> list) {
-      java.util.Set<String> seen = new java.util.HashSet<>();
-      list.removeIf(r -> !seen.add(r.type + "|" + r.inputs + "|" + r.output + "|" + r.note));
+      if (list.size() < 2) {
+         return;
+      }
+      record Same(RecipeType type, List<Stack> inputs, Stack output, String note) {
+      }
+      java.util.Set<Same> seen = new java.util.HashSet<>();
+      list.removeIf(r -> !seen.add(new Same(r.type, r.inputs, r.output, r.note)));
    }
 
    static String duration(long secs) {
