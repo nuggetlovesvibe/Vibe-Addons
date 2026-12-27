@@ -47,6 +47,37 @@ public final class GalaxyPreview {
       return 0xFF000000 | (int)(c[0] * 255.0) << 16 | (int)(c[1] * 255.0) << 8 | (int)(c[2] * 255.0);
    }
 
+   /** Outline colour of a style, 0..1 per channel. second = 0 for the line, 1 for the colour Flow fades to. */
+   static float[] outlineColor(int style, double t, double second) {
+      int st = Math.floorMod(style, PAL.length);
+      double[] c = PAL[st][4];
+      if (st == 5) {
+         double v = 0.05 + 0.45 * second;
+         c = new double[]{v, v, v};
+      } else if (st == 7) {
+         c = hueRotate(0.95, 0.42, 0.9, t * 0.6 + second * 1.6);
+      } else if (second > 0.0) {
+         c = partner(PAL[st]);
+      }
+      return new float[]{(float)Math.min(1.0, c[0]), (float)Math.min(1.0, c[1]), (float)Math.min(1.0, c[2])};
+   }
+
+   /** The palette's own colour that stands out most from its glow, at full strength. Same as g_partner in the shader. */
+   private static double[] partner(double[][] p) {
+      double[] best = p[4];
+      double far = -1.0;
+      for (int i = 0; i < 3; i++) {
+         double top = Math.max(p[i][0], Math.max(p[i][1], p[i][2])) + 0.001;
+         double[] c = new double[]{p[i][0] / top, p[i][1] / top, p[i][2] / top};
+         double d = Math.hypot(Math.hypot(c[0] - p[4][0], c[1] - p[4][1]), c[2] - p[4][2]);
+         if (d > far) {
+            far = d;
+            best = c;
+         }
+      }
+      return best;
+   }
+
    static double fract(double x) {
       return x - Math.floor(x);
    }
@@ -280,23 +311,9 @@ public final class GalaxyPreview {
    public static void renderPreview(int[] out, GalaxySettings s, double t, double phase, double vaporAngle, double yaw01, double pitch01, double pxPerScreenPx, double body) {
       int st = Math.floorMod(s.style, PAL.length);
       double ob = s.outlineBrightness;
-      double[] line = PAL[st][5].clone();
-      if (st == 7) {
-         double[] c = hueRotate(0.95, 0.42, 0.9, t * 0.6 + yaw01 * Math.PI * 2.0);
-         line = new double[]{0.7 + 0.3 * c[0], 0.7 + 0.3 * c[1], 0.7 + 0.3 * c[2]};
-      }
-      // Outline brightness above 100% pushes the line to full white (black on Void).
-      double lift = Math.max(0.0, Math.min(1.0, ob - 1.0));
-      double tgt = st == 5 ? 0.0 : 1.0;
-      for (int i = 0; i < 3; i++) {
-         line[i] += (tgt - line[i]) * lift;
-      }
-
-      double[] glow = PAL[st][4].clone();
-      if (st == 7) {
-         glow = hueRotate(0.95, 0.42, 0.9, t * 0.6 + yaw01 * Math.PI * 2.0);
-      }
-
+      float[] tint = outlineColor(s.style, t, 0.0);
+      float[] tint2 = outlineColor(s.style, t, 1.0);
+      double[] line = new double[3];
       boolean handOnly = body <= 0.0;
       boolean bodyOnly = body >= 1.0;
       // Dissolve front: sweeps a bit past both ends so the transition starts and ends cleanly.
@@ -316,7 +333,6 @@ public final class GalaxyPreview {
 
             double shadeK = 0.0;
             double edge = -1.0;
-            double inner = 10000.0;
             if (useBody) {
                for (double[] r : BODY) {
                   if (fx >= r[0] && fx < r[2] && fy >= r[1] && fy < r[3]) {
@@ -329,18 +345,26 @@ public final class GalaxyPreview {
                for (int f = 0; f < ARM.length; f++) {
                   double d = insideDistance(ARM[f], fx, fy);
                   if (d >= 0.0) {
-                     // Edges at the corner nearest to you are inner ones: another side of the arm is behind them.
-                     double[] split = splitEdges(ARM[f], fx, fy);
-                     edge = split[0];
-                     inner = split[1];
+                     // Only the outside of the whole arm gets a line, not the edges between its sides.
+                     edge = outerDistance(ARM[f], fx, fy);
                      shadeK = ARM_SHADE[f];
                      break;
                   }
                }
             }
 
+            double flow = s.lineStyle == 2 ? 0.5 + 0.5 * Math.sin((fx + fy) * 0.05 - t * 1.8) : 0.0;
+            for (int i = 0; i < 3; i++) {
+               line[i] = tint[i] + (tint2[i] - tint[i]) * flow;
+            }
             if (edge < 0.0) {
-               out[y * 140 + x] = 0;
+               // The soft halo around the hand (Glow and Flow).
+               double halo = 0.0;
+               if (!useBody && s.outline && s.lineStyle > 0) {
+                  double k = Math.max(0.0, 1.0 - outsideDistance(fx, fy) / pxPerScreenPx / 9.0);
+                  halo = Math.min(1.0, k * k * ob * (s.lineStyle == 1 ? 0.7 : 0.4));
+               }
+               out[y * 140 + x] = halo < 0.004 ? 0 : abgr(line[0], line[1], line[2], (int)(255.0 * halo));
             } else {
                double ux = 0.35 + fx / 140.0 * 1.1;
                double uy = 0.15 - fy / 180.0 * 1.3;
@@ -350,44 +374,14 @@ public final class GalaxyPreview {
                double g = c[1] * shade;
                double b = c[2] * shade;
                boolean outline = useBody ? s.bodyOutline : s.outline;
-               double ePx = outline ? Math.min(edge, inner) / pxPerScreenPx : 10000.0;
-               double solidEdge = 0.0;
-               if (outline && s.outlineStyle > 0) {
-                  double[] o = fancyOutline(s.outlineStyle, edge / pxPerScreenPx * 1.6, inner / pxPerScreenPx * 1.6, ux, uy, t);
-                  double light = Math.min(1.5, (o[1] * 0.95 + o[2]) * ob);
-                  double k = Math.min(1.0, o[0] * Math.min(ob, 1.0));
-                  double[] rgb = new double[]{r, g, b};
-                  for (int i = 0; i < 3; i++) {
-                     double to;
-                     if (st == 5) {
-                        rgb[i] += (glow[i] - rgb[i]) * Math.min(0.9, light * 0.75);
-                        to = 0.05;
-                     } else {
-                        rgb[i] += glow[i] * light * (1.0 - 0.35 * Math.min(1.0, rgb[i]));
-                        to = line[i] + (1.0 - line[i]) * o[3];
-                     }
-                     rgb[i] += (to - rgb[i]) * k;
-                  }
-                  r = rgb[0];
-                  g = rgb[1];
-                  b = rgb[2];
-                  solidEdge = Math.min(1.0, k + o[1]);
-                  ePx = 10000.0;
-               } else if (s.look > 0) {
-                  // Soft glow fading inwards from the edges, like galaxy_look_apply in the shader.
-                  double e = Math.max(0.0, 1.0 - ePx / 11.0);
-                  double gl = e * e * e * (st == 5 ? 0.6 * Math.min(ob, 1.5) : 0.62 * ob);
-                  r += st == 5 ? (glow[0] - r) * gl : glow[0] * gl;
-                  g += st == 5 ? (glow[1] - g) * gl : glow[1] * gl;
-                  b += st == 5 ? (glow[2] - b) * gl : glow[2] * gl;
-               }
-               double ln = Math.max((1.0 - ss(1.25, 2.25, ePx)) * Math.min(ob, 1.0), spark);
+               double ePx = outline ? edge / pxPerScreenPx : 10000.0;
+               double ln = Math.max((1.0 - ss(0.9, 1.9, ePx)) * Math.min(ob, 1.0), spark);
                r += (line[0] - r) * ln;
                g += (line[1] - g) * ln;
                b += (line[2] - b) * ln;
                // Same as galaxy_finish in the shader.
                double lum = Math.min(1.0, Math.max(r, Math.max(g, b)));
-               double solid = Math.max(Math.max(solidEdge, ln), 0.6 * ss(0.08, 0.80, st == 5 ? 1.0 - lum : lum));
+               double solid = Math.max(ln, 0.6 * ss(0.08, 0.80, st == 5 ? 1.0 - lum : lum));
                int alpha = (int)Math.round(255.0 * (1.0 - s.transparency * (1.0 - solid)));
                out[y * 140 + x] = abgr(r, g, b, alpha);
             }
@@ -395,56 +389,35 @@ public final class GalaxyPreview {
       }
    }
 
-   /** The Neon, Plasma and Crystal outlines of galaxy_edge_light: {line, near glow, wide glow, whiteness}. */
-   private static double[] fancyOutline(int kind, double e, double in, double ux, double uy, double t) {
-      double fade = ss(46.0, 25.0, e);
-      if (kind == 1) {
-         double hum = 0.93 + 0.07 * Math.sin(t * 2.3) + 0.10 * Math.sin(ux * 5.0 + uy * 4.0 - t * 1.3);
-         return new double[]{
-            Math.max(1.0 - ss(2.0, 4.0, e), 0.34 * (1.0 - ss(0.4, 1.6, in))),
-            (1.25 * Math.exp(-e / 7.0) + 0.22 * Math.exp(-in / 4.0)) * hum,
-            (Math.exp(-e / 17.0) * fade + 0.10 * Math.exp(-in / 10.0)) * 0.70 * hum,
-            0.72
-         };
-      }
-      if (kind == 2) {
-         double n = fbm(ux * 9.0 + t * 0.25, uy * 9.0 - t * 0.55, 0.0);
-         double n2 = noise(ux * 26.0 - t * 1.1, uy * 26.0 + t * 0.8, 0.0);
-         double reach = 5.0 + 40.0 * ss(0.30, 0.78, n) * (0.65 + 0.35 * n2);
-         double x = Math.max(0.0, Math.min(1.0, 1.0 - e / reach));
-         double charge = Math.pow(0.5 + 0.5 * Math.sin((ux * 0.8 + uy) * 9.0 - t * 2.4 + n * 5.0), 6.0);
-         return new double[]{
-            Math.max(1.0 - ss(1.2 + 1.4 * charge, 2.6 + 2.2 * charge, e), 0.28 * (1.0 - ss(0.4, 1.6, in))),
-            x * x * (0.55 + 0.9 * charge) + 0.18 * Math.exp(-in / 4.0),
-            x * 0.38,
-            0.35 + 0.6 * charge
-         };
-      }
-      double sweep = (fract((ux + uy * 0.7) * 0.42 - t * 0.16) - 0.5) * 11.0;
-      double gleam = Math.exp(-sweep * sweep);
-      double hair = ss(6.4, 7.4, e) * (1.0 - ss(8.0, 9.2, e));
-      return new double[]{
-         Math.max(Math.max(1.0 - ss(1.3, 2.4, e), hair * (0.35 + 0.5 * gleam)), 0.30 * (1.0 - ss(0.4, 1.5, in))),
-         (1.0 - ss(7.0, 9.0, e)) * (0.30 + 0.85 * gleam) + 0.12 * Math.exp(-in / 4.0),
-         Math.exp(-e / 13.0) * 0.30 * fade,
-         0.45 + 0.5 * gleam
-      };
-   }
-
-   /** Distance to the nearest outer edge and to the nearest edge shared with another side of the arm. */
-   private static double[] splitEdges(double[][] q, double px, double py) {
+   /** Distance from a point on one side of the arm to the nearest edge that isn't shared with another side. */
+   private static double outerDistance(double[][] q, double px, double py) {
+      // Every shared edge touches the corner nearest to you.
       double[] near = ARM[0][1];
-      double[] best = new double[]{10000.0, 10000.0};
+      double best = 10000.0;
       for (int i = 0; i < 4; i++) {
          double[] a = q[i];
          double[] b = q[(i + 1) % 4];
-         double ex = b[0] - a[0];
-         double ey = b[1] - a[1];
-         double d = Math.abs(ex * (py - a[1]) - ey * (px - a[0])) / Math.hypot(ex, ey);
-         int k = java.util.Arrays.equals(a, near) || java.util.Arrays.equals(b, near) ? 1 : 0;
-         best[k] = Math.min(best[k], d);
+         if (!java.util.Arrays.equals(a, near) && !java.util.Arrays.equals(b, near)) {
+            best = Math.min(best, segmentDistance(a, b, px, py));
+         }
       }
       return best;
+   }
+
+   /** Distance from a point outside the arm to the arm. */
+   private static double outsideDistance(double px, double py) {
+      double best = 10000.0;
+      for (double[][] side : ARM) {
+         best = Math.min(best, outerDistance(side, px, py));
+      }
+      return best;
+   }
+
+   private static double segmentDistance(double[] a, double[] b, double px, double py) {
+      double ex = b[0] - a[0];
+      double ey = b[1] - a[1];
+      double k = Math.max(0.0, Math.min(1.0, ((px - a[0]) * ex + (py - a[1]) * ey) / (ex * ex + ey * ey)));
+      return Math.hypot(px - a[0] - ex * k, py - a[1] - ey * k);
    }
 
    static double insideDistance(double[][] q, double px, double py) {

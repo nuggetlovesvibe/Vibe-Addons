@@ -60,13 +60,13 @@ public final class GalaxyData {
             return;
          }
 
-         writeRow(img, 0, s, vaporPhase, yaw01, pitch01);
+         writeRow(img, 0, s, s.outline && !HandOutline.active(), vaporPhase, yaw01, pitch01);
          GalaxySettings[] others = GalaxySync.slotSettings();
          for (int i = 0; i < GalaxySync.ROWS.length; i++) {
             GalaxySettings o = others[i];
             if (o != null) {
                slotPhase[i] = (slotPhase[i] + dt * o.vaporSpeed) % 600.0;
-               writeRow(img, GalaxySync.ROWS[i], o, slotPhase[i], yaw01, pitch01);
+               writeRow(img, GalaxySync.ROWS[i], o, o.outline, slotPhase[i], yaw01, pitch01);
             }
          }
          tex.upload();
@@ -74,17 +74,17 @@ public final class GalaxyData {
       }
    }
 
-   /** Writes one set of galaxy settings into texels 0..8 of a row of the overlay texture. */
-   private static void writeRow(NativeImage img, int y, GalaxySettings s, double phase, double yaw01, double pitch01) {
+   /** Writes one set of galaxy settings into texels 0..8 of a row of the overlay texture. outline: line on the item model. */
+   private static void writeRow(NativeImage img, int y, GalaxySettings s, boolean outline, double phase, double yaw01, double pitch01) {
       write(img, 0, y, s.style / 31.0, s.brightness / 3.0);
       write(img, 1, y, phase / 600.0, s.vaporOpacity);
       write(img, 2, y, 1.0, yaw01);
       writeRaw(img, 3, y, u16(pitch01), MARKER);
       write(img, 4, y, s.starDensity / 0.5, vaporAngle01(s));
-      write(img, 5, y, s.outline ? 1.0 : 0.0, s.backgroundMode == 0 ? 1.0 : 0.0);
+      write(img, 5, y, outline ? 1.0 : 0.0, s.backgroundMode == 0 ? 1.0 : 0.0);
       write(img, 6, y, s.twinkleBrightness, s.twinkle ? 1.0 : 0.0);
       write(img, 7, y, s.starDrift / 15.0, s.bodyOutline ? 1.0 : 0.0);
-      writeRaw(img, 8, y, u16(s.outlineBrightness / 2.0), s.look + 16 * Math.round(s.transparency * 100.0F) + 2048 * s.outlineStyle);
+      writeRaw(img, 8, y, u16(s.outlineBrightness / 2.0), s.look + 16 * Math.round(s.transparency * 100.0F) + 2048 * s.lineStyle);
    }
 
    private static int u16(double v) {

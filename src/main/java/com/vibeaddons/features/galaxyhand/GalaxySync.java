@@ -161,7 +161,7 @@ public final class GalaxySync {
       a.add(s.twinkle ? 1 : 0);
       a.add(s.twinkleBrightness);
       // 0 = off, otherwise outline style + 1. Versions before 1.34.88 read any other number as "on".
-      a.add(s.outline ? s.outlineStyle + 1 : 0);
+      a.add(s.outline ? s.lineStyle + 1 : 0);
       a.add(s.bodyOutline ? 1 : 0);
       a.add(s.outlineBrightness);
       a.add(s.look);
@@ -183,7 +183,7 @@ public final class GalaxySync {
       s.twinkleBrightness = a.get(10).getAsFloat();
       int outline = a.get(11).getAsInt();
       s.outline = outline != 0;
-      s.outlineStyle = Math.max(0, outline - 1);
+      s.lineStyle = Math.max(0, outline - 1);
       s.bodyOutline = a.get(12).getAsInt() != 0;
       if (a.size() > 13) {
          s.outlineBrightness = a.get(13).getAsFloat();

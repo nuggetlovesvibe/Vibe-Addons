@@ -1,6 +1,10 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.89
+- Galaxy Hand: reworked outlines. The thick light border stepping around every pixel is gone: it's now one thin line in your galaxy colour around the outside of your whole arm and item
+- Galaxy Hand: Outline style is now Thin (default), Glow (soft glow around the line) or Flow (colours move along the line). They replace Simple, Neon, Plasma and Crystal
+
 ## 1.34.88
 - Galaxy Hand: your arm and held item themselves are now slightly see-through, on every look. You see the world behind them, never your skin or the item's own texture. The See-through slider changes how much and replaces Galaxy opacity
 - Galaxy Hand: new Outline style setting with Neon (new default), Plasma and Crystal. The outer edge is bright and glowing, inner edges are thin. Simple is the old outline
