@@ -226,6 +226,13 @@ public class VibeTabsScreen extends VibeBaseScreen {
 
    @Override
    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
+      int embedMx = mx;
+      int embedMy = my;
+      if (this.embed != null && this.embed.overDropdown(mx, my)) {
+         // Nothing under an open list lights up or shows its description.
+         mx = -1000;
+         my = -1000;
+      }
       super.extractRenderState(g, mx, my, partialTick);
       Font f = this.font;
       int r = Theme.radius();
@@ -369,8 +376,8 @@ public class VibeTabsScreen extends VibeBaseScreen {
       Draw.roundFill(g, tb[0], tb[1], tb[2], tb[3], 4, on ? Theme.accent() : 0x33FFFFFF);
       Draw.roundFill(g, on ? tb[0] + tb[2] - 8 : tb[0] + 1, tb[1] + 1, 7, 7, 3, 0xFFFFFFFF);
       if (this.embed != null) {
-         this.embed.extractBackground(g, mx, my, partialTick);
-         this.embed.extractRenderState(g, mx, my, partialTick);
+         this.embed.extractBackground(g, embedMx, embedMy, partialTick);
+         this.embed.extractRenderState(g, embedMx, embedMy, partialTick);
          return;
       }
       int ly = dy + 28;
@@ -432,6 +439,16 @@ public class VibeTabsScreen extends VibeBaseScreen {
    public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
       double mx = e.x();
       double my = e.y();
+      if (this.embed != null) {
+         // An open list can cover the tabs, filters and search box: it gets the click, not what is under it.
+         if (this.embed.overDropdown(mx, my)) {
+            this.setFocused(null);
+            return this.embed.mouseClicked(e, doubleClick);
+         }
+         if (!this.inDetails(mx, my)) {
+            this.embed.closeDropdown();
+         }
+      }
       if (super.mouseClicked(e, doubleClick)) {
          return true;
       }
@@ -529,7 +546,7 @@ public class VibeTabsScreen extends VibeBaseScreen {
 
    @Override
    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-      if (this.embed != null && this.inDetails(mx, my)) {
+      if (this.embed != null && (this.inDetails(mx, my) || this.embed.overDropdown(mx, my))) {
          return this.embed.mouseScrolled(mx, my, sx, sy);
       }
       if (mx < this.wx + LIST_W) {

@@ -356,6 +356,12 @@ public abstract class VibeScreen extends VibeBaseScreen {
       this.openAnim = 0.0F;
    }
 
+   /** True when the mouse is on an open list or colour picker, which may reach outside this screen's own area. */
+   boolean overDropdown(double mx, double my) {
+      Dropdown d = this.openDropdown;
+      return d != null && mx >= d.listX() && mx < d.listX() + d.listW() && my >= d.listY() && my < d.listY() + d.listH();
+   }
+
    protected void closeDropdown() {
       if (this.openDropdown != null) {
          this.closingDropdown = this.openDropdown;
