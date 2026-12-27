@@ -1,6 +1,11 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.93
+- Galaxy Hand: all 17 colours improved. Same themes, with deeper darks, stronger brights and more than one shade in the clouds
+- Galaxy Hand: Rainbow now shows the whole spectrum at once
+- Galaxy Hand: Sakura, Cotton Candy and Frost are no longer washed out
+
 ## 1.34.92
 - /vibe update: the game should now reopen on its own on Prism even when Prism's window is closed
 - /vibe update: the new version is only installed once the old one is gone, so you can't end up with two copies of the mod
