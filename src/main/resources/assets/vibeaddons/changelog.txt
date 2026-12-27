@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.96
+- Dungeon Waypoints: right click a waypoint to turn its number or its name off just for that one. Numbers and Names in the module settings still switch them all
+
 ## 1.34.95
 - New module: Dungeon Waypoints. Make your own waypoints in dungeon rooms and boss rooms. They stay on the same blocks every run, wherever the room is and whichever way it faces
 - Dungeon Waypoints: press Edit waypoints, then left click any block to add one. Right click a waypoint to name it, change its number or colour, hide it or delete it. Esc when you're done

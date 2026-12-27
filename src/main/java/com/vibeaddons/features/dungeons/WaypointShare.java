@@ -66,6 +66,12 @@ final class WaypointShare {
             if (!w.enabled) {
                o.addProperty("enabled", false);
             }
+            if (!w.showNumber) {
+               o.addProperty("showNumber", false);
+            }
+            if (!w.showName) {
+               o.addProperty("showName", false);
+            }
             list.add(o);
          }
          if (!list.isEmpty()) {
@@ -149,6 +155,8 @@ final class WaypointShare {
                int color = o.has("vibe") ? o.get("vibe").getAsInt() : hexColor(o.get("color"));
                Waypoint w = waypoint(pos.get("x").getAsInt(), pos.get("y").getAsInt(), pos.get("z").getAsInt(),
                   o.has("title") ? o.get("title").getAsString() : "", !o.has("enabled") || o.get("enabled").getAsBoolean());
+               w.showNumber = !o.has("showNumber") || o.get("showNumber").getAsBoolean();
+               w.showName = !o.has("showName") || o.get("showName").getAsBoolean();
                if (color != MODULE_COLOR) {
                   w.ownColor = true;
                   w.color = Palette.clamp(color);

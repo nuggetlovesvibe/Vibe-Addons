@@ -90,6 +90,8 @@ class WaypointStoreTest {
       WaypointStore from = new WaypointStore();
       from.merge("Admin", List.of(made(1, "Lever", true, -1), made(2, "", false, 12), made(3, "Third", true, 21)));
       from.merge("Boss F7", List.of(made(100, "Pad", true, -1)));
+      from.in("Admin").getFirst().showNumber = false;
+      from.in("Admin").get(1).showName = false;
       String code = WaypointShare.encode(from, from.rooms.keySet(), new DungeonWaypoints.Config());
       WaypointStore to = new WaypointStore();
       to.merge("Admin", List.of(made(3, "Mine", true, -1)));
@@ -98,6 +100,8 @@ class WaypointStoreTest {
       Waypoint hidden = to.in("Admin").get(2);
       assertEquals(false, hidden.enabled);
       assertEquals(12, hidden.color);
+      assertEquals(List.of(true, false, true), to.in("Admin").stream().map(w -> w.showNumber).toList());
+      assertEquals(List.of(true, true, false), to.in("Admin").stream().map(w -> w.showName).toList());
       assertEquals(false, to.in("Admin").get(1).ownColor);
       assertEquals(1, to.in("Boss F7").size());
    }

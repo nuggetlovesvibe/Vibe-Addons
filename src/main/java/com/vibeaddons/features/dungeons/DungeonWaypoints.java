@@ -314,16 +314,17 @@ public final class DungeonWaypoints extends Feature {
 
    private static Component label(Waypoint w, int number, int rgb) {
       Config c = c();
-      boolean name = c.names && !w.name.isBlank();
-      if (!c.numbers && !name) {
+      boolean name = c.names && w.showName && !w.name.isBlank();
+      boolean num = c.numbers && w.showNumber;
+      if (!num && !name) {
          return null;
       }
       MutableComponent out = Component.empty();
-      if (c.numbers) {
+      if (num) {
          out.append(Component.literal(String.valueOf(number)).withColor(rgb));
       }
       if (name) {
-         out.append(Component.literal((c.numbers ? " " : "") + w.name));
+         out.append(Component.literal((num ? " " : "") + w.name));
       }
       return out;
    }
@@ -548,8 +549,10 @@ public final class DungeonWaypoints extends Feature {
       protected void buildRows() {
          Waypoint w = this.waypoint;
          WaypointStore store = WaypointStore.get();
-         this.rows.add(new Toggle("Show", () -> w.enabled, v -> w.enabled = v));
+         this.rows.add(new Toggle("Show waypoint", () -> w.enabled, v -> w.enabled = v));
          this.rows.add(new TextInput("Name", "None", 32, () -> w.name, v -> w.name = v));
+         this.rows.add(new Toggle("Show name", () -> w.showName, v -> w.showName = v));
+         this.rows.add(new Toggle("Show number", () -> w.showNumber, v -> w.showNumber = v));
          int count = store.in(this.room).size();
          if (count > 1) {
             this.rows.add(new Slider("Number", 1, count, 1, () -> store.number(this.room, w), v -> store.renumber(this.room, w, (int)Math.round(v)),
