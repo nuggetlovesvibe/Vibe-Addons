@@ -307,7 +307,7 @@ public final class BreakTicks extends Feature {
    }
 
    private static boolean miningIsland() {
-      if (Skyblock.inIsland("Dwarven Mines", "Crystal Hollows", "Mineshaft", "Gold Mine", "Deep Caverns")) {
+      if (Skyblock.inIsland("Dwarven Mines", "Crystal Hollows", "Mineshaft", "Golemforge", "Gold Mine", "Deep Caverns")) {
          return true;
       }
       String a = Skyblock.area().toLowerCase(Locale.ROOT);

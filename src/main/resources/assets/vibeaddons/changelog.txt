@@ -1,6 +1,11 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.86
+- Mining Ability Alert: the cooldown HUD now shows in the Golemforge (the old Gold Mine), with Maniac Miner and every other ability
+- Mining Ability Alert: other items' cooldown messages no longer change your pickaxe ability timer, and Tunnel Vision is recognised
+- Break Ticks also works in the Golemforge
+
 ## 1.34.85
 - Chat Replacements: "Hide useless messages" no longer hides everything NPCs say. There's a separate "Hide NPC messages" toggle, off by default
 

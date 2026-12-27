@@ -14,7 +14,7 @@ public final class Skyblock {
    private static boolean inMineshaft;
    private static String island = "";
    /** Hypixel island names as the tab list's "Area:" line spells them, used to tidy up whatever the tab shows. */
-   private static final String[] ISLANDS = {"Private Island", "Garden", "Hub", "The Barn", "The Farming Islands", "The Park", "Gold Mine",
+   private static final String[] ISLANDS = {"Private Island", "Garden", "Hub", "The Barn", "The Farming Islands", "The Park", "Golemforge", "Gold Mine",
       "Deep Caverns", "Dwarven Mines", "Crystal Hollows", "Mineshaft", "Spider's Den", "The End", "Crimson Isle", "Kuudra", "The Rift",
       "Jerry's Workshop", "Dungeon Hub", "Catacombs", "Backwater Bayou", "Galatea", "Dark Auction", "Mirrorverse"};
 
