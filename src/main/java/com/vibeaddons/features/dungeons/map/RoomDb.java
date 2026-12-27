@@ -114,6 +114,24 @@ public final class RoomDb {
       return byName.get(name);
    }
 
+   /** The room's name as this data spells it, for a name from elsewhere ("Red Blue" / "red-blue"), or the name itself. */
+   public static String nameLike(String name) {
+      if (byName.containsKey(name)) {
+         return name;
+      }
+      String key = letters(name);
+      for (String n : byName.keySet()) {
+         if (letters(n).equals(key)) {
+            return n;
+         }
+      }
+      return name;
+   }
+
+   private static String letters(String s) {
+      return s.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]", "");
+   }
+
    public static boolean loaded() {
       return !byCore.isEmpty();
    }
