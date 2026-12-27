@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.83
+- Render Optimiser: Disable fog works again with Sodium, including in the Nether and Crimson Isle
+
 ## 1.34.82
 - Missing Accessories: anything sold on the Auction House shows its lowest BIN right now. ~ means it's still checking, and items nobody is selling say "no BIN right now"
 - Missing Accessories: craft cost is only for accessories you can't buy, using Bazaar and Auction House prices. Owning one of a part no longer makes all of them free

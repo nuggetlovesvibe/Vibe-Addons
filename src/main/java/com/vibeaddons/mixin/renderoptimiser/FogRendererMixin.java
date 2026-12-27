@@ -10,7 +10,11 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(FogRenderer.class)
+/**
+ * Priority below Sodium's 1000, so our RETURN hook runs first: Sodium copies the fog distances for its terrain at the same
+ * point, and at equal priority it took the copy before we cleared them. Above VisualFogMixin's 900, so no fog beats haze.
+ */
+@Mixin(value = FogRenderer.class, priority = 950)
 public class FogRendererMixin {
    @ModifyVariable(method = "getBuffer", at = @At("HEAD"), ordinal = 0, argsOnly = true)
    private FogRenderer.FogMode vibe$disableFog(FogRenderer.FogMode value) {
