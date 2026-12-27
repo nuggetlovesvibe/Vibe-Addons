@@ -81,6 +81,77 @@ class ItemToolsTest {
       assertFalse(ItemStore.locked(List.of("§7Accessory Power: §6+5", "§7Requires quest progress!", "§a§lUNCOMMON ACCESSORY")));
    }
 
+   private static ItemStore.Place bagPage(int pages, String... ids) {
+      ItemStore.Place p = new ItemStore.Place();
+      p.pages = pages;
+      for (String id : ids) {
+         ItemStore.Item i = new ItemStore.Item();
+         i.id = id;
+         i.power = 5;
+         p.items.add(i);
+      }
+      return p;
+   }
+
+   private static List<String> moved(ItemStore.Profile p) {
+      return p.moved.stream().map(i -> i.id).toList();
+   }
+
+   private static List<String> stale(ItemStore.Profile p) {
+      return p.places.entrySet().stream().filter(e -> e.getValue().stale).map(Map.Entry::getKey).toList();
+   }
+
+   @Test
+   void accessoriesPushedToAnotherPageStayOwned() {
+      ItemStore.Profile p = new ItemStore.Profile();
+      ItemStore.bagPage(p, "accessory_bag:1", bagPage(3, "A", "B"), Set.of());
+      ItemStore.bagPage(p, "accessory_bag:2", bagPage(3, "C", "D"), Set.of());
+      ItemStore.bagPage(p, "accessory_bag:3", bagPage(3, "E"), Set.of());
+      assertEquals(List.of(), stale(p));
+      // A new accessory pushes one item onto each next page.
+      ItemStore.bagPage(p, "accessory_bag:1", bagPage(3, "NEW", "A"), Set.of());
+      assertEquals(List.of("B"), moved(p));
+      assertEquals(List.of("accessory_bag:2", "accessory_bag:3"), stale(p));
+      ItemStore.bagPage(p, "accessory_bag:2", bagPage(3, "B", "C"), Set.of());
+      assertEquals(List.of("D"), moved(p));
+      assertEquals(List.of("accessory_bag:3"), stale(p));
+      ItemStore.bagPage(p, "accessory_bag:3", bagPage(3, "D", "E"), Set.of());
+      assertEquals(List.of(), moved(p));
+      // Taken out into your inventory: nothing to look for. Sold: gone once every page was read.
+      ItemStore.bagPage(p, "accessory_bag:3", bagPage(3, "D"), Set.of("E"));
+      assertEquals(List.of(), stale(p));
+      ItemStore.bagPage(p, "accessory_bag:3", bagPage(3), Set.of());
+      assertEquals(List.of("D"), moved(p));
+      ItemStore.bagPage(p, "accessory_bag:1", bagPage(3, "NEW", "A"), Set.of());
+      ItemStore.bagPage(p, "accessory_bag:2", bagPage(3, "B", "C"), Set.of());
+      assertEquals(List.of(), moved(p));
+      assertEquals(List.of(), stale(p));
+      // The bag got shorter.
+      ItemStore.bagPage(p, "accessory_bag:1", bagPage(1, "NEW", "A", "B", "C"), Set.of());
+      assertEquals(Set.of("accessory_bag:1"), p.places.keySet());
+      assertEquals(List.of(), moved(p));
+   }
+
+   @Test
+   void accessoryNeeds() {
+      AccessoryNeed seven = AccessoryNeed.of(List.of("§7x", "§4☠ §cRequires §5Zombie Slayer 7§c."));
+      assertEquals(new AccessoryNeed("Zombie Slayer 7", "Zombie Slayer", 7), seven);
+      AccessoryNeed hotm = AccessoryNeed.of(List.of("§4❣ §cRequires §5Heart of the Mountain Tier 4§c."));
+      assertEquals(4, hotm.level());
+      AccessoryNeed harp = AccessoryNeed.of(List.of("§4❣ §cRequires §aMelody Harp§c completion."));
+      assertEquals(new AccessoryNeed("Melody Harp completion", null, 0), harp);
+      AccessoryNeed.Levels unknown = new AccessoryNeed.Levels(Map.of());
+      assertFalse(unknown.unmet(seven));
+      // Your Healing Ring needs 6 and doesn't work, so neither will anything that needs 6 or more.
+      unknown.seen(new AccessoryNeed("Zombie Slayer 6", "Zombie Slayer", 6), true);
+      assertTrue(unknown.unmet(seven));
+      assertFalse(unknown.unmet(new AccessoryNeed("Zombie Slayer 5", "Zombie Slayer", 5)));
+      assertFalse(unknown.unmet(harp));
+      AccessoryNeed.Levels known = new AccessoryNeed.Levels(Map.of("Zombie Slayer", 5, "Heart of the Mountain", 4));
+      assertTrue(known.unmet(seven));
+      assertFalse(known.unmet(hotm));
+   }
+
    @Test
    void accessoryTiers() {
       Map<String, List<String>> up = Map.of("RING", List.of("ARTIFACT"), "TALISMAN", List.of("RING"), "ARTIFACT", List.of("RELIC"));
