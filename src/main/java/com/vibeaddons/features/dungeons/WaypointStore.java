@@ -24,6 +24,8 @@ public final class WaypointStore {
       public int z;
       public String name = "";
       public boolean enabled = true;
+      public boolean showNumber = true;
+      public boolean showName = true;
       /** Uses {@link #color} instead of the module's colours. */
       public boolean ownColor;
       public int color = 13;
