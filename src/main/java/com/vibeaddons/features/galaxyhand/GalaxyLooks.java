@@ -79,7 +79,7 @@ final class GalaxyLooks {
          }
       }
       if (st == RAINBOW_STYLE) {
-         c = GalaxyPreview.hueRotate(c[0], c[1], c[2], t * 0.6 + ux * 0.8 + yaw01 * Math.PI * 2.0);
+         c = GalaxyPreview.rainbow(c[0], c[1], c[2], t * 0.6 + ux * 1.5 + uy * 1.1 + yaw01 * Math.PI * 2.0);
       }
       if (st != VOID_STYLE) {
          double k = ss(0.55, 1.6, Math.max(c[0], Math.max(c[1], c[2])));
