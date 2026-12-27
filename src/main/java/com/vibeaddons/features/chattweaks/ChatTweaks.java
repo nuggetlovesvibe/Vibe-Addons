@@ -7,6 +7,7 @@ import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.Chat;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.features.dungeons.map.RoomDb;
+import com.vibeaddons.features.npcchat.HideNpcChat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -89,7 +90,8 @@ public final class ChatTweaks extends Feature {
             this.lastKey = key;
             this.repeats = 1;
          }
-         if (c.hideUseless) {
+         // NPC lines are left to Hide NPC Chat; your own hiders below still apply to them.
+         if (c.hideUseless && !HideNpcChat.isNpc(s)) {
             for (Pattern p : RoomDb.uselessMessages()) {
                if (p.matcher(s).matches()) {
                   return false;

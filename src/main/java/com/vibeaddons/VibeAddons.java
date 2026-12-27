@@ -127,6 +127,7 @@ public final class VibeAddons implements ClientModInitializer {
       FeatureManager.register(com.vibeaddons.features.chatpeek.ChatPeek.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.chatextender.ChatExtender.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.chattweaks.ChatTweaks.INSTANCE);
+      FeatureManager.register(com.vibeaddons.features.npcchat.HideNpcChat.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.packdisabler.PackDisabler.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.chatreplacements.ChatReplacements.INSTANCE);
       FeatureManager.register(com.vibeaddons.features.bookcombine.AutoBookCombine.INSTANCE);

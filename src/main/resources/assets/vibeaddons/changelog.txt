@@ -1,6 +1,10 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.93
+- New module: Hide NPC Chat. Off shows everything NPCs say, on hides it. It replaces "Hide NPC messages" in Chat Replacements
+- Chat Tweaks and Chat Replacements: "Hide useless messages" never hides NPC lines anymore. Before, some still got caught by the spam lists
+
 ## 1.34.92
 - /vibe update: the game should now reopen on its own on Prism even when Prism's window is closed
 - /vibe update: the new version is only installed once the old one is gone, so you can't end up with two copies of the mod
