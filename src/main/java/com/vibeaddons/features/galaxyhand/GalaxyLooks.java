@@ -37,12 +37,15 @@ final class GalaxyLooks {
          px += yaw01 * PERIOD;
          py += (0.5 - pitch01) * 6.0;
       }
+      double[] f = GalaxyPreview.flow(phase, vaporAngle);
       double[] c = switch (s.look) {
-         case 1 -> nebula(px, py, t, st, pal);
-         case 2 -> spiral(px, py, t, st, pal);
-         case 3 -> silk(px, py, t, st, pal);
-         default -> constellation(px, py, t, st, pal);
+         case 1 -> nebula(px, py, f, phase, st, pal);
+         case 2 -> spiral(px, py, f, phase, t, st, pal);
+         case 3 -> silk(px, py, f, phase, st, pal);
+         default -> constellation(px, py, f, phase, t, st, pal);
       };
+      px -= f[0] * 0.018;
+      py -= f[1] * 0.018;
 
       if (st != VOID_STYLE) {
          add(c, pal[GLOW], 0.05);
@@ -90,12 +93,12 @@ final class GalaxyLooks {
       return c;
    }
 
-   private static double[] nebula(double px, double py, double t, int st, double[][] pal) {
+   private static double[] nebula(double px, double py, double[] f, double ph, int st, double[][] pal) {
       double per = PERIOD * 1.5;
-      double qx = px * 1.5;
-      double qy = py * 1.5;
-      double wx = fbm(qx + t * 0.020, qy + t * 0.012, per, 3);
-      double wy = fbm(qx + 5.0 - t * 0.016, qy + 1.3 + t * 0.02, per, 3);
+      double qx = (px - f[0] * 0.100) * 1.5;
+      double qy = (py - f[1] * 0.100) * 1.5;
+      double wx = fbm(qx + f[0] * 0.05 + ph * 0.020, qy + f[1] * 0.05 + ph * 0.045, per, 3);
+      double wy = fbm(qx + 5.0 + f[0] * 0.03 - ph * 0.040, qy + 1.3 + f[1] * 0.03 - ph * 0.025, per, 3);
       double d = ss(0.25, 0.64, fbm(qx + wx * 2.2, qy + wy * 2.2, per, 5));
       double r = ss(0.80, 1.0, 1.0 - Math.abs(2.0 * fbm(qx * 2.0 + wx * 3.0 + 7.0, qy * 2.0 + wy * 3.0 + 3.1, per * 2.0, 4) - 1.0));
       double dust = ss(0.50, 0.70, fbm(qx * 2.0 + wx * 1.6 + 31.0, qy * 2.0 + wy * 1.6 + 11.7, per * 2.0, 4));
@@ -116,9 +119,18 @@ final class GalaxyLooks {
       return c;
    }
 
-   private static double[] spiral(double px, double py, double t, int st, double[][] pal) {
+   /** The gently curling gas behind the galaxies and constellations. */
+   private static double backdrop(double px, double py, double ph) {
+      double wx = noise(px + ph * 0.05, py + ph * 0.07, PERIOD);
+      double wy = noise(px + 9.0 - ph * 0.06, py + ph * 0.04, PERIOD);
+      return fbm(px * 2.0 + 0.9 * wx, py * 2.0 + 0.9 * wy, PERIOD * 2.0, 4);
+   }
+
+   private static double[] spiral(double px, double py, double[] f, double ph, double t, int st, double[][] pal) {
       final double cellSize = 0.50;
-      double bg = fbm(px * 2.0, py * 2.0, PERIOD * 2.0, 4);
+      double bg = backdrop(px - f[0] * 0.105, py - f[1] * 0.105, ph);
+      px -= f[0] * 0.040;
+      py -= f[1] * 0.040;
       double[] c = mixed(mixed(pal[VOID], pal[LOW], 0.4), pal[HIGH], ss(0.30, 0.80, bg) * 0.65);
       if (st != VOID_STYLE) {
          scale(c, 0.9);
@@ -143,11 +155,11 @@ final class GalaxyLooks {
             if (rr > 1.0) {
                continue;
             }
-            double ph = Math.atan2(qy, qx) * (h3 > 0.5 ? 1.0 : -1.0) * 2.0 + Math.log(rr + 0.04) * 4.6 + t * 0.10;
+            double turn = Math.atan2(qy, qx) * (h3 > 0.5 ? 1.0 : -1.0) * 2.0 + Math.log(rr + 0.04) * 4.6 + ph * 0.45;
             double n = fbm(qx * 11.0 + h * 50.0, qy * 11.0 + h * 50.0, 0.0, 4);
-            double arm = 0.5 + 0.5 * Math.cos(ph + (n - 0.5) * 1.1);
+            double arm = 0.5 + 0.5 * Math.cos(turn + (n - 0.5) * 1.1);
             arm *= arm;
-            double lane = ss(0.75, 1.0, 0.5 + 0.5 * Math.cos(ph + 1.15 + (n - 0.5)));
+            double lane = ss(0.75, 1.0, 0.5 + 0.5 * Math.cos(turn + 1.15 + (n - 0.5)));
             double disk = Math.exp(-rr * 2.6) * ss(1.0, 0.55, rr);
             double core = Math.exp(-rr * rr * 90.0) * 1.1 + Math.exp(-rr * 11.0) * 0.8;
             if (st == VOID_STYLE) {
@@ -166,12 +178,12 @@ final class GalaxyLooks {
       return c;
    }
 
-   private static double[] silk(double px, double py, double t, int st, double[][] pal) {
-      double ax = px * Math.PI * 1.5;
-      double ay = py * Math.PI * 1.5;
+   private static double[] silk(double px, double py, double[] f, double t, int st, double[][] pal) {
+      double ax = (px - f[0] * 0.060) * Math.PI * 1.5;
+      double ay = (py - f[1] * 0.060) * Math.PI * 1.5;
       for (int k = 1; k < 5; k++) {
-         ax += 0.85 / k * Math.sin(k * ay + t * 0.16 + k * 1.3);
-         ay += 0.85 / k * Math.cos(k * ax + t * 0.13 + k * 2.1);
+         ax += 0.85 / k * Math.sin(k * ay + t * 0.42 + k * 1.3);
+         ay += 0.85 / k * Math.cos(k * ax + t * 0.35 + k * 2.1);
       }
       double v = Math.sin(ax) + Math.cos(ay);
       double fold = 0.5 + 0.5 * Math.sin(v * 2.6 + ay * 0.5);
@@ -190,8 +202,10 @@ final class GalaxyLooks {
       return c;
    }
 
-   private static double[] constellation(double px, double py, double t, int st, double[][] pal) {
-      double bg = fbm(px * 2.0 + t * 0.01, py * 2.0, PERIOD * 2.0, 4);
+   private static double[] constellation(double px, double py, double[] f, double ph, double t, int st, double[][] pal) {
+      double bg = backdrop(px - f[0] * 0.100, py - f[1] * 0.100, ph);
+      px -= f[0] * 0.012;
+      py -= f[1] * 0.012;
       double[] c = mixed(pal[VOID], mixed(pal[LOW], pal[HIGH], 0.55), ss(0.30, 0.75, bg));
       if (st != VOID_STYLE) {
          add(c, pal[ACCENT], 0.13 * ss(0.45, 0.85, bg));

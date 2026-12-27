@@ -7,7 +7,12 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 
 public final class GalaxyData {
    private static long lastNanos = -1L;
+   /** Clocks start over after an hour: the pattern jumps once then, but never moves in visible steps. */
+   private static final double WRAP = 3600.0;
+   /** How far the clouds have flowed: seconds times the flow speed. */
    private static double vaporPhase = 0.0;
+   /** Our own clock. The world's time stutters or stands still on some servers. */
+   private static double seconds = 0.0;
    private static final double[] slotPhase = new double[GalaxySync.ROWS.length];
    private static final int MARKER = 43981;
    private static boolean openMenu;
@@ -42,7 +47,8 @@ public final class GalaxyData {
       long now = System.nanoTime();
       double dt = lastNanos < 0L ? 0.0 : Math.min(0.25, (now - lastNanos) / 1.0E9);
       lastNanos = now;
-      vaporPhase = (vaporPhase + dt * s.vaporSpeed) % 600.0;
+      vaporPhase = (vaporPhase + dt * s.vaporSpeed) % WRAP;
+      seconds = (seconds + dt) % WRAP;
       float yaw = 0.0F;
       float pitch = 0.0F;
       if (mc.player != null) {
@@ -65,7 +71,7 @@ public final class GalaxyData {
          for (int i = 0; i < GalaxySync.ROWS.length; i++) {
             GalaxySettings o = others[i];
             if (o != null) {
-               slotPhase[i] = (slotPhase[i] + dt * o.vaporSpeed) % 600.0;
+               slotPhase[i] = (slotPhase[i] + dt * o.vaporSpeed) % WRAP;
                writeRow(img, GalaxySync.ROWS[i], o, o.outline, slotPhase[i], yaw01, pitch01);
             }
          }
@@ -74,17 +80,25 @@ public final class GalaxyData {
       }
    }
 
-   /** Writes one set of galaxy settings into texels 0..8 of a row of the overlay texture. outline: line on the item model. */
+   /** Writes one set of galaxy settings into texels 0..10 of a row of the overlay texture. outline: line on the item model. */
    private static void writeRow(NativeImage img, int y, GalaxySettings s, boolean outline, double phase, double yaw01, double pitch01) {
       write(img, 0, y, s.style / 31.0, s.brightness / 3.0);
-      write(img, 1, y, phase / 600.0, s.vaporOpacity);
-      write(img, 2, y, 1.0, yaw01);
+      write(img, 1, y, 0.0, s.vaporOpacity);
+      write(img, 2, y, 0.0, yaw01);
       writeRaw(img, 3, y, u16(pitch01), MARKER);
       write(img, 4, y, s.starDensity / 0.5, vaporAngle01(s));
       write(img, 5, y, outline ? 1.0 : 0.0, s.backgroundMode == 0 ? 1.0 : 0.0);
       write(img, 6, y, s.twinkleBrightness, s.twinkle ? 1.0 : 0.0);
       write(img, 7, y, s.starDrift / 15.0, s.bodyOutline ? 1.0 : 0.0);
       writeRaw(img, 8, y, u16(s.outlineBrightness / 2.0), s.look + 16 * Math.round(s.transparency * 100.0F) + 2048 * s.lineStyle);
+      writePrecise(img, 9, y, seconds);
+      writePrecise(img, 10, y, phase);
+   }
+
+   /** One number up to 4294 in a whole texel, in millionths (galaxy_u32 in the shader). */
+   private static void writePrecise(NativeImage img, int x, int y, double v) {
+      long n = Math.round(v * 1.0E6);
+      writeRaw(img, x, y, (int)(n >> 16), (int)(n & 0xFFFF));
    }
 
    private static int u16(double v) {

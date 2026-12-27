@@ -56,7 +56,7 @@ public class GalaxyScreen extends VibeScreen {
       this.rows.add(this.lookDropdown);
       this.rows.add(this.colourDropdown);
       this.rows.add(new Dropdown("Background Direction", GalaxySettings.BACKGROUND_MODES, () -> s.backgroundMode, v -> s.backgroundMode = v));
-      this.rows.add(new Dropdown("Vapour direction", GalaxySettings.VAPOR_DIRECTIONS, () -> s.vaporDirection, v -> s.vaporDirection = v));
+      this.rows.add(new Dropdown("Flow direction", GalaxySettings.VAPOR_DIRECTIONS, () -> s.vaporDirection, v -> s.vaporDirection = v));
       this.rows.add(new Dropdown("Star drift", GalaxySettings.STAR_DRIFT, () -> s.starDrift, v -> s.starDrift = v));
       this.rows.add(new Toggle("Hand outline", () -> s.outline, v -> s.outline = v));
       this.rows.add(new Dropdown("Outline style", GalaxySettings.OUTLINES, () -> s.lineStyle, v -> s.lineStyle = v));
@@ -65,7 +65,7 @@ public class GalaxyScreen extends VibeScreen {
       this.rows.add(new Slider("Outline brightness", 0.0, 2.0, () -> s.outlineBrightness, v -> s.outlineBrightness = (float)v, v -> Math.round(v * 100.0) + "%"));
       this.rows.add(new Slider("Twinkle brightness", 0.0, 1.0, () -> s.twinkleBrightness, v -> s.twinkleBrightness = (float)v, v -> Math.round(v * 100.0) + "%"));
       this.rows.add(new Slider("Star density", 0.0, 0.5, () -> s.starDensity, v -> s.starDensity = (float)v, v -> Math.round(v * 200.0) + "%"));
-      this.rows.add(new Slider("Vapour speed", 0.0, 3.0, () -> s.vaporSpeed, v -> s.vaporSpeed = (float)v, v -> String.format("%.2fx", v)));
+      this.rows.add(new Slider("Flow speed", 0.0, 3.0, () -> s.vaporSpeed, v -> s.vaporSpeed = (float)v, v -> String.format("%.2fx", v)));
       this.rows.add(new Slider("Vapour opacity", 0.0, 1.0, () -> s.vaporOpacity, v -> s.vaporOpacity = (float)v, v -> Math.round(v * 100.0) + "%"));
       this.rows.add(new Slider("See-through (arm and item)", 0.0, 0.8, () -> s.transparency, v -> s.transparency = (float)v, v -> Math.round(v * 100.0) + "%"));
       this.rows.add(new Toggle("Show other players' galaxy", () -> s.showOthers, v -> s.showOthers = v));

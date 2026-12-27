@@ -206,6 +206,15 @@ public final class GalaxyPreview {
       return new double[]{Math.max(0.0, y + 0.956 * i2 + 0.621 * q2), Math.max(0.0, y - 0.272 * i2 - 0.647 * q2), Math.max(0.0, y - 1.106 * i2 + 1.703 * q2)};
    }
 
+   /** Same as galaxy_flow in the shader: which way the clouds flow, times how far they have come. */
+   static double[] flow(double phase, double angle01) {
+      if (angle01 > 0.99) {
+         return new double[]{0.8 * phase + 3.0 * Math.sin(phase * 0.11), 0.6 * phase + 3.0 * Math.cos(phase * 0.083)};
+      }
+      double a = angle01 * Math.PI * 2.0;
+      return new double[]{Math.sin(a) * phase, Math.cos(a) * phase};
+   }
+
    public static double[] color(double ux, double uy, GalaxySettings s, double t, double phase, double vaporAngle, double yaw01, double pitch01) {
       int st = Math.floorMod(s.style, PAL.length);
       double[][] P = PAL[st];
@@ -221,17 +230,18 @@ public final class GalaxyPreview {
 
       double px = ux + lookX;
       double py = uy + lookY;
-      double gy = Math.max(0.0, Math.min(1.0, (uy + ux * 0.35) * 0.9 + 0.55));
+      double per = 18.0;
+      double[] f = flow(phase, vaporAngle);
+      double qx = (px - f[0] * 0.100) * 1.5;
+      double qy = (py - f[1] * 0.100) * 1.5;
+      double wx = fbm(qx + f[0] * 0.05 + phase * 0.03, qy + f[1] * 0.05 + phase * 0.045, per);
+      double wy = fbm(qx + f[0] * 0.03 - phase * 0.04 + 5.2, qy + f[1] * 0.03 + phase * 0.035 + 5.2, per);
+      double neb = fbm(qx + wx * 1.8, qy + wy * 1.8, per);
+      double gy = Math.max(0.0, Math.min(1.0, (uy + ux * 0.35) * 0.9 + 0.55 + (neb - 0.48) * 2.4));
       double k = ss(0.0, 1.0, gy);
       double r = P[0][0] + (P[1][0] - P[0][0]) * k;
       double g = P[0][1] + (P[1][1] - P[0][1]) * k;
       double b = P[0][2] + (P[1][2] - P[0][2]) * k;
-      double per = 18.0;
-      double qx = px * 1.5;
-      double qy = py * 1.5;
-      double wx = fbm(qx + t * 0.04, qy + t * 0.025, per);
-      double wy = fbm(qx - t * 0.035 + 5.2, qy + t * 0.05 + 5.2, per);
-      double neb = fbm(qx + wx * 1.8 + t * 0.015, qy + wy * 1.8 - t * 0.01, per);
       double m = ss(0.5, 0.85, neb) * 0.55;
       r += (P[2][0] - r) * m;
       g += (P[2][1] - g) * m;
