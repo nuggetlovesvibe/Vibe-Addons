@@ -40,7 +40,7 @@ public final class PickobulusOutline extends Feature {
    private static final int[] RADIUS = {3, 3, 3};
    private static final Pattern LEVEL = Pattern.compile("Level (\\d+)");
    private static final Pattern TAB_PICKO = Pattern.compile("^\\s*Pickobulus:\\s*(.+?)\\s*$", Pattern.CASE_INSENSITIVE);
-   private static final Pattern TAB_ANY_ABILITY = Pattern.compile("^\\s*(Mining Speed Boost|Maniac Miner|Gemstone Infusion|Sheer Force|Anomalous Desire|Hazardous Miner|Vein Seeker|Mining Fiesta):", Pattern.CASE_INSENSITIVE);
+   private static final Pattern TAB_ANY_ABILITY = Pattern.compile("^\\s*(Mining Speed Boost|Maniac Miner|Gemstone Infusion|Sheer Force|Anomalous Desire|Tunnel Vision|Hazardous Miner|Vein Seeker|Mining Fiesta):", Pattern.CASE_INSENSITIVE);
 
    /** From the tab list: 1 = Pickobulus selected, 0 = another ability, -1 = unknown. */
    private int tabSelected = -1;

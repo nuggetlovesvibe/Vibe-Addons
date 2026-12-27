@@ -43,7 +43,8 @@ import net.minecraft.world.item.ItemStack;
 public final class MiningAbilityAlert extends Feature {
    public static final MiningAbilityAlert INSTANCE = new MiningAbilityAlert();
    private static final Pattern USED = Pattern.compile("You used your (.+?) Pickaxe Ability!");
-   private static final Pattern ON_COOLDOWN = Pattern.compile("on cooldown for (\\d+)s");
+   /** Only the pickaxe's own line: other items say "This ability is on cooldown for Ns". */
+   private static final Pattern ON_COOLDOWN = Pattern.compile("Pickaxe ability is on cooldown for (\\d+)s", Pattern.CASE_INSENSITIVE);
    private static final Pattern LORE_ABILITY = Pattern.compile("Ability: (.+?)(?:\\s{2,}|\\s+RIGHT CLICK|$)");
    private static final Pattern LORE_COOLDOWN = Pattern.compile("Cooldown: (\\d+)s");
    /** Tab widget line under "Pickaxe Ability:", e.g. "Mining Speed Boost: Available" or "Pickobulus: 1m 4s". */
@@ -51,17 +52,17 @@ public final class MiningAbilityAlert extends Feature {
    private static final Pattern TIME_PART = Pattern.compile("(\\d+)\\s*([hms])", Pattern.CASE_INSENSITIVE);
    private static final Pattern TAB_AREA = Pattern.compile("^\\s*Area:\\s*(.+)$");
    private static final List<String> ABILITIES = List.of(
-      "Mining Speed Boost", "Pickobulus", "Maniac Miner", "Gemstone Infusion", "Sheer Force", "Anomalous Desire", "Hazardous Miner", "Vein Seeker", "Mining Fiesta"
+      "Mining Speed Boost", "Pickobulus", "Maniac Miner", "Gemstone Infusion", "Sheer Force", "Anomalous Desire", "Tunnel Vision", "Hazardous Miner", "Vein Seeker", "Mining Fiesta"
    );
    /** Sidebar sub-zones of the Dwarven Mines, Crystal Hollows, Glacite Tunnels and Mineshafts that don't name their island. */
    private static final List<String> MINING_ZONES = List.of(
-      "mines", "crystal", "deep caverns", "glacite", "mineshaft", "dwarven", "base camp", "fossil research", "forge", "cliffside veins",
+      "mines", "golemforge", "copper mine", "crystal", "deep caverns", "glacite", "mineshaft", "dwarven", "base camp", "fossil research", "forge", "cliffside veins",
       "rampart", "far reserve", "goblin", "lava springs", "aristocrat passage", "palace bridge", "grand library", "hanging court",
       "divan", "great ice wall", "barracks of heroes", "miner's guild", "gates to the", "royal", "upper mines", "lava fields",
       "jungle", "magma fields", "precursor", "mithril deposits", "fairy grotto", "khazad", "dragon's lair", "crystal nucleus",
       "obsidian sanctuary", "lift", "gunpowder", "pigs' learning", "diamond reserve", "corpse"
    );
-   private static final List<String> MINING_ISLANDS = List.of("Dwarven Mines", "Crystal Hollows", "Mineshaft", "Glacite", "Deep Caverns", "Gold Mine");
+   private static final List<String> MINING_ISLANDS = List.of("Dwarven Mines", "Crystal Hollows", "Mineshaft", "Glacite", "Deep Caverns", "Golemforge", "Gold Mine");
    private static final List<String> MINING_ISLANDS_LOWER = MINING_ISLANDS.stream().map(s -> s.toLowerCase(Locale.ROOT)).toList();
 
    /** Vanilla tab-list ordering, so widget headers come right before their lines. */

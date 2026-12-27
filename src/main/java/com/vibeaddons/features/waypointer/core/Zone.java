@@ -55,7 +55,8 @@ public record Zone(String id, String displayName) {
             new Def("kuudra",            "Kuudra's Hollow",      tokens("kuudra", "Kuudra's Hollow", "Kuudra"),
                     anyDisplay("Kuudra's Hollow", "Kuudra")),
 
-            new Def("gold_mine",         "Gold Mine",            tokens("mining_1", "Gold Mine")),
+            new Def("gold_mine",         "Gold Mine",            tokens("mining_1", "Gold Mine", "Golemforge"),
+                    anyDisplay("Gold Mine", "Golemforge")),
             new Def("deep_caverns",      "Deep Caverns",         tokens("mining_2", "Deep Caverns")),
 
             new Def(DWARVEN_MINES_ZONE_ID, DWARVEN_MINES_DISPLAY_NAME,
