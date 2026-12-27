@@ -1,6 +1,8 @@
 // Galaxy Hand outline: one line around the whole first-person arm and item.
 // The game clears the depth buffer right before it draws your hand, so every pixel with a depth belongs to the hand.
-// ColorModulator = (main colour, outline brightness 0..2), ModelOffset = (style, seconds, 0),
+// Drawn in two steps: hand_tiles notes for every tile of the screen whether it holds hand, empty pixels or both, then
+// only the tiles near an edge are drawn. The rest of the screen never runs the outline at all.
+// ColorModulator = (main colour, outline brightness 0..2), ModelOffset = (style, seconds, tile size in pixels),
 // first column of TextureMat = second colour (Flow only).
 
 bool hand_at(sampler2D depth, ivec2 p, ivec2 last) {

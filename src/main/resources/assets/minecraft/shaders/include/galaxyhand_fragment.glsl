@@ -102,6 +102,19 @@ float g_fbm(vec2 p, float per) {
     return v;
 }
 
+// g_fbm without wrapping, for callers that only care about values above `least`: stops as soon as it can't get there.
+float g_fbm_over(vec2 p, float least) {
+    float v = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < 5; i++) {
+        v += a * g_noise(p, 0.0);
+        a *= 0.5;
+        if (v + 2.0 * a <= least) return 0.0;   // the octaves left add up to less than this
+        p = p * 2.0 + vec2(17.0, 9.2);
+    }
+    return v;
+}
+
 // One layer of stars. drift: 0-7 = all stars travel towards a compass direction (0 = up,
 // clockwise) at their own speeds, 8 = random (every star its own direction), 9 = still.
 // Moving stars fade in, travel, and fade out, each on its own timing.
@@ -166,7 +179,8 @@ float g_vapor(vec2 uv, float phase, float angle01) {
     vec2 q = p * 1.3;
     vec2 w = vec2(g_fbm(q * vec2(0.7, 1.8) + vec2(-phase * 0.9, 0.0), 0.0),
                   g_fbm(q * vec2(0.7, 1.8) + vec2(-phase * 0.7 + 4.0, 2.3), 0.0));
-    float v = g_fbm(vec2(q.x * 0.5 - phase * 0.8, q.y * 2.6) + w * 2.2, 0.0);
+    float v = g_fbm_over(vec2(q.x * 0.5 - phase * 0.8, q.y * 2.6) + w * 2.2, 0.45);
+    if (v <= 0.45) return 0.0;
     float bands = 0.6 + 0.4 * sin(q.y * 9.0 + w.y * 8.0 - phase * 2.0);
     return clamp(smoothstep(0.45, 0.85, v) * bands, 0.0, 1.0);
 }
@@ -606,8 +620,6 @@ vec4 galaxy_finish(vec4 original, vec3 col, float solid, vec4 A) {
     float alpha = original.a;
 #ifndef OIT_ACCUMULATE
     float see = galaxy_see_through(A);
-    // Hide the far side of the arm and body, or its outline would show through the near side.
-    if (see > 0.0 && !gl_FrontFacing) discard;
     float lum = max(col.r, max(col.g, col.b));
     if (galaxy_style(A) == 5) lum = 1.0 - lum;
     solid = max(solid, 0.6 * smoothstep(0.08, 0.80, lum));
@@ -617,6 +629,14 @@ vec4 galaxy_finish(vec4 original, vec3 col, float solid, vec4 A) {
 }
 
 vec4 galaxy_pixel(vec4 original, vec4 clip, float shade, vec2 edges, vec4 A, vec4 B, vec4 C, vec4 D) {
+#ifndef OIT_ACCUMULATE
+    // See-through: hide the far side of the arm and body, or its outline would show through the near side.
+    // Done before the galaxy is worked out, which is what costs the time.
+    if (!gl_FrontFacing && galaxy_see_through(A) > 0.0) {
+        discard;
+        return original;
+    }
+#endif
     if (C.z < 0.5) edges = vec2(GALAXY_FAR);   // outline turned off
     vec3 col = galaxy_color(clip, A, B, C, D) * mix(0.62, 1.12, shade);
     float solid;
