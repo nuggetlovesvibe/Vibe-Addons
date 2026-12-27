@@ -149,6 +149,9 @@ public final class ChatReplacements extends Feature {
             return true;
          }
       }
+      if (c.hideNpc && plain.stripLeading().startsWith("[NPC] ")) {
+         return true;
+      }
       if (c.dungeonMode != 2) {
          for (int i = 0; i < REPLACE.size(); i++) {
             Matcher m = REPLACE.get(i).matcher(plain);
@@ -244,6 +247,8 @@ public final class ChatReplacements extends Feature {
       public boolean partyFinder = true;
       public boolean hideUseless = false;
       public boolean hideNonRankInvites = false;
+      /** NPC dialogue. Off by default and separate from hideUseless, since quests need it. */
+      public boolean hideNpc = false;
 
       public static Config get() {
          if (instance == null) {
@@ -271,6 +276,7 @@ public final class ChatReplacements extends Feature {
          this.rows.add(new Dropdown("Dungeon spam (blessings, essence, keys)", DUNGEON_MODES, () -> c.dungeonMode, v -> c.dungeonMode = v));
          this.rows.add(new Toggle("Cleaner Party Finder messages", () -> c.partyFinder, v -> c.partyFinder = v));
          this.rows.add(new Toggle("Hide useless messages", () -> c.hideUseless, v -> c.hideUseless = v));
+         this.rows.add(new Toggle("Hide NPC messages", () -> c.hideNpc, v -> c.hideNpc = v));
          this.rows.add(new Toggle("Hide invites from players without a rank", () -> c.hideNonRankInvites, v -> c.hideNonRankInvites = v));
       }
 
