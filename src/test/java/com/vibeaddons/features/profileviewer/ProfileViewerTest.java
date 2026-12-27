@@ -18,6 +18,17 @@ class ProfileViewerTest {
    }
 
    @Test
+   void readsOwnLevels() {
+      PvData d = data("{\"profiles\":[{\"profile_id\":\"1\",\"cute_name\":\"Kiwi\",\"members\":{\"aa\":{\"slayer\":{\"slayer_bosses\":{\"zombie\":{\"xp\":5000}}},"
+         + "\"mining_core\":{\"experience\":12000}}}},{\"profile_id\":\"2\",\"cute_name\":\"Pear\",\"members\":{\"aa\":{}}}]}");
+      java.util.Map<String, Integer> l = OwnLevels.levels(d.profiles().get(0));
+      assertEquals(5, l.get("Zombie Slayer"));
+      assertEquals(0, l.get("Spider Slayer"));
+      assertEquals(3, l.get("Heart of the Mountain"));
+      assertEquals(java.util.Map.of(), OwnLevels.levels(d.profiles().get(1)));
+   }
+
+   @Test
    void readsHypixelProfiles() {
       PvData d = data("{\"profiles\":["
          + "{\"profile_id\":\"1\",\"cute_name\":\"Kiwi\",\"selected\":false,\"game_mode\":\"ironman\",\"members\":{\"aa\":{\"x\":3}}},"

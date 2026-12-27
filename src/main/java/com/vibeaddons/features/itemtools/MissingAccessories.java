@@ -11,6 +11,7 @@ import com.vibeaddons.core.util.ContainerHooks;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.features.itemlist.ItemRepo;
 import com.vibeaddons.features.itemvalue.ItemValue;
+import com.vibeaddons.features.profileviewer.OwnLevels;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -198,8 +199,9 @@ public final class MissingAccessories extends Feature {
       return out;
    }
 
-   /** Something to get: gain = extra Accessory Power, cost 0 = no known price, about = the lowest BIN is still being looked up. */
-   record Deal(String id, String name, int gain, double cost, boolean craft, boolean about, boolean unlisted, String kind, String note) {
+   /** Something to get: gain = extra Accessory Power, cost 0 = no known price, about = the lowest BIN is still being looked up, unmet = you can't use it yet. */
+   record Deal(String id, String name, int gain, double cost, boolean craft, boolean about, boolean unlisted, String kind, String note,
+      AccessoryNeed need, boolean unmet) {
       double perPower() {
          return this.cost / Math.max(1, this.gain);
       }
@@ -225,6 +227,8 @@ public final class MissingAccessories extends Feature {
       private int locked;
       /** Bag pages the mod hasn't read yet (unopened since the bag grew, or empty). */
       private final List<Integer> unread = new ArrayList<>();
+      /** Bag pages to open again, because accessories moved between pages. */
+      private final List<Integer> stale = new ArrayList<>();
       /** Families whose lower tiers are dropped down. */
       private final Set<String> open = new HashSet<>();
 
@@ -241,11 +245,16 @@ public final class MissingAccessories extends Feature {
             out.add("§e" + this.locked + (this.locked == 1 ? " accessory gives" : " accessories give") + " no power: requirement not met");
          }
          if (!this.unread.isEmpty()) {
-            StringBuilder sb = new StringBuilder();
-            this.unread.forEach(n -> sb.append(sb.isEmpty() ? "" : ", ").append(n));
-            out.add("§eNot opened yet: page" + (this.unread.size() == 1 ? " " : "s ") + sb + " §8(or empty)");
+            out.add("§eNot opened yet: " + pageList(this.unread));
+         }
+         if (!this.stale.isEmpty()) {
+            out.add("§eYour bag changed, open again: " + pageList(this.stale));
          }
          return out;
+      }
+
+      private static String pageList(List<Integer> pages) {
+         return (pages.size() == 1 ? "page " : "pages ") + pages.stream().sorted().map(String::valueOf).collect(java.util.stream.Collectors.joining(", "));
       }
 
       @Override
@@ -285,17 +294,20 @@ public final class MissingAccessories extends Feature {
          this.pages = 0;
          int total = 0;
          Set<Integer> read = new HashSet<>();
+         this.stale.clear();
          for (Map.Entry<String, ItemStore.Place> e : ItemStore.profile().places.entrySet()) {
-            if (e.getKey().startsWith("accessory_bag:")) {
+            if (e.getKey().startsWith(ItemStore.BAG)) {
                this.pages++;
                total = Math.max(total, e.getValue().pages);
-               try {
-                  read.add(Integer.parseInt(e.getKey().substring("accessory_bag:".length())));
-               } catch (NumberFormatException ignored) {
+               int n = Integer.parseInt(e.getKey().substring(ItemStore.BAG.length()));
+               read.add(n);
+               if (e.getValue().stale) {
+                  this.stale.add(n);
                }
                e.getValue().items.forEach(i -> own(cat, i, best, owned));
             }
          }
+         ItemStore.profile().moved.forEach(i -> own(cat, i, best, owned));
          this.unread.clear();
          for (int n = 1; n <= total; n++) {
             if (!read.contains(n)) {
@@ -307,6 +319,7 @@ public final class MissingAccessories extends Feature {
          this.locked = (int) best.values().stream().filter(i -> i.locked).count();
          ItemStore.inventory().items.forEach(i -> own(cat, i, best, owned));
          Map<String, String> where = ItemStore.whereAll();
+         AccessoryNeed.Levels levels = levels();
          AccessoryCost costs = new AccessoryCost(PRICES, MissingAccessories::crafts, owned);
          List<Line> list = new ArrayList<>();
          for (Map.Entry<String, List<String>> e : cat.lines.entrySet()) {
@@ -319,15 +332,14 @@ public final class MissingAccessories extends Feature {
                int gain = (have != null && have.recomb ? AccessoryMath.recombed(p) : p) - (have == null ? 0 : have.power);
                AccessoryCost.Cost c = costs.of(id);
                String place = where.get(id);
+               AccessoryNeed need = need(id);
                tiers.add(new Deal(id, entry == null ? id : entry.name, gain, place != null ? 0 : c.coins(), c.craft(), c.about(), c.unlisted(), have == null ? "New" : "Upgrade",
-                  owned.contains(id) ? "§aOwned" : place != null ? "§aYou have it in: " + place : null));
+                  owned.contains(id) ? "§aOwned" : place != null ? "§aYou have it in: " + place : null, need, levels.unmet(need)));
             }
-            // The max tier. Groups of equals (Abicases) have several: the cheapest one.
-            Deal top = tiers.getFirst();
-            for (Deal d : tiers) {
-               if (cat.power.get(d.id).equals(cat.power.get(top.id)) && cat.left.get(d.id).equals(cat.left.get(top.id)) && better(d, top)) {
-                  top = d;
-               }
+            // The max tier you can use, or just the max tier when that one is no use to you.
+            Deal top = max(cat, tiers.stream().filter(d -> !d.unmet).toList());
+            if (top == null || top.gain <= 0 || owned.contains(top.id)) {
+               top = max(cat, tiers);
             }
             if (top.gain <= 0 || owned.contains(top.id)) {
                continue;
@@ -340,7 +352,7 @@ public final class MissingAccessories extends Feature {
             for (ItemStore.Item i : best.values()) {
                int gain = AccessoryMath.recombed(i.power) - i.power;
                if (!i.recomb && gain > 0 && !AccessoryMath.noRecomb(i.id)) {
-                  list.add(new Line(new Deal(i.id, i.name, gain, recomb, false, false, false, "Recombobulate", null), List.of(), null));
+                  list.add(new Line(new Deal(i.id, i.name, gain, recomb, false, false, false, "Recombobulate", null, null, i.locked), List.of(), null));
                }
             }
          }
@@ -389,7 +401,39 @@ public final class MissingAccessories extends Feature {
          return rows;
       }
 
+      /** The highest tier. Groups of equals (Abicases) have several: the cheapest one. */
+      private static Deal max(Catalog cat, List<Deal> tiers) {
+         Deal top = null;
+         for (Deal d : tiers) {
+            if (top == null || cat.power.get(d.id).equals(cat.power.get(top.id)) && cat.left.get(d.id).equals(cat.left.get(top.id)) && better(d, top)) {
+               top = d;
+            }
+         }
+         return top;
+      }
+
+      private static AccessoryNeed need(String id) {
+         ItemRepo.Entry e = ItemRepo.get(id);
+         return e == null ? null : AccessoryNeed.of(e.lore);
+      }
+
+      /** Your levels: from Hypixel with an API key, and from which accessories in your bag work. */
+      private static AccessoryNeed.Levels levels() {
+         AccessoryNeed.Levels out = new AccessoryNeed.Levels(OwnLevels.get(ItemStore.profileName()));
+         ItemStore.profile().places.forEach((k, p) -> {
+            if (k.startsWith(ItemStore.BAG)) {
+               p.items.stream().filter(i -> i.power > 0).forEach(i -> out.seen(need(i.id), i.locked));
+            }
+         });
+         return out;
+      }
+
       private static String sub(Deal d) {
+         String s = price(d);
+         return d.need != null && (d.note == null || d.unmet) ? s + " §8• " + (d.unmet ? "§c" : "§7") + "needs " + d.need.text() : d.unmet ? s + " §8• §crequirement not met" : s;
+      }
+
+      private static String price(Deal d) {
          return d.note != null ? d.note : d.cost <= 0 ? d.kind + (d.unlisted ? " §8• §7no BIN right now" : " §8• not sold")
             : d.kind + (d.craft ? " §8• §7craft" : "") + " §8• §7" + ItemValue.shortNum(d.perPower()) + " per power";
       }
@@ -403,9 +447,9 @@ public final class MissingAccessories extends Feature {
          return d.note != null ? null : ItemOpts.action(d.id, d.recipe());
       }
 
-      /** Already owned somewhere first, then anything with a price, then the rest. */
+      /** Already owned somewhere first, then anything with a price, then the rest, then what you can't use yet. */
       private static int rank(Deal d) {
-         return d.note != null ? 0 : d.cost > 0 ? 1 : 2;
+         return d.unmet ? 3 : d.note != null ? 0 : d.cost > 0 ? 1 : 2;
       }
 
       private static boolean better(Deal a, Deal b) {

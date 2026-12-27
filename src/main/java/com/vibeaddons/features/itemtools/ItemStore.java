@@ -64,6 +64,8 @@ public final class ItemStore {
       int[] pos;
       /** How many pages the menu had when this page was read (0 = one-page menu or not known). */
       int pages;
+      /** Accessory Bag: read before items moved between pages, so it needs opening again. */
+      boolean stale;
       List<Item> items = new ArrayList<>();
    }
 
@@ -74,6 +76,8 @@ public final class ItemStore {
 
    static final class Profile {
       Map<String, Place> places = new LinkedHashMap<>();
+      /** Accessories that left the bag page they were on and haven't turned up on another one yet. */
+      List<Item> moved = new ArrayList<>();
       Set<String> museum = new HashSet<>();
       Map<String, Timer> timers = new LinkedHashMap<>();
    }
@@ -91,6 +95,8 @@ public final class ItemStore {
    private static final Pattern GEM = Pattern.compile("^\\s*(Rough|Flawed|Fine|Flawless|Perfect):\\s*([0-9,]+)");
    private static final Pattern PROFILE = Pattern.compile("Profile:\\s*([A-Za-z]+)");
    private static final Pattern POWER = Pattern.compile("(?:Accessory|Magical) Power: \\+(\\d+)");
+   /** Keys of Accessory Bag pages: this + the page number. */
+   static final String BAG = "accessory_bag:";
    private static final Gson GSON = new Gson();
    private static final ExecutorService IO = Executors.newSingleThreadExecutor(r -> {
       Thread t = new Thread(r, "Vibe Addons Item Store");
@@ -105,6 +111,8 @@ public final class ItemStore {
    static int version;
    private static Screen screen;
    private static int openTicks;
+   /** An Accessory Bag page that lost items, waiting for a second look in case it's still loading. */
+   private static Place unsure;
    private static BlockPos lastBlock;
    private static long lastBlockAt;
 
@@ -160,10 +168,11 @@ public final class ItemStore {
       if (s != screen) {
          screen = s;
          openTicks = 0;
+         unsure = null;
       }
       openTicks++;
       // Menus fill a moment after they open; re-read twice a second to catch what you move.
-      if (openTicks % 10 == 5 && s instanceof AbstractContainerScreen<?> cs && wanted() && Skyblock.inSkyblock()) {
+      if ((openTicks % 10 == 5 || unsure != null && openTicks % 10 == 8) && s instanceof AbstractContainerScreen<?> cs && wanted() && Skyblock.inSkyblock()) {
          capture(cs);
       }
    }
@@ -195,7 +204,7 @@ public final class ItemStore {
          }
          if (data.profiles == null) data.profiles = new HashMap<>();
          if (data.last == null) data.last = new HashMap<>();
-         data.profiles.values().removeIf(p -> p == null || p.places == null || p.museum == null || p.timers == null);
+         data.profiles.values().removeIf(p -> p == null || p.places == null || p.moved == null || p.museum == null || p.timers == null);
       }
       return data;
    }
@@ -213,6 +222,12 @@ public final class ItemStore {
          changed();
       }
       return d.profiles.computeIfAbsent(account + "/" + name, k -> new Profile());
+   }
+
+   /** Name of the SkyBlock profile you're on ("Mango"), or "default" when it was never seen. */
+   static String profileName() {
+      profile();
+      return data().last.getOrDefault(Minecraft.getInstance().getUser().getProfileId().toString(), "default");
    }
 
    static void changed() {
@@ -275,7 +290,9 @@ public final class ItemStore {
                p.label = e[0] + (page > 1 ? " page " + page : "");
                p.command = e[1];
                p.pages = pages(title);
-               dropPagesAfter(prefix(e[0]), title);
+               if (!key.startsWith(BAG)) {
+                  dropPagesAfter(prefix(e[0]), title);
+               }
                break;
             }
          }
@@ -305,6 +322,10 @@ public final class ItemStore {
             }
          }
       }
+      if (key.startsWith(BAG)) {
+         bagPage(key, p);
+         return;
+      }
       Map<String, Place> places = profile().places;
       Place old = places.get(key);
       if (p.items.isEmpty()) {
@@ -316,6 +337,73 @@ public final class ItemStore {
          places.put(key, p);
          changed();
       }
+   }
+
+   private static void bagPage(String key, Place p) {
+      Profile profile = profile();
+      Place old = profile.places.get(key);
+      if (old != null && !old.stale && old.pages == p.pages && same(old.items, p.items)) {
+         unsure = null;
+         return;
+      }
+      if (old != null && !ids(p.items).containsAll(ids(old.items)) && (unsure == null || !same(unsure.items, p.items))) {
+         unsure = p;
+         return;
+      }
+      unsure = null;
+      bagPage(profile, key, p, ids(inventory().items));
+      changed();
+   }
+
+   /**
+    * Stores a page of the Accessory Bag. Adding or removing an accessory pushes others onto the next or previous page, so what
+    * left this page still counts as owned until it turns up or every page was read again.
+    *
+    * @param carried ids in your inventory: taken out of the bag, not moved
+    */
+   static void bagPage(Profile profile, String key, Place now, Set<String> carried) {
+      Map<String, Place> places = profile.places;
+      List<Item> gone = new ArrayList<>();
+      Place old = places.put(key, now);
+      if (old != null) {
+         gone.addAll(old.items);
+      }
+      places.entrySet().removeIf(e -> {
+         boolean past = e.getKey().startsWith(BAG) && Integer.parseInt(e.getKey().substring(BAG.length())) > now.pages;
+         if (past) {
+            gone.addAll(e.getValue().items);
+         }
+         return past;
+      });
+      List<Place> bag = places.entrySet().stream().filter(e -> e.getKey().startsWith(BAG)).map(Map.Entry::getValue).toList();
+      Set<String> known = new HashSet<>(carried);
+      bag.forEach(b -> known.addAll(ids(b.items)));
+      boolean lost = false;
+      for (Item i : gone) {
+         if (i.power > 0 && known.add(i.id)) {
+            profile.moved.add(i);
+            lost = true;
+         }
+      }
+      // A page that was already due for another look is part of the same change; the ones read since are still right.
+      if (lost && (old == null || !old.stale)) {
+         bag.forEach(b -> b.stale = b != now);
+      }
+      Set<String> found = new HashSet<>(carried);
+      bag.forEach(b -> found.addAll(ids(b.items)));
+      profile.moved.removeIf(i -> found.contains(i.id));
+      if (bag.size() >= now.pages && bag.stream().noneMatch(b -> b.stale)) {
+         profile.moved.clear();
+      }
+      if (profile.moved.isEmpty()) {
+         bag.forEach(b -> b.stale = false);
+      }
+   }
+
+   private static Set<String> ids(List<Item> items) {
+      Set<String> out = new HashSet<>();
+      items.forEach(i -> out.add(i.id));
+      return out;
    }
 
    static String prefix(String menu) {
