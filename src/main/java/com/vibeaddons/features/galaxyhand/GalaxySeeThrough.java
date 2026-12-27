@@ -9,11 +9,21 @@ public final class GalaxySeeThrough {
    private GalaxySeeThrough() {
    }
 
-   public static RenderType itemType(RenderType type, int light) {
+   /** Whether these settings let the world show through at all. */
+   private static boolean on(GalaxySettings s) {
+      return s.transparency > 0.0F;
+   }
+
+   /** Your own first-person arm is see-through. Its sleeve layer is left out then: two layers look like an arm in an arm. */
+   public static boolean hidesSleeve() {
+      return GalaxyHandFeature.INSTANCE.isEnabled() && on(GalaxySettings.get());
+   }
+
+   public static RenderType itemType(RenderType type, int light, boolean firstPerson) {
       GalaxySettings s = settingsFor(light & 15);
-      if (s == null || s.look == 0 || s.seeThrough <= 0.0F
-         // "Improved transparency" draws blended items in a separate pass, so items stay solid there.
-         || Minecraft.getInstance().options.improvedTransparency().get()) {
+      if (s == null || !on(s)
+         // "Improved transparency" draws blended items in a separate pass, so items out in the world stay solid there.
+         || !firstPerson && Minecraft.getInstance().options.improvedTransparency().get()) {
          return type;
       }
       if (type == Sheets.cutoutItemSheet()) {

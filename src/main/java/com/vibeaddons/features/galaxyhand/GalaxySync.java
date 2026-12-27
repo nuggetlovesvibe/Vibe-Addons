@@ -153,18 +153,19 @@ public final class GalaxySync {
       a.add(s.brightness);
       a.add(s.vaporSpeed);
       a.add(s.vaporOpacity);
-      a.add(s.galaxyOpacity);
+      a.add(1); // was the opacity over the original texture, until 1.34.88
       a.add(s.starDensity);
       a.add(s.vaporDirection);
       a.add(s.backgroundMode);
       a.add(s.starDrift);
       a.add(s.twinkle ? 1 : 0);
       a.add(s.twinkleBrightness);
-      a.add(s.outline ? 1 : 0);
+      // 0 = off, otherwise outline style + 1. Versions before 1.34.88 read any other number as "on".
+      a.add(s.outline ? s.outlineStyle + 1 : 0);
       a.add(s.bodyOutline ? 1 : 0);
       a.add(s.outlineBrightness);
       a.add(s.look);
-      a.add(s.seeThrough);
+      a.add(s.transparency);
       return a;
    }
 
@@ -174,14 +175,15 @@ public final class GalaxySync {
       s.brightness = a.get(1).getAsFloat();
       s.vaporSpeed = a.get(2).getAsFloat();
       s.vaporOpacity = a.get(3).getAsFloat();
-      s.galaxyOpacity = a.get(4).getAsFloat();
       s.starDensity = a.get(5).getAsFloat();
       s.vaporDirection = a.get(6).getAsInt();
       s.backgroundMode = a.get(7).getAsInt();
       s.starDrift = a.get(8).getAsInt();
       s.twinkle = a.get(9).getAsInt() != 0;
       s.twinkleBrightness = a.get(10).getAsFloat();
-      s.outline = a.get(11).getAsInt() != 0;
+      int outline = a.get(11).getAsInt();
+      s.outline = outline != 0;
+      s.outlineStyle = Math.max(0, outline - 1);
       s.bodyOutline = a.get(12).getAsInt() != 0;
       if (a.size() > 13) {
          s.outlineBrightness = a.get(13).getAsFloat();
@@ -189,7 +191,7 @@ public final class GalaxySync {
       if (a.size() > 14) {
          s.look = a.get(14).getAsInt();
       }
-      s.seeThrough = a.size() > 15 ? a.get(15).getAsFloat() : 0.0F;
+      s.transparency = a.size() > 15 ? a.get(15).getAsFloat() : 0.0F;
       s.clamp();
       return s;
    }

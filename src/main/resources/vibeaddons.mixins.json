@@ -14,6 +14,7 @@
 		"packdisabler.TextShaderMixin",
 		"packdisabler.TooltipStyleMixin",
 		"galaxyhand.GameRendererMixin",
+		"galaxyhand.HandSleeveMixin",
 		"galaxyhand.ItemInHandLayerMixin",
 		"galaxyhand.ItemInHandRendererMixin",
 		"galaxyhand.ItemSeeThroughMixin",

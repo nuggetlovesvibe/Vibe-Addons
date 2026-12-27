@@ -30,6 +30,8 @@ public final class GalaxySettings {
    };
    /** Pattern drawn in the chosen colour. Saved and shared by index: only add at the end (up to 16). */
    public static final String[] LOOKS = new String[]{"Classic", "Deep Nebula", "Spiral Galaxies", "Cosmic Silk", "Constellations"};
+   /** Saved and shared by index, like LOOKS: only add at the end (up to 31). Simple is the original thin line. */
+   public static final String[] OUTLINES = new String[]{"Simple", "Neon", "Plasma", "Crystal"};
    public static final String[] VAPOR_DIRECTIONS = new String[]{
       "North", "North-East", "East", "South-East", "South", "South-West", "West", "North-West", "Random"
    };
@@ -39,8 +41,12 @@ public final class GalaxySettings {
    public static final String[] BACKGROUND_MODES = new String[]{"Follow look", "Still"};
    public int style = 1;
    public int look = 0;
-   /** How much of the world shows through the dark parts of the new looks (0..0.6). Classic is always solid. */
-   public float seeThrough = 0.2F;
+   public int outlineStyle = 1;
+   /**
+    * How much of the world shows through the arm, body or item (0..0.8). The original skin or texture never does.
+    * Bright stars and the outline stay more solid. Replaces the old seeThrough and galaxyOpacity settings.
+    */
+   public float transparency = 0.15F;
    public boolean outline = true;
    public float starDensity = 0.1F;
    public int vaporDirection = 2;
@@ -53,7 +59,6 @@ public final class GalaxySettings {
    public float brightness = 1.0F;
    public float vaporSpeed = 1.0F;
    public float vaporOpacity = 0.35F;
-   public float galaxyOpacity = 1.0F;
    /** Galaxy on your whole character (seen in F5), not just the hand. */
    public boolean wholeBody = false;
    public boolean bodyOutline = true;
@@ -112,7 +117,8 @@ public final class GalaxySettings {
    public void copyFrom(GalaxySettings o) {
       this.style = o.style;
       this.look = o.look;
-      this.seeThrough = o.seeThrough;
+      this.outlineStyle = o.outlineStyle;
+      this.transparency = o.transparency;
       this.outline = o.outline;
       this.starDensity = o.starDensity;
       this.vaporDirection = o.vaporDirection;
@@ -123,7 +129,6 @@ public final class GalaxySettings {
       this.brightness = o.brightness;
       this.vaporSpeed = o.vaporSpeed;
       this.vaporOpacity = o.vaporOpacity;
-      this.galaxyOpacity = o.galaxyOpacity;
       this.wholeBody = o.wholeBody;
       this.bodyOutline = o.bodyOutline;
       this.outlineBrightness = o.outlineBrightness;
@@ -134,11 +139,11 @@ public final class GalaxySettings {
    public void clamp() {
       this.style = Math.floorMod(this.style, STYLE_NAMES.length);
       this.look = this.look < 0 || this.look >= LOOKS.length ? 0 : this.look;
-      this.seeThrough = Math.max(0.0F, Math.min(0.6F, this.seeThrough));
+      this.outlineStyle = this.outlineStyle < 0 || this.outlineStyle >= OUTLINES.length ? 0 : this.outlineStyle;
+      this.transparency = Math.max(0.0F, Math.min(0.8F, this.transparency));
       this.brightness = Math.max(0.2F, Math.min(3.0F, this.brightness));
       this.vaporSpeed = Math.max(0.0F, Math.min(3.0F, this.vaporSpeed));
       this.vaporOpacity = Math.max(0.0F, Math.min(1.0F, this.vaporOpacity));
-      this.galaxyOpacity = Math.max(0.0F, Math.min(1.0F, this.galaxyOpacity));
       this.outlineBrightness = Math.max(0.0F, Math.min(2.0F, this.outlineBrightness));
       this.starDensity = Math.max(0.0F, Math.min(0.5F, this.starDensity));
       this.vaporDirection = Math.floorMod(this.vaporDirection, VAPOR_DIRECTIONS.length);

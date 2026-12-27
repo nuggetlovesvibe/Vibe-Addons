@@ -51,7 +51,7 @@ float galaxy_u16(float hi, float lo) {
     return (floor(hi * 255.0 + 0.5) * 256.0 + floor(lo * 255.0 + 0.5)) / 65535.0;
 }
 
-// A = (style + 32 * look + 512 * see-through %, brightness, vaporPhase, vaporOpacity), B = (galaxyOpacity, yaw 0..1, pitch 0..1, valid)
+// A = (style + 32 * look + 512 * see-through % + 65536 * outline style, brightness, vaporPhase, vaporOpacity), B = (unused, yaw 0..1, pitch 0..1, valid)
 // C = (starDensity, vaporAngle 0..1, outline, followLook)
 // D = (twinkleAmount, twinkleOn, starDrift, outlineBrightness 0..2)
 void galaxy_read_settings(sampler2D overlay, out vec4 A, out vec4 B, out vec4 C, out vec4 D) {
