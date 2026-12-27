@@ -100,6 +100,24 @@ public final class WaypointStore {
       return list.size();
    }
 
+   /** Adds waypoints to a room, except on blocks that already have one. Returns how many were added. */
+   int merge(String room, List<Waypoint> more) {
+      List<Waypoint> list = this.rooms.computeIfAbsent(room, k -> new ArrayList<>());
+      java.util.Set<BlockPos> taken = new java.util.HashSet<>();
+      list.forEach(w -> taken.add(w.rel()));
+      int added = 0;
+      for (Waypoint w : more) {
+         if (taken.add(w.rel())) {
+            list.add(w);
+            added++;
+         }
+      }
+      if (list.isEmpty()) {
+         this.rooms.remove(room);
+      }
+      return added;
+   }
+
    void remove(String room, Waypoint w) {
       List<Waypoint> list = this.rooms.get(room);
       if (list != null) {

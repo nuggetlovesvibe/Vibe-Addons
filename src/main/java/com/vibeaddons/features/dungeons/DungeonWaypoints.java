@@ -17,9 +17,11 @@ import com.vibeaddons.features.dungeons.WaypointStore.Waypoint;
 import com.vibeaddons.features.dungeons.map.DungeonScan;
 import com.vibeaddons.features.dungeons.map.RoomDb;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.Supplier;
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
@@ -341,7 +343,7 @@ public final class DungeonWaypoints extends Feature {
       public boolean onlyRoom = true;
       public boolean names = true;
       public boolean numbers = true;
-      public float textSize = 1.0F;
+      public float textSize = 1.5F;
 
       public static Config get() {
          if (instance == null) {
@@ -389,6 +391,12 @@ public final class DungeonWaypoints extends Feature {
             this.rows.add(new Link("This room", () -> count(here.room()), () -> new RoomScreen(this, here.room())));
          }
          this.rows.add(new Link("All rooms", () -> String.valueOf(WaypointStore.get().rooms.size()), () -> new RoomsScreen(this)));
+         this.rows.add(new Header("Share"));
+         if (here != null) {
+            this.rows.add(new ShareRow(this, "Copy this room", () -> copy(List.of(here.room()))));
+         }
+         this.rows.add(new ShareRow(this, "Copy all rooms", () -> copy(WaypointStore.get().rooms.keySet())));
+         this.rows.add(new ShareRow(this, "Import from clipboard", DungeonWaypoints::paste));
          this.rows.add(new Header("Look"));
          this.rows.add(new Dropdown("Style", MODES, () -> c.mode, v -> c.mode = v));
          this.rows.add(new ColorPicker("Outline colour", () -> c.outlineColor, v -> c.outlineColor = v));
@@ -419,6 +427,54 @@ public final class DungeonWaypoints extends Feature {
       @Override
       protected void save() {
          Config.get().save();
+      }
+   }
+
+   /** Copies a share code for these rooms. Returns what to show on the button. */
+   private static String copy(Collection<String> rooms) {
+      int n = rooms.stream().mapToInt(r -> WaypointStore.get().in(r).size()).sum();
+      if (n == 0) {
+         return "No waypoints";
+      }
+      Minecraft.getInstance().keyboardHandler.setClipboard(WaypointShare.encode(WaypointStore.get(), rooms, c()));
+      return "Copied " + n;
+   }
+
+   private static String paste() {
+      if (!RoomDb.loaded()) {
+         RoomDb.ensureLoaded();
+         return "Loading rooms, try again";
+      }
+      try {
+         WaypointShare.Result r = WaypointShare.decode(WaypointStore.get(), Minecraft.getInstance().keyboardHandler.getClipboard(), RoomDb::nameLike);
+         WaypointStore.save();
+         return r.added() == 0 ? "Already have them" : "Added " + r.added();
+      } catch (RuntimeException e) {
+         return "No waypoint code copied";
+      }
+   }
+
+   /** Button that shows how it went for a moment. */
+   private static final class ShareRow extends VibeScreen.Action {
+      private final Supplier<String> action;
+      private String result = "";
+      private long until;
+
+      ShareRow(VibeScreen screen, String label, Supplier<String> action) {
+         screen.super(label, () -> {
+         });
+         this.action = action;
+      }
+
+      @Override
+      protected void click(double mx, double my) {
+         this.result = this.action.get();
+         this.until = System.currentTimeMillis() + 2500L;
+      }
+
+      @Override
+      protected String value() {
+         return System.currentTimeMillis() < this.until ? this.result : "›";
       }
    }
 
@@ -464,6 +520,7 @@ public final class DungeonWaypoints extends Feature {
          for (Waypoint w : list) {
             this.rows.add(new Toggle(title(this.room, w), () -> w.enabled, v -> w.enabled = v));
          }
+         this.rows.add(new ShareRow(this, "Copy this room", () -> copy(List.of(this.room))));
          this.rows.add(new Header("Options"));
          for (Waypoint w : list) {
             this.rows.add(new Link(title(this.room, w), () -> "", () -> new WaypointScreen(this, this.room, w)));

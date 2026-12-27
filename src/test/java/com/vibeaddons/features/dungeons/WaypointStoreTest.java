@@ -53,4 +53,61 @@ class WaypointStoreTest {
       store.remove("Test", before.get(2));
       assertEquals(0, store.rooms.size());
    }
+
+   private static String gzip(String json) throws Exception {
+      java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+      try (java.util.zip.GZIPOutputStream gz = new java.util.zip.GZIPOutputStream(out)) {
+         gz.write(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+      }
+      return java.util.Base64.getEncoder().encodeToString(out.toByteArray());
+   }
+
+   private static Waypoint made(int x, String name, boolean enabled, int color) {
+      Waypoint w = new Waypoint();
+      w.x = x;
+      w.y = 70;
+      w.z = 9;
+      w.name = name;
+      w.enabled = enabled;
+      w.ownColor = color >= 0;
+      w.color = Math.max(0, color);
+      return w;
+   }
+
+   @Test
+   void readsOdinPacks() throws Exception {
+      String pack = gzip("{\"Admin\":[{\"blockPos\":{\"x\":4,\"y\":71,\"z\":12},\"color\":\"#FF8800FF\",\"filled\":true,\"depth\":false,\"title\":\"&aHere\"}]}");
+      WaypointStore store = new WaypointStore();
+      assertEquals(new WaypointShare.Result(1, 0, 1), WaypointShare.decode(store, pack, n -> n));
+      Waypoint w = store.in("Admin").getFirst();
+      assertEquals(new BlockPos(4, 71, 12), w.rel());
+      assertEquals("Here", w.name);
+      assertEquals(0xFF8800, com.vibeaddons.core.ui.Palette.rgb(w.color));
+   }
+
+   @Test
+   void ownCodesKeepEverythingAndDontDouble() {
+      WaypointStore from = new WaypointStore();
+      from.merge("Admin", List.of(made(1, "Lever", true, -1), made(2, "", false, 12), made(3, "Third", true, 21)));
+      from.merge("Boss F7", List.of(made(100, "Pad", true, -1)));
+      String code = WaypointShare.encode(from, from.rooms.keySet(), new DungeonWaypoints.Config());
+      WaypointStore to = new WaypointStore();
+      to.merge("Admin", List.of(made(3, "Mine", true, -1)));
+      assertEquals(new WaypointShare.Result(3, 1, 2), WaypointShare.decode(to, "  " + code + "\n", n -> n));
+      assertEquals(List.of("Mine", "Lever", ""), to.in("Admin").stream().map(w -> w.name).toList());
+      Waypoint hidden = to.in("Admin").get(2);
+      assertEquals(false, hidden.enabled);
+      assertEquals(12, hidden.color);
+      assertEquals(false, to.in("Admin").get(1).ownColor);
+      assertEquals(1, to.in("Boss F7").size());
+   }
+
+   @Test
+   void badCodesChangeNothing() {
+      WaypointStore store = new WaypointStore();
+      for (String bad : new String[]{null, "", "hello", "{}", "{\"Admin\":[{\"vibe\":-1}]}", "{\"Admin\":[{\"vibe\":-1,\"blockPos\":{\"x\":9999,\"y\":1,\"z\":1}}]}"}) {
+         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> WaypointShare.decode(store, bad, n -> n));
+      }
+      assertEquals(0, store.rooms.size());
+   }
 }
