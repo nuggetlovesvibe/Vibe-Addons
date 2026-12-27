@@ -1,6 +1,11 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.90
+- Galaxy Hand: the galaxy now keeps flowing through your arm and item, even when you stand still. The clouds stream and curl, and spiral galaxies turn. Works with every look
+- Galaxy Hand: Vapour speed and Vapour direction are now Flow speed and Flow direction, and move the whole galaxy
+- Galaxy Hand: smoother movement, and it no longer depends on the server's time
+
 ## 1.34.89
 - Galaxy Hand: reworked outlines. The thick light border stepping around every pixel is gone: it's now one thin line in your galaxy colour around the outside of your whole arm and item
 - Galaxy Hand: Outline style is now Thin (default), Glow (soft glow around the line) or Flow (colours move along the line). They replace Simple, Neon, Plasma and Crystal

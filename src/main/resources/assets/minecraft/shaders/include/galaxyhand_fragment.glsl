@@ -1,9 +1,9 @@
 #version 330
 
-// Galaxy Hand – fragment helpers. Needs <minecraft:globals.glsl> (GameTime, ScreenSize).
+// Galaxy Hand – fragment helpers. Needs <minecraft:globals.glsl> (ScreenSize).
 // Live settings come from the mod (see galaxyhand_vertex.glsl):
-//   A = (style + 32 * look + 512 * see-through % + 65536 * outline style, brightness, vaporPhase, vaporOpacity)
-//   B = (unused, yaw 0..1, pitch 0..1, valid)
+//   A = (style + 32 * look + 512 * see-through % + 65536 * outline style, brightness, flow phase, vaporOpacity)
+//   B = (seconds, yaw 0..1, pitch 0..1, valid)
 //   D = (twinkleAmount 0..1, twinkleOn 0/1, starDrift 0..9 (0-7 = N..NW, 8 = random, 9 = still), outlineBrightness 0..2)
 //   C = (starDensity 0..0.5, vaporAngle 0..1 (0 = up, clockwise; 1.0 = random/multi), outline 0/1, followLook 0/1)
 
@@ -63,8 +63,11 @@ float galaxy_see_through(vec4 A) { return float(int(A.x + 0.5) / 512 % 128) * 0.
 // 0 = Thin, 1 = Glow, 2 = Flow (GalaxySettings.OUTLINES).
 int galaxy_outline(vec4 A) { return int(A.x + 0.5) / 65536; }
 
-float galaxy_time() {
-    return GameTime * 1200.0;        // seconds; GameTime is 0..1 over 20 minutes
+// Which way the clouds flow, times how far they have come. C.y is the direction (1 = random: a slowly wandering diagonal).
+vec2 galaxy_flow(vec4 A, vec4 C) {
+    if (C.y > 0.99) return vec2(0.8, 0.6) * A.z + vec2(sin(A.z * 0.11), cos(A.z * 0.083)) * 3.0;
+    float a = C.y * 6.2831853;
+    return vec2(sin(a), cos(a)) * A.z;
 }
 
 float g_hash(vec2 p) {
@@ -224,10 +227,11 @@ vec3 g_ramp(int st, float d) {
 }
 
 // 1: lit gas clouds with filaments, dust lanes and hot cores.
-vec3 look_nebula(vec2 p, float t, int st) {
+vec3 look_nebula(vec2 p, vec2 flow, float ph, int st) {
     float per = GALAXY_PERIOD * 1.5;
-    vec2 q = p * 1.5;
-    vec2 w = vec2(g_fbmN(q + vec2(t * 0.020, t * 0.012), per, 3), g_fbmN(q + vec2(5.0, 1.3) - vec2(t * 0.016, -t * 0.02), per, 3));
+    // The gas streams along the flow, while the currents that bend it move at their own pace: it curls instead of sliding.
+    vec2 q = (p - flow * 0.100) * 1.5;
+    vec2 w = vec2(g_fbmN(q + flow * 0.05 + vec2(ph * 0.020, ph * 0.045), per, 3), g_fbmN(q + vec2(5.0, 1.3) + flow * 0.03 - vec2(ph * 0.040, ph * 0.025), per, 3));
     float f = g_fbmN(q + w * 2.2, per, 5);
     float d = smoothstep(0.25, 0.64, f);
     float r = 1.0 - abs(2.0 * g_fbmN(q * 2.0 + w * 3.0 + vec2(7.0, 3.1), per * 2.0, 4) - 1.0);
@@ -243,10 +247,16 @@ vec3 look_nebula(vec2 p, float t, int st) {
     return c;
 }
 
+// The gently curling gas behind looks 2 and 4.
+float g_backdrop(vec2 p, float ph) {
+    vec2 w = vec2(g_noise(p + vec2(ph * 0.05, ph * 0.07), GALAXY_PERIOD), g_noise(p + vec2(9.0 - ph * 0.06, ph * 0.04), GALAXY_PERIOD));
+    return g_fbmN(p * 2.0 + 0.9 * w, GALAXY_PERIOD * 2.0, 4);
+}
+
 // 2: whole spiral galaxies floating in deep space.
-vec3 look_spiral(vec2 p, float t, int st) {
-    float per = GALAXY_PERIOD * 2.0;
-    float bg = g_fbmN(p * 2.0, per, 4);
+vec3 look_spiral(vec2 p, vec2 flow, float ph, float t, int st) {
+    float bg = g_backdrop(p - flow * 0.105, ph);
+    p -= flow * 0.040;   // the galaxies drift slower than the gas behind them and keep turning
     vec3 c = mix(mix(G_VOID[st], G_LOW[st], 0.4), G_HIGH[st], smoothstep(0.30, 0.80, bg) * 0.65);
     if (st != 5) c = c * 0.9 + G_ACCENT[st] * 0.16 * smoothstep(0.50, 0.85, bg);
     const float CELL = 0.50;
@@ -264,11 +274,11 @@ vec3 look_spiral(vec2 p, float t, int st) {
         if (rr > 1.0) continue;
         float dir = h3 > 0.5 ? 1.0 : -1.0;
         float ang = atan(q.y, q.x) * dir;
-        float ph = ang * 2.0 + log(rr + 0.04) * 4.6 + t * 0.10;
+        float turn = ang * 2.0 + log(rr + 0.04) * 4.6 + ph * 0.45;
         float n = g_fbmN(q * 11.0 + h * 50.0, 0.0, 4);
-        float arm = 0.5 + 0.5 * cos(ph + (n - 0.5) * 1.1);
+        float arm = 0.5 + 0.5 * cos(turn + (n - 0.5) * 1.1);
         arm = arm * arm;
-        float lane = smoothstep(0.75, 1.0, 0.5 + 0.5 * cos(ph + 1.15 + (n - 0.5)));
+        float lane = smoothstep(0.75, 1.0, 0.5 + 0.5 * cos(turn + 1.15 + (n - 0.5)));
         float disk = exp(-rr * 2.6) * smoothstep(1.0, 0.55, rr);
         float core = exp(-rr * rr * 90.0) * 1.1 + exp(-rr * 11.0) * 0.8;
         vec3 armCol = mix(mix(G_ACCENT[st], G_GLOW[st], smoothstep(0.1, 0.6, rr)), vec3(1.0), 0.12);
@@ -284,12 +294,12 @@ vec3 look_spiral(vec2 p, float t, int st) {
 }
 
 // 3: slow folds of glowing silk.
-vec3 look_silk(vec2 p, float t, int st) {
-    vec2 a = p * 3.1415927 * 1.5;
+vec3 look_silk(vec2 p, vec2 flow, float t, int st) {
+    vec2 a = (p - flow * 0.060) * 3.1415927 * 1.5;
     for (int i = 1; i < 5; i++) {
         float k = float(i);
-        a.x += 0.85 / k * sin(k * a.y + t * 0.16 + k * 1.3);
-        a.y += 0.85 / k * cos(k * a.x + t * 0.13 + k * 2.1);
+        a.x += 0.85 / k * sin(k * a.y + t * 0.42 + k * 1.3);
+        a.y += 0.85 / k * cos(k * a.x + t * 0.35 + k * 2.1);
     }
     float v = sin(a.x) + cos(a.y);
     float fold = 0.5 + 0.5 * sin(v * 2.6 + a.y * 0.5);
@@ -315,8 +325,9 @@ vec2 g_node(vec2 cell, float per, float t) {
 }
 
 // 4: star map, bright stars joined by thin light lines.
-vec3 look_constellation(vec2 p, float t, int st) {
-    float bg = g_fbmN(p * 2.0 + vec2(t * 0.01, 0.0), GALAXY_PERIOD * 2.0, 4);
+vec3 look_constellation(vec2 p, vec2 flow, float ph, float t, int st) {
+    float bg = g_backdrop(p - flow * 0.100, ph);
+    p -= flow * 0.012;
     vec3 c = mix(G_VOID[st], mix(G_LOW[st], G_HIGH[st], 0.55), smoothstep(0.30, 0.75, bg));
     if (st != 5) c += G_ACCENT[st] * 0.13 * smoothstep(0.45, 0.85, bg);
     float per = GALAXY_PERIOD * 4.0;
@@ -369,7 +380,10 @@ vec3 galaxy_look_color(vec2 uv, float t, vec4 A, vec4 B, vec4 C, vec4 D) {
     int st = galaxy_style(A), lk = galaxy_look(A);
     vec2 look = C.w > 0.5 ? vec2(B.y * GALAXY_PERIOD, (0.5 - B.z) * 6.0) : vec2(0.0);
     vec2 p = uv + look;
-    vec3 col = lk == 1 ? look_nebula(p, t, st) : lk == 2 ? look_spiral(p, t, st) : lk == 3 ? look_silk(p, t, st) : look_constellation(p, t, st);
+    vec2 flow = galaxy_flow(A, C);
+    vec3 col = lk == 1 ? look_nebula(p, flow, A.z, st) : lk == 2 ? look_spiral(p, flow, A.z, t, st)
+             : lk == 3 ? look_silk(p, flow, A.z, st) : look_constellation(p, flow, A.z, t, st);
+    p -= flow * 0.018;   // far stars barely follow
 
     if (st != 5) col += G_GLOW[st] * 0.05;   // faint light in empty space, so dark colours never go flat black
 
@@ -403,7 +417,7 @@ vec3 galaxy_color(vec4 clip, vec4 A, vec4 B, vec4 C, vec4 D) {
     vec2 ndc = clip.xy / clip.w;
     float aspect = ScreenSize.x / max(ScreenSize.y, 1.0);
     vec2 uv = vec2(ndc.x * aspect, ndc.y);
-    float t = galaxy_time();
+    float t = B.x;
 
     if (galaxy_look(A) > 0) return galaxy_look_color(uv, t, A, B, C, D);
 
@@ -412,14 +426,15 @@ vec3 galaxy_color(vec4 clip, vec4 A, vec4 B, vec4 C, vec4 D) {
     vec2 look = C.w > 0.5 ? vec2(B.y * GALAXY_PERIOD, (0.5 - B.z) * 6.0) : vec2(0.0);
     vec2 p = uv + look;
 
-    float gy = clamp((uv.y + uv.x * 0.35) * 0.9 + 0.55, 0.0, 1.0);
-    vec3 col = mix(G_LOW[st], G_HIGH[st], smoothstep(0.0, 1.0, gy));
-
     float per = GALAXY_PERIOD * 1.5;
-    vec2 q = p * 1.5;
-    vec2 warp = vec2(g_fbm(q + vec2(t * 0.04, t * 0.025), per),
-                     g_fbm(q + vec2(-t * 0.035, t * 0.05) + 5.2, per));
-    float neb = g_fbm(q + warp * 1.8 + vec2(t * 0.015, -t * 0.01), per);
+    vec2 flow = galaxy_flow(A, C);
+    vec2 q = (p - flow * 0.100) * 1.5;
+    vec2 warp = vec2(g_fbm(q + flow * 0.05 + vec2(A.z * 0.03, A.z * 0.045), per),
+                     g_fbm(q + flow * 0.03 + vec2(-A.z * 0.04, A.z * 0.035) + 5.2, per));
+    float neb = g_fbm(q + warp * 1.8, per);
+    // The two main colours run into each other along the clouds, so they flow too.
+    float gy = clamp((uv.y + uv.x * 0.35) * 0.9 + 0.55 + (neb - 0.48) * 2.4, 0.0, 1.0);
+    vec3 col = mix(G_LOW[st], G_HIGH[st], smoothstep(0.0, 1.0, gy));
     col = mix(col, G_ACCENT[st], smoothstep(0.50, 0.85, neb) * 0.55);
     col = mix(col, G_VOID[st], smoothstep(0.50, 0.15, neb) * 0.60);
 
@@ -562,7 +577,7 @@ vec3 g_partner(int st) {
 // Your own first-person hand has this switched off and gets its line from hand_outline.glsl.
 vec3 galaxy_edge_light(vec3 col, vec2 edges, vec4 clip, vec4 A, vec4 B, vec4 D, out float solid) {
     int st = galaxy_style(A), kind = galaxy_outline(A);
-    float t = galaxy_time(), power = D.w;
+    float t = B.x, power = D.w;
     vec2 at = clip.xy / clip.w;
     vec3 tint = st == 5 ? vec3(0.05) : st == 7 ? g_hue_rotate(vec3(0.95, 0.42, 0.90), t * 0.6) : G_GLOW[st];
     if (kind == 2) {
