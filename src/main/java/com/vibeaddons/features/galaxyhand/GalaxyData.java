@@ -78,13 +78,13 @@ public final class GalaxyData {
    private static void writeRow(NativeImage img, int y, GalaxySettings s, double phase, double yaw01, double pitch01) {
       write(img, 0, y, s.style / 31.0, s.brightness / 3.0);
       write(img, 1, y, phase / 600.0, s.vaporOpacity);
-      write(img, 2, y, s.galaxyOpacity, yaw01);
+      write(img, 2, y, 1.0, yaw01);
       writeRaw(img, 3, y, u16(pitch01), MARKER);
       write(img, 4, y, s.starDensity / 0.5, vaporAngle01(s));
       write(img, 5, y, s.outline ? 1.0 : 0.0, s.backgroundMode == 0 ? 1.0 : 0.0);
       write(img, 6, y, s.twinkleBrightness, s.twinkle ? 1.0 : 0.0);
       write(img, 7, y, s.starDrift / 15.0, s.bodyOutline ? 1.0 : 0.0);
-      writeRaw(img, 8, y, u16(s.outlineBrightness / 2.0), s.look + 16 * Math.round(s.seeThrough * 100.0F));
+      writeRaw(img, 8, y, u16(s.outlineBrightness / 2.0), s.look + 16 * Math.round(s.transparency * 100.0F) + 2048 * s.outlineStyle);
    }
 
    private static int u16(double v) {
