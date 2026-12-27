@@ -10,6 +10,7 @@ import com.vibeaddons.core.JsonConfig;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.Chat;
 import com.vibeaddons.core.util.Skyblock;
+import com.vibeaddons.features.npcchat.HideNpcChat;
 import com.vibeaddons.features.profileviewer.ProfileViewer;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -89,7 +90,14 @@ public final class ChatReplacements extends Feature {
 
    @Override
    public void init() {
-      Config.get();
+      Config c = Config.get();
+      if (c.hideNpc != null) {
+         if (c.hideNpc && this.isEnabled()) {
+            HideNpcChat.INSTANCE.setEnabled(true);
+         }
+         c.hideNpc = null;
+         c.save();
+      }
       ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
          if (overlay || !this.isEnabled()) {
             return true;
@@ -149,8 +157,8 @@ public final class ChatReplacements extends Feature {
             return true;
          }
       }
-      if (c.hideNpc && plain.stripLeading().startsWith("[NPC] ")) {
-         return true;
+      if (HideNpcChat.isNpc(plain)) {
+         return false; // left to Hide NPC Chat
       }
       if (c.dungeonMode != 2) {
          for (int i = 0; i < REPLACE.size(); i++) {
@@ -247,8 +255,8 @@ public final class ChatReplacements extends Feature {
       public boolean partyFinder = true;
       public boolean hideUseless = false;
       public boolean hideNonRankInvites = false;
-      /** NPC dialogue. Off by default and separate from hideUseless, since quests need it. */
-      public boolean hideNpc = false;
+      /** Old setting, moved to the Hide NPC Chat module once by init. */
+      public Boolean hideNpc;
 
       public static Config get() {
          if (instance == null) {
@@ -276,7 +284,6 @@ public final class ChatReplacements extends Feature {
          this.rows.add(new Dropdown("Dungeon spam (blessings, essence, keys)", DUNGEON_MODES, () -> c.dungeonMode, v -> c.dungeonMode = v));
          this.rows.add(new Toggle("Cleaner Party Finder messages", () -> c.partyFinder, v -> c.partyFinder = v));
          this.rows.add(new Toggle("Hide useless messages", () -> c.hideUseless, v -> c.hideUseless = v));
-         this.rows.add(new Toggle("Hide NPC messages", () -> c.hideNpc, v -> c.hideNpc = v));
          this.rows.add(new Toggle("Hide invites from players without a rank", () -> c.hideNonRankInvites, v -> c.hideNonRankInvites = v));
       }
 
