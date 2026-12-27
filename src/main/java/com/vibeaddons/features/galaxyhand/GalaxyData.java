@@ -84,7 +84,7 @@ public final class GalaxyData {
       write(img, 5, y, s.outline ? 1.0 : 0.0, s.backgroundMode == 0 ? 1.0 : 0.0);
       write(img, 6, y, s.twinkleBrightness, s.twinkle ? 1.0 : 0.0);
       write(img, 7, y, s.starDrift / 15.0, s.bodyOutline ? 1.0 : 0.0);
-      write(img, 8, y, s.outlineBrightness / 2.0, 0.0);
+      writeRaw(img, 8, y, u16(s.outlineBrightness / 2.0), s.look + 16 * Math.round(s.seeThrough * 100.0F));
    }
 
    private static int u16(double v) {

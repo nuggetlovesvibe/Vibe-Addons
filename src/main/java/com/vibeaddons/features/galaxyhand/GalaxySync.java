@@ -163,6 +163,8 @@ public final class GalaxySync {
       a.add(s.outline ? 1 : 0);
       a.add(s.bodyOutline ? 1 : 0);
       a.add(s.outlineBrightness);
+      a.add(s.look);
+      a.add(s.seeThrough);
       return a;
    }
 
@@ -184,6 +186,10 @@ public final class GalaxySync {
       if (a.size() > 13) {
          s.outlineBrightness = a.get(13).getAsFloat();
       }
+      if (a.size() > 14) {
+         s.look = a.get(14).getAsInt();
+      }
+      s.seeThrough = a.size() > 15 ? a.get(15).getAsFloat() : 0.0F;
       s.clamp();
       return s;
    }

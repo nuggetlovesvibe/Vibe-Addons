@@ -28,6 +28,8 @@ public final class GalaxySettings {
       "Frost",
       "Lavender Dusk"
    };
+   /** Pattern drawn in the chosen colour. Saved and shared by index: only add at the end (up to 16). */
+   public static final String[] LOOKS = new String[]{"Classic", "Deep Nebula", "Spiral Galaxies", "Cosmic Silk", "Constellations"};
    public static final String[] VAPOR_DIRECTIONS = new String[]{
       "North", "North-East", "East", "South-East", "South", "South-West", "West", "North-West", "Random"
    };
@@ -36,6 +38,9 @@ public final class GalaxySettings {
    };
    public static final String[] BACKGROUND_MODES = new String[]{"Follow look", "Still"};
    public int style = 1;
+   public int look = 0;
+   /** How much of the world shows through the dark parts of the new looks (0..0.6). Classic is always solid. */
+   public float seeThrough = 0.2F;
    public boolean outline = true;
    public float starDensity = 0.1F;
    public int vaporDirection = 2;
@@ -106,6 +111,8 @@ public final class GalaxySettings {
 
    public void copyFrom(GalaxySettings o) {
       this.style = o.style;
+      this.look = o.look;
+      this.seeThrough = o.seeThrough;
       this.outline = o.outline;
       this.starDensity = o.starDensity;
       this.vaporDirection = o.vaporDirection;
@@ -126,6 +133,8 @@ public final class GalaxySettings {
 
    public void clamp() {
       this.style = Math.floorMod(this.style, STYLE_NAMES.length);
+      this.look = this.look < 0 || this.look >= LOOKS.length ? 0 : this.look;
+      this.seeThrough = Math.max(0.0F, Math.min(0.6F, this.seeThrough));
       this.brightness = Math.max(0.2F, Math.min(3.0F, this.brightness));
       this.vaporSpeed = Math.max(0.0F, Math.min(3.0F, this.vaporSpeed));
       this.vaporOpacity = Math.max(0.0F, Math.min(1.0F, this.vaporOpacity));

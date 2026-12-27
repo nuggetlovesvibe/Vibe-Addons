@@ -178,6 +178,9 @@ public final class GalaxyPreview {
    public static double[] color(double ux, double uy, GalaxySettings s, double t, double phase, double vaporAngle, double yaw01, double pitch01) {
       int st = Math.floorMod(s.style, PAL.length);
       double[][] P = PAL[st];
+      if (s.look > 0) {
+         return GalaxyLooks.color(ux, uy, s, t, phase, vaporAngle, yaw01, pitch01);
+      }
       double lookX = 0.0;
       double lookY = 0.0;
       if (s.backgroundMode == 0) {
@@ -289,6 +292,11 @@ public final class GalaxyPreview {
          line[i] += (tgt - line[i]) * lift;
       }
 
+      double[] glow = PAL[st][4].clone();
+      if (st == 7) {
+         glow = hueRotate(0.95, 0.42, 0.9, t * 0.6 + yaw01 * Math.PI * 2.0);
+      }
+
       boolean handOnly = body <= 0.0;
       boolean bodyOnly = body >= 1.0;
       // Dissolve front: sweeps a bit past both ends so the transition starts and ends cleanly.
@@ -339,11 +347,25 @@ public final class GalaxyPreview {
                double b = c[2] * shade;
                boolean outline = useBody ? s.bodyOutline : s.outline;
                double ePx = outline ? edge / pxPerScreenPx : 10000.0;
+               if (s.look > 0) {
+                  // Soft glow fading inwards from the edges, like galaxy_look_apply in the shader.
+                  double e = Math.max(0.0, 1.0 - ePx / 11.0);
+                  double gl = e * e * e * (st == 5 ? 0.6 * Math.min(ob, 1.5) : 0.62 * ob);
+                  r += st == 5 ? (glow[0] - r) * gl : glow[0] * gl;
+                  g += st == 5 ? (glow[1] - g) * gl : glow[1] * gl;
+                  b += st == 5 ? (glow[2] - b) * gl : glow[2] * gl;
+               }
                double ln = Math.max((1.0 - ss(1.25, 2.25, ePx)) * Math.min(ob, 1.0), spark);
                r += (line[0] - r) * ln;
                g += (line[1] - g) * ln;
                b += (line[2] - b) * ln;
-               out[y * 140 + x] = abgr(r, g, b, 255);
+               int alpha = 255;
+               if (s.look > 0) {
+                  double lum = Math.min(1.0, Math.max(r, Math.max(g, b)));
+                  double solid = ss(0.08, 0.70, st == 5 ? 1.0 - lum : lum);
+                  alpha = (int)Math.round(255.0 * (1.0 - s.seeThrough * s.galaxyOpacity * (1.0 - 0.85 * solid)));
+               }
+               out[y * 140 + x] = abgr(r, g, b, alpha);
             }
          }
       }

@@ -51,7 +51,7 @@ float galaxy_u16(float hi, float lo) {
     return (floor(hi * 255.0 + 0.5) * 256.0 + floor(lo * 255.0 + 0.5)) / 65535.0;
 }
 
-// A = (style, brightness, vaporPhase, vaporOpacity), B = (galaxyOpacity, yaw 0..1, pitch 0..1, valid)
+// A = (style + 32 * look + 512 * see-through %, brightness, vaporPhase, vaporOpacity), B = (galaxyOpacity, yaw 0..1, pitch 0..1, valid)
 // C = (starDensity, vaporAngle 0..1, outline, followLook)
 // D = (twinkleAmount, twinkleOn, starDrift, outlineBrightness 0..2)
 void galaxy_read_settings(sampler2D overlay, out vec4 A, out vec4 B, out vec4 C, out vec4 D) {
@@ -69,7 +69,7 @@ void galaxy_read_settings(sampler2D overlay, out vec4 A, out vec4 B, out vec4 C,
         galaxy_default_settings(A, B, C, D);
         return;
     }
-    A = vec4(floor(galaxy_u16(t0.r, t0.g) * 31.0 + 0.5),
+    A = vec4(floor(galaxy_u16(t0.r, t0.g) * 31.0 + 0.5) + 32.0 * floor(galaxy_u16(t8.b, t8.a) * 65535.0 + 0.5),
              galaxy_u16(t0.b, t0.a) * 3.0,
              galaxy_u16(t1.r, t1.g) * 600.0,
              galaxy_u16(t1.b, t1.a));

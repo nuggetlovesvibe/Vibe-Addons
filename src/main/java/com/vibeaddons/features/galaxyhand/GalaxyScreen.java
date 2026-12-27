@@ -22,6 +22,7 @@ public class GalaxyScreen extends VibeScreen {
    private PreviewWorker worker;
    private boolean haveFrame;
    private Dropdown colourDropdown;
+   private Dropdown lookDropdown;
 
    public GalaxyScreen(Screen parent) {
       super("Galaxy", parent);
@@ -51,6 +52,8 @@ public class GalaxyScreen extends VibeScreen {
       this.rows.add(new Toggle("Whole body (F5)", () -> s.wholeBody, v -> s.wholeBody = v));
       this.rows.add(new Toggle("Body outline", () -> s.bodyOutline, v -> s.bodyOutline = v));
       this.rows.add(new Toggle("Galaxy on cape", () -> s.galaxyCape, v -> s.galaxyCape = v));
+      this.lookDropdown = new Dropdown("Look", GalaxySettings.LOOKS, () -> s.look, v -> s.look = v);
+      this.rows.add(this.lookDropdown);
       this.rows.add(this.colourDropdown);
       this.rows.add(new Dropdown("Background Direction", GalaxySettings.BACKGROUND_MODES, () -> s.backgroundMode, v -> s.backgroundMode = v));
       this.rows.add(new Dropdown("Vapour direction", GalaxySettings.VAPOR_DIRECTIONS, () -> s.vaporDirection, v -> s.vaporDirection = v));
@@ -64,6 +67,7 @@ public class GalaxyScreen extends VibeScreen {
       this.rows.add(new Slider("Vapour speed", 0.0, 3.0, () -> s.vaporSpeed, v -> s.vaporSpeed = (float)v, v -> String.format("%.2fx", v)));
       this.rows.add(new Slider("Vapour opacity", 0.0, 1.0, () -> s.vaporOpacity, v -> s.vaporOpacity = (float)v, v -> Math.round(v * 100.0) + "%"));
       this.rows.add(new Slider("Galaxy opacity", 0.0, 1.0, () -> s.galaxyOpacity, v -> s.galaxyOpacity = (float)v, v -> Math.round(v * 100.0) + "%"));
+      this.rows.add(new Slider("See-through (new looks)", 0.0, 0.6, () -> s.seeThrough, v -> s.seeThrough = (float)v, v -> Math.round(v * 100.0) + "%"));
       this.rows.add(new Toggle("Show other players' galaxy", () -> s.showOthers, v -> s.showOthers = v));
       this.rows.add(new WhitelistRow());
    }
@@ -138,6 +142,7 @@ public class GalaxyScreen extends VibeScreen {
    protected void drawCard(GuiGraphicsExtractor g, int x, int y, int w, int h, int mx, int my) {
       if (this.worker != null) {
          this.worker.styleOverride = this.openDropdown == this.colourDropdown && this.colourDropdown != null ? this.colourDropdown.hoveredItem(mx, my) : -1;
+         this.worker.lookOverride = this.openDropdown == this.lookDropdown && this.lookDropdown != null ? this.lookDropdown.hoveredItem(mx, my) : -1;
       }
       g.text(this.font, "Preview", x + PAD + 1, y + PAD, -1, false);
       if (this.haveFrame) {

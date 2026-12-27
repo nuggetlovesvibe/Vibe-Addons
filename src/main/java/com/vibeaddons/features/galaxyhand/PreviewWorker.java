@@ -8,6 +8,7 @@ public final class PreviewWorker implements Runnable {
    private final long start = System.nanoTime();
    private volatile boolean running = true;
    public volatile int styleOverride = -1;
+   public volatile int lookOverride = -1;
    private int[] bgBack = new int[14400];
    private int[] handBack = new int[25200];
    private int[] bgFront = new int[14400];
@@ -39,6 +40,9 @@ public final class PreviewWorker implements Runnable {
          this.snapshot.copyFrom(this.live);
          if (this.styleOverride >= 0) {
             this.snapshot.style = this.styleOverride;
+         }
+         if (this.lookOverride >= 0) {
+            this.snapshot.look = this.lookOverride;
          }
 
          double t = (begin - this.start) / 1.0E9;
