@@ -137,6 +137,8 @@ public final class DungeonScan {
       int highest;
       public Integer rotation;
       public BlockPos clay;
+      /** False while the rotation is a guess made with some of the room's corners not loaded yet. */
+      boolean rotationSure;
       /** Secret positions in the world, once the rotation is known. */
       public final Map<RoomDb.Secret, List<BlockPos>> secrets = new EnumMap<>(RoomDb.Secret.class);
       public int foundSecrets;
@@ -533,11 +535,12 @@ public final class DungeonScan {
    }
 
    private static void findRotation(ClientLevel lvl, Unique u) {
-      if (u.rotation != null || u.data == null || u.data.isUnknown()) {
+      if (u.rotation != null && u.rotationSure || u.data == null || u.data.isUnknown()) {
          return;
       }
       if (u.data.type() == RoomDb.Type.FAIRY) {
          setRotation(u, 0, new BlockPos(u.main.x - HALF, 0, u.main.z - HALF));
+         u.rotationSure = true;
          return;
       }
       List<Tile> rooms = new ArrayList<>();
@@ -600,7 +603,12 @@ public final class DungeonScan {
             }
             BlockPos hit = blueCorner(lvl, c[0], c[1], u.highest, pass);
             if (hit != null) {
-               setRotation(u, c[2], hit);
+               // A looser pass with corners missing may have hit decor: use it for now, and look again as chunks load.
+               boolean sure = pass == 0 || !missing;
+               if (u.rotation == null || sure) {
+                  setRotation(u, c[2], hit);
+                  u.rotationSure = sure;
+               }
                return;
             }
          }

@@ -96,7 +96,7 @@ public final class DungeonMap extends Feature {
       // NoammAddons' scanner still runs for the features built on its room data.
       DungeonScan.init();
       DungeonScan.wanted = () -> SecretWaypoints.INSTANCE.isEnabled() || PuzzleSolvers.INSTANCE.isEnabled()
-         || RoomNotifications.INSTANCE.isEnabled()
+         || RoomNotifications.INSTANCE.isEnabled() || DungeonWaypoints.INSTANCE.isEnabled()
          || DungeonRecap.INSTANCE.isEnabled() || BloodCampHelper.INSTANCE.isEnabled() || DoorEsp.INSTANCE.isEnabled();
       QScan.init();
       QScan.wanted = () -> this.isEnabled() || LeapMenu.INSTANCE.isEnabled() && LeapMenu.c().layout == 2;
