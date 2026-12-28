@@ -1,6 +1,10 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.99
+- Better FPS when many mobs and damage numbers are around, like the F6/M6 Terracotta phase: damage numbers and mob tags hidden by Hide Dungeon Tags are now skipped completely instead of being worked out every frame
+- Terracotta Timer, Compact Damage, Deployable Timer, Corpse ESP and Party Slayer Alert do less work in big fights
+
 ## 1.34.98
 - Water Board solver: now uses one-flow solutions. You turn the water on once and leave it on, and nearly every board finishes quicker
 - Water Board solver: turning the water off no longer breaks it. It waits for the board to drain, then gives you a new plan from how the levers stand

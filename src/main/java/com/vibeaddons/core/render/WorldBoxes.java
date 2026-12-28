@@ -203,6 +203,14 @@ public final class WorldBoxes {
       }
    }
 
+   /** Recent labels: a component works out its reading order once, which costs far more than drawing it. Render thread only. */
+   private static final java.util.Map<String, net.minecraft.network.chat.Component> LABELS = new java.util.LinkedHashMap<>(256, 0.75F, true) {
+      @Override
+      protected boolean removeEldestEntry(java.util.Map.Entry<String, net.minecraft.network.chat.Component> eldest) {
+         return this.size() > 512;
+      }
+   };
+
    /** A billboard text label at a world position (scale 1 = nametag size). */
    public static void text(LevelRenderContext ctx, Vec3 at, String text, float scale, boolean throughWalls) {
       text(ctx, at, text, 0xFFFFFF, scale, throughWalls);
@@ -210,7 +218,11 @@ public final class WorldBoxes {
 
    /** Same, in an RGB colour. */
    public static void text(LevelRenderContext ctx, Vec3 at, String text, int rgb, float scale, boolean throughWalls) {
-      text(ctx, at, net.minecraft.network.chat.Component.literal(text), rgb, scale, throughWalls);
+      net.minecraft.network.chat.Component label = LABELS.get(text);
+      if (label == null) {
+         LABELS.put(text, label = net.minecraft.network.chat.Component.literal(text));
+      }
+      text(ctx, at, label, rgb, scale, throughWalls);
    }
 
    /** Same, keeping the component's own colours (rgb where it has none). */
@@ -219,11 +231,16 @@ public final class WorldBoxes {
       var cam = ctx.levelState().cameraRenderState;
       PoseStack pose = ctx.poseStack();
       float s = 0.025F * scale;
+      float half = mc.font.width(comp) / 2.0F;
+      double reach = Math.max(half, 10.0F) * s;
+      if (!visible(ctx, new AABB(at, at).inflate(reach))) {
+         return;
+      }
       pose.pushPose();
       pose.translate((float)(at.x - cam.pos.x), (float)(at.y - cam.pos.y), (float)(at.z - cam.pos.z));
       pose.mulPose(cam.orientation);
       pose.scale(s, -s, s);
-      ctx.submitNodeCollector().submitText(pose, -mc.font.width(comp) / 2.0F, 0.0F, comp.getVisualOrderText(), true,
+      ctx.submitNodeCollector().submitText(pose, -half, 0.0F, comp.getVisualOrderText(), true,
          throughWalls ? net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH : net.minecraft.client.gui.Font.DisplayMode.NORMAL, 15728880, 0xFF000000 | rgb, 0, 0);
       pose.popPose();
    }

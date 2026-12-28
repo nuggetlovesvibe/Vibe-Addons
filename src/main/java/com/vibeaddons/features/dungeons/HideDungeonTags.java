@@ -5,11 +5,11 @@ import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.JsonConfig;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.Dungeon;
-import com.vibeaddons.core.util.Skyblock;
+import com.vibeaddons.core.util.NameMemo;
+import com.vibeaddons.core.util.PlainText;
 import com.vibeaddons.features.compactdamage.CompactDamage;
 import com.vibeaddons.features.dps.DpsMeter;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 
@@ -45,16 +45,12 @@ public final class HideDungeonTags extends Feature {
       Config.get();
    }
 
-   /** Whether a name is a damage number, remembered per name: this is asked for every tag on every frame. */
-   private static final java.util.Map<Component, Boolean> DAMAGE = new com.google.common.collect.MapMaker().weakKeys().makeMap();
-
-   private static boolean isDamage(Component name, String text) {
-      Boolean hit = DAMAGE.get(name);
-      if (hit == null) {
-         hit = DpsMeter.parse(text) > 0.0;
-         DAMAGE.put(name, hit);
+   /** Whether a name is a damage number, remembered with the name: this is asked for every tag on every frame. */
+   private static boolean isDamage(NameMemo name) {
+      if (name.damage == 0) {
+         name.damage = (byte)(DpsMeter.parse(name.plain()) > 0.0 ? 1 : 2);
       }
-      return hit;
+      return name.damage == 1;
    }
 
    /** True when this entity's nametag should not be drawn. Render-only: never changes the entity. */
@@ -67,11 +63,11 @@ public final class HideDungeonTags extends Feature {
          if (c.onlyClear && Dungeon.inBoss()) {
             return false;
          }
-         Component name = e.getCustomName();
+         NameMemo name = PlainText.memo(e);
          if (name == null) {
             return false;
          }
-         String s = com.vibeaddons.core.util.PlainText.of(name);
+         String s = name.plain();
          if (s.indexOf('❤') >= 0) {
             if (!c.hideMobs) {
                return false;
@@ -81,7 +77,7 @@ public final class HideDungeonTags extends Feature {
             }
             return !(c.keepBosses && (s.indexOf('﴾') >= 0 || s.indexOf('﴿') >= 0));
          }
-         return c.hideDamage && (CompactDamage.original(e.getId()) != null || isDamage(name, s));
+         return c.hideDamage && (isDamage(name) || CompactDamage.original(e.getId()) != null);
       } catch (Throwable t) {
          return false;
       }
