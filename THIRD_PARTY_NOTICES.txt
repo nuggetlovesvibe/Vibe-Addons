@@ -22,7 +22,7 @@ BSD-3-Clause (full text: features/*/LICENSE-BSD-3-Clause.txt, dungeons/qmap/LICE
   Odin, Copyright (c) 2025, odtheking and the Odin contributors (https://github.com/odtheking/Odin);
   Etherwarp voxel traversal by Bloom.
   Used in: Player Display, Chat Commands, Command Keybinds, Etherwarp Overlay, Dungeon Map scanner,
-  Blood Camp Helper (Watcher lines and flight values).
+  Blood Camp Helper (Watcher lines and flight values), Water Board one-flow solutions.
 
 BSD-3-Clause (full text: licenses/LICENSE-wabisabi.txt)
   wabisabi: the "Wabi" HUD style.
