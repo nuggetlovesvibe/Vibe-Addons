@@ -20,6 +20,7 @@ import com.vibeaddons.core.util.PacketHooks;
 import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import com.vibeaddons.features.dungeons.map.DungeonScan;
+import com.vibeaddons.features.dungeons.WaterBoard.Lever;
 import com.vibeaddons.features.dungeons.map.RoomDb;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -72,7 +73,7 @@ import net.minecraft.world.phys.Vec3;
  * Puzzle Solvers: Blaze, Three Weirdos, Creeper Beams, Boulder, Quiz, Teleport Maze, Water Board, Tic Tac Toe, Ice Path,
  * Ice Fill, plus the F5 Livid finder. Each can be turned on on its own. The room's name and rotation come from the
  * Dungeon Map scanner, or from the room's own blocks when that doesn't know them. Ported from NoammAddons' puzzle solvers (https://github.com/Noamm9/NoammAddons, CC0); the
- * solution tables (beams, boulder, quiz, water) are NoammAddons' data, downloaded with the room data.
+ * solution tables (beams, boulder, quiz) are NoammAddons' data, downloaded with the room data; for water see WaterBoard.
  */
 public final class PuzzleSolvers extends Feature {
    public static final PuzzleSolvers INSTANCE = new PuzzleSolvers();
@@ -202,6 +203,7 @@ public final class PuzzleSolvers extends Feature {
          this.blazeSideKnown = false;
          this.exitRoom();
          this.maze.clear();
+         this.resetWater();
          DATA.clear();
          this.lividId = null;
          this.lividTimer = -1;
@@ -252,11 +254,8 @@ public final class PuzzleSolvers extends Feature {
       if (this.in("Tic Tac Toe") && ((this.tttDirty > 0 && --this.tttDirty == 0) || mc.player.tickCount % 10 == 0)) {
          this.solveTtt(mc);
       }
-      if (this.in("Water Board") && this.waterPattern < 0 && mc.player.tickCount % 10 == 0) {
-         this.solveWater(mc.level);
-      }
-      if (this.in("Water Board") && this.waterPattern >= 0) {
-         this.tickWater(mc.level);
+      if (this.in("Water Board")) {
+         this.tickWater(mc, done);
       }
       // A cleared room needs no more help.
       if (done) {
@@ -327,7 +326,7 @@ public final class PuzzleSolvers extends Feature {
    public String describe() {
       Minecraft mc = Minecraft.getInstance();
       StringBuilder files = new StringBuilder();
-      for (String f : new String[]{"creeperBeamSolutions.json", "boulderSolutions.json", "quizSolutions.json", "waterSolutions.json"}) {
+      for (String f : new String[]{"creeperBeamSolutions.json", "boulderSolutions.json", "quizSolutions.json"}) {
          if (RoomDb.dataFile(f) == null) {
             files.append(' ').append(f);
          }
@@ -361,12 +360,6 @@ public final class PuzzleSolvers extends Feature {
       this.iceFillStarted = false;
       this.quizPos = null;
       this.quizCorrect = -1;
-      this.waterPattern = -1;
-      this.waterSolution.clear();
-      this.waterClicks.clear();
-      this.waterStart = -1;
-      this.waterLevers.clear();
-      this.waterPowered.clear();
       this.tttBest.clear();
       this.icePath.clear();
       this.iceGrid = null;
@@ -396,14 +389,11 @@ public final class PuzzleSolvers extends Feature {
             }
          }
       }
-      if (this.in("Water Board") && this.waterPattern >= 0) {
+      if (this.in("Water Board")) {
          for (Lever l : Lever.values()) {
             // Levers we watch in the world are counted there, also when a teammate flicks them.
-            if (this.leverPos(l).equals(pos) && !this.waterLevers.containsKey(l)) {
-               if (l == Lever.WATER && this.waterStart < 0) {
-                  this.waterStart = System.currentTimeMillis();
-               }
-               this.waterClicks.merge(l, 1, Integer::sum);
+            if (!this.waterLevers.containsKey(l) && this.leverPos(l).equals(pos)) {
+               this.waterFlicked(l, l == Lever.WATER && !this.waterRunning);
             }
          }
       }
@@ -796,41 +786,49 @@ public final class PuzzleSolvers extends Feature {
 
    // ---------------------------------------------------------------- Water Board
 
-   private enum Lever {
-      QUARTZ(5, 61, 5, "quartz_block"), GOLD(5, 61, 0, "gold_block"), COAL(5, 61, -5, "coal_block"),
-      DIAMOND(-5, 61, 5, "diamond_block"), EMERALD(-5, 61, 0, "emerald_block"), CLAY(-5, 61, -5, "hardened_clay"),
-      WATER(0, 60, -10, "water");
-
-      final BlockPos rel;
-      final String key;
-
-      Lever(int x, int y, int z, String key) {
-         this.rel = new BlockPos(x, y, z);
-         this.key = key;
-      }
-
-      String nice() {
-         return this == WATER ? "Water" : this.name().charAt(0) + this.name().substring(1).toLowerCase(java.util.Locale.ROOT);
-      }
+   private static BlockPos leverRel(Lever l) {
+      return switch (l) {
+         case QUARTZ -> new BlockPos(5, 61, 5);
+         case GOLD -> new BlockPos(5, 61, 0);
+         case COAL -> new BlockPos(5, 61, -5);
+         case DIAMOND -> new BlockPos(-5, 61, 5);
+         case EMERALD -> new BlockPos(-5, 61, 0);
+         case CLAY -> new BlockPos(-5, 61, -5);
+         case WATER -> new BlockPos(0, 60, -10);
+      };
    }
 
+   /** Kept while you step out of the room: there is one Water Board a run, and it doesn't reset when you leave. */
+   private final WaterBoard water = new WaterBoard();
+   private int waterRotation = -1;
    private int waterPattern = -1;
-   private final Map<Lever, List<Double>> waterSolution = new EnumMap<>(Lever.class);
-   private final Map<Lever, Integer> waterClicks = new EnumMap<>(Lever.class);
-   private long waterStart = -1;
-
+   private boolean waterRunning;
+   private long waterStart;
+   private long waterStartTick;
+   /** Shown instead of a plan while there is none. */
+   private String waterStatus = "";
    /** Where each lever block really is (the table's spot or right next to it), once seen. */
    private final Map<Lever, BlockPos> waterLevers = new EnumMap<>(Lever.class);
    /** Each watched lever's state last tick. */
    private final Map<Lever, Boolean> waterPowered = new EnumMap<>(Lever.class);
 
+   private void resetWater() {
+      this.water.clear();
+      this.waterRotation = -1;
+      this.waterPattern = -1;
+      this.waterRunning = false;
+      this.waterStatus = "";
+      this.waterLevers.clear();
+      this.waterPowered.clear();
+   }
+
    private BlockPos leverPos(Lever l) {
       BlockPos seen = this.waterLevers.get(l);
-      return seen != null ? seen : real(l.rel, this.center, 360 - this.rotation);
+      return seen != null ? seen : real(leverRel(l), this.center, 360 - this.rotation);
    }
 
    private BlockPos findLever(ClientLevel lvl, Lever l) {
-      BlockPos base = real(l.rel, this.center, 360 - this.rotation);
+      BlockPos base = real(leverRel(l), this.center, 360 - this.rotation);
       if (lvl.getBlockState(base).getBlock() instanceof LeverBlock) {
          return base;
       }
@@ -842,12 +840,36 @@ public final class PuzzleSolvers extends Feature {
       return null;
    }
 
+   private void waterFlicked(Lever l, boolean on) {
+      if (l != Lever.WATER) {
+         this.water.flick(l);
+         return;
+      }
+      this.waterRunning = on;
+      if (on && this.water.planned() && !this.water.started()) {
+         this.water.waterOn();
+         this.waterStart = System.currentTimeMillis();
+         this.waterStartTick = com.vibeaddons.core.util.F7.serverTicks();
+      }
+   }
+
+   /** Seconds since the water went on. In server ticks, as lag slows the water too; by the clock if those aren't coming. */
+   private double waterTime() {
+      double clock = (System.currentTimeMillis() - this.waterStart) / 1000.0;
+      double server = (com.vibeaddons.core.util.F7.serverTicks() - this.waterStartTick) / 20.0;
+      return server >= clock / 2 ? server : clock;
+   }
+
    /**
-    * Watches every lever's state, so flicks from anyone in the party count. When every lever goes back off at once after the
-    * water was let in, the board was reset: forget the clicks and solve it again.
+    * Watches every lever's state, so flicks from anyone in the party count. Turning the water off only ends that flow: how
+    * the levers stand is remembered, and once the board has drained a new flow is planned from there.
     */
-   private void tickWater(ClientLevel lvl) {
-      Map<Lever, Boolean> now = new EnumMap<>(Lever.class);
+   private void tickWater(Minecraft mc, boolean done) {
+      ClientLevel lvl = mc.level;
+      if (this.waterRotation != this.rotation) {
+         this.resetWater();
+         this.waterRotation = this.rotation;
+      }
       for (Lever l : Lever.values()) {
          BlockPos p = this.waterLevers.get(l);
          if (p == null) {
@@ -858,62 +880,30 @@ public final class PuzzleSolvers extends Feature {
             this.waterLevers.put(l, p);
          }
          BlockState st = lvl.getBlockState(p);
-         if (st.getBlock() instanceof LeverBlock) {
-            now.put(l, st.getValue(LeverBlock.POWERED));
-         }
-      }
-      int changed = 0;
-      boolean allOff = !now.isEmpty();
-      for (Map.Entry<Lever, Boolean> e : now.entrySet()) {
-         Boolean before = this.waterPowered.get(e.getKey());
-         if (before != null && before.booleanValue() != e.getValue().booleanValue()) {
-            changed++;
-         }
-         allOff &= !e.getValue();
-      }
-      boolean anyClicked = !this.waterClicks.isEmpty();
-      boolean waterWentOff = Boolean.TRUE.equals(this.waterPowered.get(Lever.WATER)) && Boolean.FALSE.equals(now.get(Lever.WATER));
-      if (allOff && anyClicked && (changed >= 2 || waterWentOff)) {
-         // Reset: the gates may have moved, so read the board again.
-         this.waterClicks.clear();
-         this.waterStart = -1;
-         this.waterPattern = -1;
-         this.waterPowered.clear();
-         this.waterPowered.putAll(now);
-         return;
-      }
-      for (Map.Entry<Lever, Boolean> e : now.entrySet()) {
-         Boolean before = this.waterPowered.get(e.getKey());
-         if (before != null && before.booleanValue() != e.getValue().booleanValue()) {
-            if (e.getKey() == Lever.WATER && this.waterStart < 0) {
-               this.waterStart = System.currentTimeMillis();
-            }
-            this.waterClicks.merge(e.getKey(), 1, Integer::sum);
-         }
-      }
-      this.waterPowered.putAll(now);
-   }
-
-   /** Levers flicked an odd number of times more than the solution wants: one more flick puts them back. */
-   private List<Lever> waterMistakes() {
-      List<Lever> out = new ArrayList<>();
-      for (Lever l : Lever.values()) {
-         if (l == Lever.WATER) {
+         if (!(st.getBlock() instanceof LeverBlock)) {
             continue;
          }
-         List<Double> t = this.waterSolution.get(l);
-         int extra = this.waterClicks.getOrDefault(l, 0) - (t == null ? 0 : t.size());
-         if (extra > 0 && extra % 2 == 1) {
-            out.add(l);
+         boolean on = st.getValue(LeverBlock.POWERED);
+         Boolean before = this.waterPowered.put(l, on);
+         if (before == null) {
+            if (l == Lever.WATER) {
+               this.waterRunning = on;
+            }
+         } else if (before != on) {
+            this.waterFlicked(l, on);
          }
       }
-      return out;
+      if (done || !c().water) {
+         this.water.drop();
+         this.waterStatus = "";
+      } else if (mc.player.tickCount % 5 == 0 && !this.waterRunning && (!this.water.planned() || this.water.started())) {
+         this.planWater(lvl);
+      } else if (!this.water.planned() && this.waterRunning) {
+         this.waterStatus = "§cTurn the water off to start over";
+      }
    }
 
-   private void solveWater(ClientLevel lvl) {
-      if (!c().water) {
-         return;
-      }
+   private void planWater(ClientLevel lvl) {
       int rot = 360 - this.rotation;
       StringBuilder gates = new StringBuilder();
       for (int i = 0; i < 5; i++) {
@@ -921,56 +911,50 @@ public final class PuzzleSolvers extends Feature {
             gates.append(i);
          }
       }
-      if (gates.length() != 3) {
+      this.water.drop();
+      this.waterStatus = "";
+      if (gates.isEmpty()) {
          return;
       }
-      int pattern;
-      if (lvl.getBlockState(real(new BlockPos(-1, 77, 12), this.center, rot)).is(Blocks.TERRACOTTA)) {
-         pattern = 0;
-      } else if (lvl.getBlockState(real(new BlockPos(1, 78, 12), this.center, rot)).is(Blocks.EMERALD_BLOCK)) {
-         pattern = 1;
-      } else if (lvl.getBlockState(real(new BlockPos(-1, 78, 12), this.center, rot)).is(Blocks.DIAMOND_BLOCK)) {
-         pattern = 2;
-      } else if (lvl.getBlockState(real(new BlockPos(-1, 78, 12), this.center, rot)).is(Blocks.QUARTZ_BLOCK)) {
-         pattern = 3;
-      } else {
-         return;
-      }
-      JsonElement d = data("waterSolutions.json");
-      if (d == null) {
-         return;
-      }
-      JsonElement byGates = d.getAsJsonObject().getAsJsonObject(String.valueOf(pattern)).get(gates.toString());
-      if (byGates == null) {
-         return;
-      }
-      this.waterSolution.clear();
-      for (Map.Entry<String, JsonElement> e : byGates.getAsJsonObject().entrySet()) {
-         for (Lever l : Lever.values()) {
-            if (l.key.equals(e.getKey())) {
-               List<Double> times = new ArrayList<>();
-               for (JsonElement t : e.getValue().getAsJsonArray()) {
-                  times.add(t.getAsDouble());
-               }
-               this.waterSolution.put(l, times);
+      for (int x = -9; x <= 9; x++) {
+         for (int y = 58; y <= 81; y++) {
+            if (lvl.getBlockState(real(new BlockPos(x, y, 11), this.center, rot)).is(Blocks.WATER)) {
+               this.waterStatus = "§eWait for the board to drain";
+               return;
             }
          }
       }
-      this.waterPattern = pattern;
+      // The blocks this goes by move with the levers, so the first answer stands.
+      if (this.waterPattern < 0) {
+         this.waterPattern = this.readPattern(lvl, rot);
+      }
+      if (this.waterPattern < 0) {
+         this.waterStatus = "§cBoard not recognised, put the levers back";
+      } else if (!this.water.plan(this.waterPattern, gates.toString())) {
+         this.waterStatus = "§cNo solution with " + gates.length() + " gates closed";
+      }
    }
 
-   /** Remaining clicks in order: lever and time in seconds after the water lever. */
-   private List<Object[]> waterOrder() {
-      List<Object[]> out = new ArrayList<>();
-      for (Map.Entry<Lever, List<Double>> e : this.waterSolution.entrySet()) {
-         int done = this.waterClicks.getOrDefault(e.getKey(), 0);
-         List<Double> t = e.getValue();
-         for (int i = done; i < t.size(); i++) {
-            out.add(new Object[]{e.getKey(), t.get(i)});
-         }
+   private int readPattern(ClientLevel lvl, int rot) {
+      if (lvl.getBlockState(real(new BlockPos(-1, 77, 12), this.center, rot)).is(Blocks.TERRACOTTA)) {
+         return 0;
       }
-      out.sort(Comparator.comparingDouble(o -> (Double)o[1] + (o[0] == Lever.WATER ? 0.01 : 0)));
-      return out;
+      if (lvl.getBlockState(real(new BlockPos(1, 78, 12), this.center, rot)).is(Blocks.EMERALD_BLOCK)) {
+         return 1;
+      }
+      BlockState right = lvl.getBlockState(real(new BlockPos(-1, 78, 12), this.center, rot));
+      return right.is(Blocks.DIAMOND_BLOCK) ? 2 : right.is(Blocks.QUARTZ_BLOCK) ? 3 : -1;
+   }
+
+   private String waterWhen(WaterBoard.Step s) {
+      if (s.undo()) {
+         return "§c§lUNDO";
+      }
+      if (!this.water.started()) {
+         return s.time() == 0 ? "§a§lCLICK" : String.format(java.util.Locale.ROOT, "§e%.1fs", s.time());
+      }
+      double left = s.time() - this.waterTime();
+      return left <= 0 ? "§a§lCLICK" : String.format(java.util.Locale.ROOT, "%s%.1fs", left < 2 ? "§c" : left < 6 ? "§e" : "§a", left);
    }
 
    // ---------------------------------------------------------------- Tic Tac Toe
@@ -1461,22 +1445,14 @@ public final class PuzzleSolvers extends Feature {
       if (this.in("Quiz") && this.quizStage > 0 && this.quizUntil > now && c().quiz && c().quizTimer) {
          out.add(String.format(java.util.Locale.ROOT, "§dQuiz §7(§f%d/3§7): §b%.1fs", this.quizStage, (this.quizUntil - now) / 1000.0));
       }
-      if (this.in("Water Board") && this.waterPattern >= 0 && c().water) {
-         for (Lever l : this.waterMistakes()) {
-            out.add("§c§lUNDO §f" + l.nice() + " §7(flicked once too often)");
+      if (this.in("Water Board") && c().water) {
+         if (!this.waterStatus.isEmpty()) {
+            out.add("§bWater Board: " + this.waterStatus);
          }
-         List<Object[]> order = this.waterOrder();
+         List<WaterBoard.Step> order = this.water.order();
          for (int i = 0; i < Math.min(4, order.size()); i++) {
-            Lever l = (Lever)order.get(i)[0];
-            double t = (Double)order.get(i)[1];
-            String when;
-            if (this.waterStart < 0) {
-               when = t == 0 ? "§a§lCLICK" : String.format(java.util.Locale.ROOT, "§e%.1fs", t);
-            } else {
-               double left = t - (now - this.waterStart) / 1000.0;
-               when = left <= 0 ? "§a§lCLICK" : String.format(java.util.Locale.ROOT, "%s%.1fs", left < 2 ? "§c" : left < 6 ? "§e" : "§a", left);
-            }
-            out.add((i == 0 ? "§b» " : "§7  ") + "§f" + l.nice() + " §7" + when);
+            WaterBoard.Step s = order.get(i);
+            out.add((i == 0 ? "§b» " : "§7  ") + "§f" + s.lever().nice() + " " + this.waterWhen(s));
          }
       }
       if (this.lividTimer > now && c().livid) {
@@ -1560,30 +1536,22 @@ public final class PuzzleSolvers extends Feature {
       if (c.quiz && this.quizPos != null && this.quizCorrect >= 0 && this.quizCorrect < 3) {
          box(ctx, this.quizPos[this.quizCorrect], 0x55FFFF, true);
       }
-      if (c.water && this.waterPattern >= 0) {
-         for (Lever l : this.waterMistakes()) {
-            BlockPos p = this.leverPos(l);
-            box(ctx, p, 0xFF5555, true);
-            WorldBoxes.text(ctx, Vec3.atCenterOf(p).add(0, 1.2, 0), "§c§lUNDO", 1.4F, true);
-         }
-         List<Object[]> order = this.waterOrder();
+      if (c.water && this.in("Water Board")) {
+         List<WaterBoard.Step> order = this.water.order();
          if (!order.isEmpty()) {
-            Vec3 first = Vec3.atCenterOf(this.leverPos((Lever)order.get(0)[0]));
+            Vec3 first = Vec3.atCenterOf(this.leverPos(order.get(0).lever()));
             WorldBoxes.line(ctx, eye, first, 0xFF55FF55, 2.5F, true);
-            box(ctx, BlockPos.containing(first), 0x55FF55, true);
-            if (order.size() > 1 && order.get(1)[0] != order.get(0)[0]) {
-               Vec3 second = Vec3.atCenterOf(this.leverPos((Lever)order.get(1)[0]));
+            box(ctx, BlockPos.containing(first), order.get(0).undo() ? 0xFF5555 : 0x55FF55, true);
+            if (order.size() > 1 && order.get(1).lever() != order.get(0).lever()) {
+               Vec3 second = Vec3.atCenterOf(this.leverPos(order.get(1).lever()));
                WorldBoxes.line(ctx, first, second, 0xFFFFFF55, 1.5F, true);
             }
-            if (c.waterTimes) {
-               // Every flick time floats above its lever, soonest at the bottom.
-               Map<Lever, Integer> stacked = new EnumMap<>(Lever.class);
-               for (Object[] o : order) {
-                  Lever l = (Lever)o[0];
-                  int row = stacked.merge(l, 1, Integer::sum) - 1;
-                  double left = this.waterStart < 0 ? (Double)o[1] : (Double)o[1] - (System.currentTimeMillis() - this.waterStart) / 1000.0;
-                  String s = left <= 0 ? "§a§lCLICK" : String.format(java.util.Locale.ROOT, "%s%.1fs", this.waterStart < 0 ? "§e" : left < 2 ? "§c" : left < 6 ? "§e" : "§a", left);
-                  WorldBoxes.text(ctx, Vec3.atCenterOf(this.leverPos(l)).add(0, 0.8 + row * 0.35, 0), s, 1.2F, true);
+            // Every flick time floats above its lever, soonest at the bottom.
+            Map<Lever, Integer> stacked = new EnumMap<>(Lever.class);
+            for (WaterBoard.Step s : order) {
+               if (c.waterTimes || s.undo()) {
+                  int row = stacked.merge(s.lever(), 1, Integer::sum) - 1;
+                  WorldBoxes.text(ctx, Vec3.atCenterOf(this.leverPos(s.lever())).add(0, 0.8 + row * 0.35, 0), this.waterWhen(s), 1.2F, true);
                }
             }
          }

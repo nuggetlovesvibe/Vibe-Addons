@@ -1,6 +1,12 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.98
+- Water Board solver: now uses one-flow solutions. You turn the water on once and leave it on, and nearly every board finishes quicker
+- Water Board solver: turning the water off no longer breaks it. It waits for the board to drain, then gives you a new plan from how the levers stand
+- Water Board solver: flicking the wrong lever before the water is on, or a lever once too often, shows UNDO on it instead of throwing off the order
+- Water Board solver: times follow the server, so lag doesn't throw them off, and stepping out of the room doesn't lose your progress
+
 ## 1.34.97
 - Better FPS with Galaxy Hand on. It looks the same, but the outline only works on the pixels around your hand instead of the whole screen, and hidden sides aren't drawn anymore
 - Better FPS with Custom Sky on: only the sky you can actually see is drawn, not the part behind blocks. Helps most in dungeons, caves and the Hub
