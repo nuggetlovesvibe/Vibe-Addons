@@ -37,6 +37,8 @@
 		"chatpeek.HudChatMixin",
 		"chatextender.ChatHistoryMixin",
 		"chatpeek.ChatHeightMixin",
+		"core.EmptyStandMixin",
+		"core.EntityNameMemoMixin",
 		"core.PacketProcessorMixin",
 		"core.PingMonitorMixin",
 		"core.PauseOnLostFocusMixin",

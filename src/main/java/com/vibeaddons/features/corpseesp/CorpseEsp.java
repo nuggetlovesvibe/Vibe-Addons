@@ -37,6 +37,8 @@ public final class CorpseEsp extends Feature {
    );
 
    private final Map<Entity, Type> found = new WeakHashMap<>();
+   /** Whether anything is in found: asked several times per entity and frame, where even isEmpty() of a weak map adds up. */
+   private static boolean any;
    private int tick;
    private boolean broken;
    /** True while the game draws a corpse's name tag, so its background can be made solid. */
@@ -67,7 +69,7 @@ public final class CorpseEsp extends Feature {
 
    public static boolean isCorpse(Entity e) {
       try {
-         return !INSTANCE.found.isEmpty() && INSTANCE.isEnabled() && INSTANCE.found.containsKey(e);
+         return any && INSTANCE.isEnabled() && INSTANCE.found.containsKey(e);
       } catch (Throwable t) {
          return false;
       }
@@ -76,7 +78,7 @@ public final class CorpseEsp extends Feature {
    /** RGB glow colour for a corpse, or -1. */
    public static int glowColor(Entity e) {
       try {
-         if (INSTANCE.found.isEmpty() || !INSTANCE.isEnabled()) {
+         if (!any || !INSTANCE.isEnabled()) {
             return -1;
          }
          Type t = INSTANCE.found.get(e);
@@ -88,7 +90,7 @@ public final class CorpseEsp extends Feature {
 
    public static boolean isCorpseLabel(Component label) {
       try {
-         if (label == null || INSTANCE.found.isEmpty() || !INSTANCE.isEnabled() || !c().solidLabelBackground) {
+         if (label == null || !any || !INSTANCE.isEnabled() || !c().solidLabelBackground) {
             return false;
          }
          String s = com.vibeaddons.core.util.Skyblock.strip(label.getString());
@@ -112,6 +114,7 @@ public final class CorpseEsp extends Feature {
    private void onTick(Minecraft mc) {
       if (mc.level == null || mc.player == null) {
          this.found.clear();
+         any = false;
          return;
       }
       if (!this.isEnabled()) {
@@ -146,6 +149,7 @@ public final class CorpseEsp extends Feature {
                e.setGlowingTag(true);
             }
             this.found.put(e, t);
+            any = true;
             if (c.showLabel) {
                String code = "§" + Integer.toHexString(kind.color);
                String label = code + "§l" + t.name();
@@ -189,6 +193,7 @@ public final class CorpseEsp extends Feature {
       } catch (Throwable ignored) {
       }
       this.found.clear();
+      any = false;
    }
 
    @Override

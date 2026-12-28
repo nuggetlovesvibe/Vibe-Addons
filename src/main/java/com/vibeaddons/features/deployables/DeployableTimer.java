@@ -21,7 +21,6 @@ import com.vibeaddons.core.ui.Colors;
 import com.vibeaddons.core.ui.Fonts;
 import com.vibeaddons.core.ui.VibeScreen;
 import com.vibeaddons.core.util.SafeEvents;
-import com.vibeaddons.core.util.Skyblock;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -186,8 +185,9 @@ public final class DeployableTimer extends Feature {
          }
          Active a = null;
          if (stand.hasCustomName()) {
-            String name = Skyblock.strip(stand.getName().getString());
-            for (Type t : Type.values()) {
+            String name = com.vibeaddons.core.util.PlainText.name(stand);
+            // Every orb tag ends in seconds ("30s"); damage numbers, the most common names in a fight, have no s.
+            if (name != null && name.indexOf('s') >= 0) for (Type t : Type.values()) {
                if (t.pattern == null) {
                   continue;
                }

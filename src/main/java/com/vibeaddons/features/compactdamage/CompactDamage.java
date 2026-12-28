@@ -102,8 +102,13 @@ public final class CompactDamage extends Feature {
       if (name == null) {
          return;
       }
-      double value = DpsMeter.parse(name.getString());
+      double value = DpsMeter.parse(com.vibeaddons.core.util.PlainText.name(stand));
       if (value < 1000.0) {
+         return;
+      }
+      // Hide Dungeon Tags won't draw this number: only its value is needed.
+      if (com.vibeaddons.features.dungeons.HideDungeonTags.hide(stand)) {
+         this.originals.put(stand.getId(), value);
          return;
       }
       // Flatten to visible chars, each with its style and any legacy § codes in front of it.

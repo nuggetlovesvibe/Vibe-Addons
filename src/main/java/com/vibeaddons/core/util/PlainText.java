@@ -33,8 +33,23 @@ public final class PlainText {
 
    /** The entity's custom name, or null if it has none. */
    public static String name(Entity e) {
+      NameMemo m = memo(e);
+      return m == null ? null : m.plain;
+   }
+
+   /** The entity's custom name with its plain text, or null if it has none. Same object until the name changes. */
+   public static NameMemo memo(Entity e) {
       Component c = e.getCustomName();
-      return c == null ? null : of(c);
+      if (c == null) {
+         return null;
+      }
+      NameMemo.Holder h = (NameMemo.Holder)e;
+      NameMemo m = h.vibe$nameMemo();
+      if (m == null || m.name != c) {
+         m = new NameMemo(c, Skyblock.strip(c.getString()));
+         h.vibe$nameMemo(m);
+      }
+      return m;
    }
 
    /** What a floating tag says: a text display's text, else the entity's custom name, else null. */

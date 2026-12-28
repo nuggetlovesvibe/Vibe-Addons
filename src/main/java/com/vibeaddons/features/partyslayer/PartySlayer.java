@@ -143,7 +143,13 @@ public final class PartySlayer extends Feature {
             return;
          }
          if (mc.player.tickCount % 5 == 0) {
-            this.scan(mc);
+            // No slayer bosses in dungeons, only a lot of name tags to read.
+            if (com.vibeaddons.core.util.Dungeon.inDungeon()) {
+               this.bosses.clear();
+               this.minis.clear();
+            } else {
+               this.scan(mc);
+            }
             long now = System.currentTimeMillis();
             this.remote.values().removeIf(b -> now > b.expires);
          }
