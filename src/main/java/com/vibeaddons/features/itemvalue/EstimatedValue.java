@@ -17,6 +17,7 @@ import com.vibeaddons.core.util.Compat;
 import com.vibeaddons.core.util.ContainerHooks;
 import com.vibeaddons.core.util.ItemData;
 import com.vibeaddons.core.util.Skyblock;
+import com.vibeaddons.features.itemlist.ItemRepo;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.ToDoubleFunction;
@@ -165,6 +166,30 @@ public final class EstimatedValue extends Feature {
       return v > 0 || !key.startsWith("STARRED_") ? v : basePrice(tag.substring(8), key.substring(8));
    }
 
+   /** What fragging this item took, or an empty list (not fragged, or the item repo hasn't loaded yet). */
+   private static List<ItemBreakdown.Part> frags(String key) {
+      if (!key.startsWith("STARRED_")) {
+         return List.of();
+      }
+      ItemRepo.Entry e = ItemRepo.get(key);
+      if (e == null) {
+         ItemRepo.load(false);
+         return List.of();
+      }
+      for (ItemRepo.Recipe r : e.recipes) {
+         if (r.type == ItemRepo.RecipeType.CRAFTING) {
+            List<ItemBreakdown.Part> frags = ItemBreakdown.frags(r.inputs, key.substring(8), id -> {
+               ItemRepo.Entry part = ItemRepo.get(id);
+               return part == null ? ItemBreakdown.title(id) : Skyblock.strip(part.name);
+            }, EstimatedValue::price);
+            if (!frags.isEmpty()) {
+               return frags;
+            }
+         }
+      }
+      return List.of();
+   }
+
    private static List<Row> build(ItemStack stack, CompoundTag tag) {
       CoflPrices.start();
       String cofl = ItemValue.coflTag(stack);
@@ -185,7 +210,11 @@ public final class EstimatedValue extends Feature {
             key = cofl + "_" + (runes.isEmpty() ? 1 : runes.getIntOr(runes.keySet().iterator().next(), 1));
             b = new ItemBreakdown(price(key), List.of(), List.of());
          } else {
-            b = ItemBreakdown.of(tag, key.equals("ENCHANTED_BOOK") ? 0 : basePrice(cofl, key), ItemValue::upgradeInfo, price);
+            // Fragged items: the clean one plus its fragments. The cheapest fragged one for sale nearly always has upgrades on it already.
+            List<ItemBreakdown.Part> frags = frags(key);
+            double clean = frags.isEmpty() ? 0 : basePrice(key.substring(8), key.substring(8));
+            b = clean > 0 ? ItemBreakdown.of(tag, clean, frags, ItemValue::upgradeInfo, price)
+               : ItemBreakdown.of(tag, key.equals("ENCHANTED_BOOK") ? 0 : basePrice(cofl, key), ItemValue::upgradeInfo, price);
          }
       }
       if (b.total() <= 0 || b.plain() && CoflPrices.onBazaar(cofl) && !c().bazaarItems) {
