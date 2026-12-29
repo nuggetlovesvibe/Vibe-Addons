@@ -1,6 +1,10 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.100
+- Estimated Item Value: fragged items show the clean item plus their fragments, like 8x Golden Fragment on a Midas' Sword. Slayer gear shows its fragments and the other materials too
+- Estimated Item Value: coins added to a fragged Midas weapon are counted
+
 ## 1.34.99
 - Better FPS when many mobs and damage numbers are around, like the F6/M6 Terracotta phase: damage numbers and mob tags hidden by Hide Dungeon Tags are now skipped completely instead of being worked out every frame
 - Terracotta Timer, Compact Damage, Deployable Timer, Corpse ESP and Party Slayer Alert do less work in big fights

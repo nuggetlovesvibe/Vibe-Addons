@@ -4,11 +4,14 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.vibeaddons.features.itemlist.ItemRepo;
 import com.vibeaddons.features.profileviewer.SkyNetworth;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.ToDoubleFunction;
@@ -70,6 +73,11 @@ record ItemBreakdown(double base, List<Part> parts, List<Part> enchants) {
     * @param price current price of one item / Bazaar product by id, 0 when unknown
     */
    static ItemBreakdown of(CompoundTag tag, double base, Function<String, JsonObject> info, ToDoubleFunction<String> price) {
+      return of(tag, base, List.of(), info, price);
+   }
+
+   /** Same, for an item made from a clean one priced as {@code base} plus {@code frags} (see {@link #frags}). */
+   static ItemBreakdown of(CompoundTag tag, double base, List<Part> frags, Function<String, JsonObject> info, ToDoubleFunction<String> price) {
       String id = tag.getStringOr("id", "");
       JsonObject item = info.apply(id);
       if (item == null) {
@@ -78,7 +86,11 @@ record ItemBreakdown(double base, List<Part> parts, List<Part> enchants) {
       if (item == null) {
          item = new JsonObject();
       }
-      List<Part> out = new ArrayList<>();
+      List<Part> out = new ArrayList<>(frags);
+      int coins = num(tag, "additional_coins");
+      if (coins > 0) {
+         add(out, "§7Coins added", coins); // fragged Midas weapons take coins on top of the winning bid
+      }
       if (base <= 0 && SkyNetworth.PRESTIGES.containsKey(id)) {
          base = prestige(id, info, price);
       }
@@ -171,6 +183,28 @@ record ItemBreakdown(double base, List<Part> parts, List<Part> enchants) {
          }
       }
       return new ItemBreakdown(left, out, List.of());
+   }
+
+   /**
+    * What turning the clean item into its fragged version took, from the crafting recipe of the fragged one.
+    *
+    * @param inputs what the recipe takes (null = empty slot)
+    * @param clean  id of the clean item, which has to be one of them
+    * @return a line per ingredient, or an empty list when the recipe isn't "clean item + fragments"
+    */
+   static List<Part> frags(List<ItemRepo.Stack> inputs, String clean, Function<String, String> name, ToDoubleFunction<String> price) {
+      Map<String, Double> need = new LinkedHashMap<>();
+      for (ItemRepo.Stack s : inputs) {
+         if (s != null) {
+            need.merge(s.id(), s.amount(), Double::sum);
+         }
+      }
+      List<Part> out = new ArrayList<>();
+      if (need.remove(clean) == null) {
+         return out;
+      }
+      need.forEach((id, n) -> add(out, "§7Fragged: §f" + Math.round(n) + "x " + name.apply(id), n * price.applyAsDouble(id)));
+      return out;
    }
 
    private static void add(List<Part> out, String label, double price) {

@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.vibeaddons.features.itemlist.ItemRepo;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.nbt.CompoundTag;
@@ -65,6 +67,21 @@ class ItemBreakdownTest {
       assertEquals(14, part(b.enchants(), "Soul Eater 5"));
       assertEquals(6, part(b.enchants(), "Toxophilite 8"));
       assertEquals(1000 + 10 + 10 + 15 + 20 + 600 + 3700 + 70 + 9 + 56 + 120, b.total());
+   }
+
+   @Test
+   void fraggedMidas() {
+      ItemRepo.Stack frag = new ItemRepo.Stack("GOLDEN_FRAGMENT", 1);
+      List<ItemRepo.Stack> recipe = Arrays.asList(frag, frag, frag, frag, new ItemRepo.Stack("MIDAS_SWORD", 1), frag, frag, frag, frag);
+      List<ItemBreakdown.Part> frags = ItemBreakdown.frags(recipe, "MIDAS_SWORD", ItemBreakdown::title, id -> 11);
+      assertEquals(88, part(frags, "Fragged: 8x Golden Fragment"));
+      assertEquals(1, frags.size());
+      assertTrue(ItemBreakdown.frags(recipe, "MIDAS_STAFF", ItemBreakdown::title, id -> 11).isEmpty());
+      CompoundTag t = new CompoundTag();
+      t.putString("id", "STARRED_MIDAS_SWORD");
+      t.putInt("additional_coins", 500);
+      ItemBreakdown b = ItemBreakdown.of(t, 9, frags, id -> null, id -> 0);
+      assertEquals(9 + 88 + 500, b.total());
    }
 
    @Test
