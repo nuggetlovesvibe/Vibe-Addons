@@ -1,5 +1,9 @@
 package com.vibeaddons.features.galaxyhand;
 
+/**
+ * The Classic galaxy drawn by the processor, for the animated menu background. Same maths as galaxy_color_at in
+ * galaxyhand_designs.glsl. The settings screen draws its pictures with the real shader instead (GalaxyPainter).
+ */
 public final class GalaxyPreview {
    static final double[][][] PAL = new double[][][]{
       {{0.15, 0.26, 0.92}, {0.74, 0.2, 0.88}, {1.0, 0.5, 0.82}, {0.06, 0.03, 0.3}, {0.98, 0.4, 0.92}, {1.0, 0.88, 0.99}, {1.0, 0.8, 0.98}},
@@ -21,37 +25,17 @@ public final class GalaxyPreview {
       {{0.21, 0.12, 0.5}, {0.62, 0.4, 0.95}, {1.0, 0.7, 0.84}, {0.05, 0.03, 0.19}, {0.76, 0.56, 1.0}, {0.97, 0.9, 1.0}, {0.96, 0.78, 1.0}}
    };
    static final double PERIOD = 12.0;
-   static final double[][][] ARM = new double[][][]{
-      {{20.0, 76.0}, {70.0, 54.0}, {92.0, 38.0}, {42.0, 60.0}},
-      {{20.0, 76.0}, {70.0, 54.0}, {110.0, 182.0}, {60.0, 204.0}},
-      {{70.0, 54.0}, {92.0, 38.0}, {132.0, 166.0}, {110.0, 182.0}}
-   };
-   static final double[] ARM_SHADE = new double[]{1.0, 0.82, 0.58};
-   /** Front view of a player (5 px per model pixel): x0, y0, x1, y1, shade. Head, torso, arms, legs. */
-   static final double[][] BODY = new double[][]{
-      {50.0, 10.0, 90.0, 50.0, 1.0},
-      {50.0, 50.0, 90.0, 110.0, 0.82},
-      {30.0, 50.0, 50.0, 110.0, 0.7},
-      {90.0, 50.0, 110.0, 110.0, 0.7},
-      {50.0, 110.0, 70.0, 170.0, 0.62},
-      {70.0, 110.0, 90.0, 170.0, 0.58}
-   };
-   public static final int HAND_W = 140;
-   public static final int HAND_H = 180;
+   /** The one colour that is dark on white. */
+   static final int VOID = 5;
 
    private GalaxyPreview() {
-   }
-
-   public static int glowArgb(int style) {
-      double[] c = PAL[style][4];
-      return 0xFF000000 | (int)(c[0] * 255.0) << 16 | (int)(c[1] * 255.0) << 8 | (int)(c[2] * 255.0);
    }
 
    /** Outline colour of a style, 0..1 per channel. second = 0 for the line, 1 for the colour Flow fades to. */
    static float[] outlineColor(int style, double t, double second) {
       int st = Math.floorMod(style, PAL.length);
       double[] c = PAL[st][4];
-      if (st == 5) {
+      if (st == VOID) {
          double v = 0.05 + 0.45 * second;
          c = new double[]{v, v, v};
       } else if (st == 7) {
@@ -231,9 +215,6 @@ public final class GalaxyPreview {
    public static double[] color(double ux, double uy, GalaxySettings s, double t, double phase, double vaporAngle, double yaw01, double pitch01) {
       int st = Math.floorMod(s.style, PAL.length);
       double[][] P = PAL[st];
-      if (s.look > 0) {
-         return GalaxyLooks.color(ux, uy, s, t, phase, vaporAngle, yaw01, pitch01);
-      }
       double lookX = 0.0;
       double lookY = 0.0;
       if (s.backgroundMode == 0) {
@@ -325,144 +306,5 @@ public final class GalaxyPreview {
             out[y * w + x] = abgr(c[0], c[1], c[2], 255);
          }
       }
-   }
-
-   /**
-    * Hand (body = 0) or whole player (body = 1). Between the two, pixels switch over in a sparkly
-    * top-to-bottom dissolve with a glowing front; the galaxy colour is still computed once per pixel.
-    */
-   public static void renderPreview(int[] out, GalaxySettings s, double t, double phase, double vaporAngle, double yaw01, double pitch01, double pxPerScreenPx, double body) {
-      int st = Math.floorMod(s.style, PAL.length);
-      double ob = s.outlineBrightness;
-      float[] tint = outlineColor(s.style, t, 0.0);
-      float[] tint2 = outlineColor(s.style, t, 1.0);
-      double[] line = new double[3];
-      boolean handOnly = body <= 0.0;
-      boolean bodyOnly = body >= 1.0;
-      // Dissolve front: sweeps a bit past both ends so the transition starts and ends cleanly.
-      double front = body * 1.3 - 0.15;
-
-      for (int y = 0; y < 180; y++) {
-         for (int x = 0; x < 140; x++) {
-            double fx = x + 0.5;
-            double fy = y + 0.5;
-            boolean useBody = bodyOnly;
-            double spark = 0.0;
-            if (!handOnly && !bodyOnly) {
-               double key = fy / 180.0 + (hash(Math.floor(fx / 5.0), Math.floor(fy / 5.0)) - 0.5) * 0.3;
-               useBody = key < front;
-               spark = 1.0 - ss(0.0, 0.05, Math.abs(key - front));
-            }
-
-            double shadeK = 0.0;
-            double edge = -1.0;
-            if (useBody) {
-               for (double[] r : BODY) {
-                  if (fx >= r[0] && fx < r[2] && fy >= r[1] && fy < r[3]) {
-                     edge = Math.min(Math.min(fx - r[0], r[2] - fx), Math.min(fy - r[1], r[3] - fy));
-                     shadeK = r[4];
-                     break;
-                  }
-               }
-            } else {
-               for (int f = 0; f < ARM.length; f++) {
-                  double d = insideDistance(ARM[f], fx, fy);
-                  if (d >= 0.0) {
-                     // Only the outside of the whole arm gets a line, not the edges between its sides.
-                     edge = outerDistance(ARM[f], fx, fy);
-                     shadeK = ARM_SHADE[f];
-                     break;
-                  }
-               }
-            }
-
-            double flow = s.lineStyle == 2 ? 0.5 + 0.5 * Math.sin((fx + fy) * 0.05 - t * 1.8) : 0.0;
-            for (int i = 0; i < 3; i++) {
-               line[i] = tint[i] + (tint2[i] - tint[i]) * flow;
-            }
-            if (edge < 0.0) {
-               // The soft halo around the hand (Glow and Flow).
-               double halo = 0.0;
-               if (!useBody && s.outline && s.lineStyle > 0) {
-                  double k = Math.max(0.0, 1.0 - outsideDistance(fx, fy) / pxPerScreenPx / 9.0);
-                  halo = Math.min(1.0, k * k * ob * (s.lineStyle == 1 ? 0.7 : 0.4));
-               }
-               out[y * 140 + x] = halo < 0.004 ? 0 : abgr(line[0], line[1], line[2], (int)(255.0 * halo));
-            } else {
-               double ux = 0.35 + fx / 140.0 * 1.1;
-               double uy = 0.15 - fy / 180.0 * 1.3;
-               double[] c = color(ux, uy, s, t, phase, vaporAngle, yaw01, pitch01);
-               double shade = 0.6 + 0.48 * shadeK;
-               double r = c[0] * shade;
-               double g = c[1] * shade;
-               double b = c[2] * shade;
-               boolean outline = useBody ? s.bodyOutline : s.outline;
-               double ePx = outline ? edge / pxPerScreenPx : 10000.0;
-               double ln = Math.max((1.0 - ss(0.9, 1.9, ePx)) * Math.min(ob, 1.0), spark);
-               r += (line[0] - r) * ln;
-               g += (line[1] - g) * ln;
-               b += (line[2] - b) * ln;
-               // Same as galaxy_finish in the shader.
-               double lum = Math.min(1.0, Math.max(r, Math.max(g, b)));
-               double solid = Math.max(ln, 0.6 * ss(0.08, 0.80, st == 5 ? 1.0 - lum : lum));
-               int alpha = (int)Math.round(255.0 * (1.0 - s.transparency * (1.0 - solid)));
-               out[y * 140 + x] = abgr(r, g, b, alpha);
-            }
-         }
-      }
-   }
-
-   /** Distance from a point on one side of the arm to the nearest edge that isn't shared with another side. */
-   private static double outerDistance(double[][] q, double px, double py) {
-      // Every shared edge touches the corner nearest to you.
-      double[] near = ARM[0][1];
-      double best = 10000.0;
-      for (int i = 0; i < 4; i++) {
-         double[] a = q[i];
-         double[] b = q[(i + 1) % 4];
-         if (!java.util.Arrays.equals(a, near) && !java.util.Arrays.equals(b, near)) {
-            best = Math.min(best, segmentDistance(a, b, px, py));
-         }
-      }
-      return best;
-   }
-
-   /** Distance from a point outside the arm to the arm. */
-   private static double outsideDistance(double px, double py) {
-      double best = 10000.0;
-      for (double[][] side : ARM) {
-         best = Math.min(best, outerDistance(side, px, py));
-      }
-      return best;
-   }
-
-   private static double segmentDistance(double[] a, double[] b, double px, double py) {
-      double ex = b[0] - a[0];
-      double ey = b[1] - a[1];
-      double k = Math.max(0.0, Math.min(1.0, ((px - a[0]) * ex + (py - a[1]) * ey) / (ex * ex + ey * ey)));
-      return Math.hypot(px - a[0] - ex * k, py - a[1] - ey * k);
-   }
-
-   static double insideDistance(double[][] q, double px, double py) {
-      double best = Double.MAX_VALUE;
-      int sign = 0;
-
-      for (int i = 0; i < 4; i++) {
-         double[] a = q[i];
-         double[] b = q[(i + 1) % 4];
-         double ex = b[0] - a[0];
-         double ey = b[1] - a[1];
-         double cr = ex * (py - a[1]) - ey * (px - a[0]);
-         int sg = cr >= 0.0 ? 1 : -1;
-         if (sign == 0) {
-            sign = sg;
-         } else if (sg != sign && Math.abs(cr) > 1.0E-9) {
-            return -1.0;
-         }
-
-         best = Math.min(best, Math.abs(cr) / Math.hypot(ex, ey));
-      }
-
-      return best;
    }
 }

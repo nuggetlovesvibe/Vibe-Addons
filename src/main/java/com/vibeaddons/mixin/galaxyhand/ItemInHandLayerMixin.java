@@ -28,7 +28,7 @@ public class ItemInHandLayerMixin {
       }
       LocalPlayer player = Minecraft.getInstance().player;
       if (player != null && avatar.id == player.getId()) {
-         return GalaxyHandFeature.INSTANCE.isEnabled() && !GalaxyWhitelist.isWhitelisted(stack) ? GalaxyTag.tag(packedLight) : packedLight;
+         return GalaxyHandFeature.INSTANCE.isEnabled() && !GalaxyWhitelist.isWhitelisted(stack) ? GalaxyTag.item(GalaxyTag.tag(packedLight)) : packedLight;
       }
       return GalaxySync.tagFor(avatar.id, false, packedLight);
    }

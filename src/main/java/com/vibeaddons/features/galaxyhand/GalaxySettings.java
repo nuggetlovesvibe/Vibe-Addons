@@ -28,9 +28,15 @@ public final class GalaxySettings {
       "Frost",
       "Lavender Dusk"
    };
-   /** Pattern drawn in the chosen colour. Saved and shared by index: only add at the end (up to 16). */
-   public static final String[] LOOKS = new String[]{"Classic", "Deep Nebula", "Spiral Galaxies", "Cosmic Silk", "Constellations"};
-   /** Saved and shared by index, like LOOKS: only add at the end (up to 31). All of them are thin lines. */
+   /**
+    * Design drawn in the chosen colour. Saved and shared by index: only add at the end (up to 64), and give the new one a
+    * view in galaxy_preview.glsl.
+    */
+   public static final String[] LOOKS = new String[]{
+      "Classic", "Deep Nebula", "Spiral", "Cosmic Silk", "Star Map", "Lava", "Water", "Lightning",
+      "Aurora", "Fire", "Holographic", "Matrix", "Crystal", "Smoke", "Black Hole", "Neon Waves"
+   };
+   /** Saved and shared by index, like LOOKS: only add at the end (up to 8). */
    public static final String[] OUTLINES = new String[]{"Thin", "Glow", "Flow"};
    public static final String[] VAPOR_DIRECTIONS = new String[]{
       "North", "North-East", "East", "South-East", "South", "South-West", "West", "North-West", "Random"
@@ -39,8 +45,13 @@ public final class GalaxySettings {
       "North", "North-East", "East", "South-East", "South", "South-West", "West", "North-West", "Random", "Still"
    };
    public static final String[] BACKGROUND_MODES = new String[]{"Follow look", "Still"};
+   /** Colour and design of your hand and body. */
    public int style = 1;
    public int look = 0;
+   /** Held items have their own design and colour instead of the hand's. */
+   public boolean itemOwn = false;
+   public int itemStyle = 1;
+   public int itemLook = 0;
    /** Index into OUTLINES. */
    public int lineStyle = 0;
    /**
@@ -78,6 +89,21 @@ public final class GalaxySettings {
       }
 
       return instance;
+   }
+
+   /** Design of your held items, or of your hand and body. */
+   public int lookOf(boolean item) {
+      return item && this.itemOwn ? this.itemLook : this.look;
+   }
+
+   /** Colour of your held items, or of your hand and body. */
+   public int styleOf(boolean item) {
+      return item && this.itemOwn ? this.itemStyle : this.style;
+   }
+
+   /** Whether a design has stars in it. */
+   public static boolean hasStars(int look) {
+      return look < 5 || look == 8 || look == 14;
    }
 
    private static Path file() {
@@ -118,6 +144,9 @@ public final class GalaxySettings {
    public void copyFrom(GalaxySettings o) {
       this.style = o.style;
       this.look = o.look;
+      this.itemOwn = o.itemOwn;
+      this.itemStyle = o.itemStyle;
+      this.itemLook = o.itemLook;
       this.lineStyle = o.lineStyle;
       this.transparency = o.transparency;
       this.outline = o.outline;
@@ -140,6 +169,8 @@ public final class GalaxySettings {
    public void clamp() {
       this.style = Math.floorMod(this.style, STYLE_NAMES.length);
       this.look = this.look < 0 || this.look >= LOOKS.length ? 0 : this.look;
+      this.itemStyle = Math.floorMod(this.itemStyle, STYLE_NAMES.length);
+      this.itemLook = this.itemLook < 0 || this.itemLook >= LOOKS.length ? 0 : this.itemLook;
       this.lineStyle = this.lineStyle < 0 || this.lineStyle >= OUTLINES.length ? 0 : this.lineStyle;
       this.transparency = Math.max(0.0F, Math.min(0.8F, this.transparency));
       this.brightness = Math.max(0.2F, Math.min(3.0F, this.brightness));

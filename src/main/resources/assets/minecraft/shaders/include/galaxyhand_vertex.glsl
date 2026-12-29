@@ -3,12 +3,13 @@
 // Galaxy Hand – vertex-shader helpers.
 
 // Is this vertex part of your hand, held items or your own player?
-// The Galaxy Hand mod tags that geometry by setting the low 4 bits of the
-// block-light coordinate to 3 (vanilla always leaves them 0).
-// Light tag 3 = hand / held items, 2 = whole body (Galaxy "Whole body"). The body has its own outline toggle.
-// Tags 4..15 are other Vibe users: slot = (tag - 4) / 2, odd = whole body. Their settings live in
+// The Galaxy Hand mod tags that geometry with the low 4 bits of the
+// block-light coordinate (vanilla always leaves them 0).
+// Light tag 3 = your hand, 1 = your held items, 2 = your whole body. The body has its own outline toggle.
+// Tags 4..15 are other Vibe users: slot = (tag - 4) / 2, odd = whole body, even = held items. Their settings live in
 // overlay-texture rows 1, 2, 4, 5, 6, 7 (vanilla only samples rows 3 and 10).
 float galaxy_body_flag = 0.0;
+bool galaxy_is_item = false;
 int galaxy_row = 0;
 
 float galaxy_mask(ivec2 uv2, vec3 position) {
@@ -16,12 +17,14 @@ float galaxy_mask(ivec2 uv2, vec3 position) {
     if (tag >= 4) {
         int slot = (tag - 4) / 2;
         galaxy_body_flag = ((tag - 4) & 1) == 1 ? 1.0 : 0.0;
+        galaxy_is_item = galaxy_body_flag < 0.5;
         galaxy_row = slot < 2 ? slot + 1 : slot + 2;
         return 1.0;
     }
     galaxy_row = 0;
     galaxy_body_flag = tag == 2 ? 1.0 : 0.0;
-    return (tag == 3 || tag == 2) ? 1.0 : 0.0;
+    galaxy_is_item = tag == 1;
+    return tag >= 1 ? 1.0 : 0.0;
 }
 
 // Corner of the quad this vertex belongs to (entities and items are drawn as quads).
@@ -57,7 +60,7 @@ float galaxy_u32(vec4 t) {
     return (b.r * 256.0 + b.g) * 0.065536 + (b.b * 256.0 + b.a) * 0.000001;
 }
 
-// A = (style + 32 * look + 512 * see-through % + 65536 * outline style, brightness, flow phase, vaporOpacity), B = (seconds, yaw 0..1, pitch 0..1, valid)
+// A = (style + 32 * look + 2048 * see-through % + 262144 * outline style, brightness, flow phase, vaporOpacity), B = (seconds, yaw 0..1, pitch 0..1, valid)
 // C = (starDensity, vaporAngle 0..1, outline, followLook)
 // D = (twinkleAmount, twinkleOn, starDrift, outlineBrightness 0..2)
 void galaxy_read_settings(sampler2D overlay, out vec4 A, out vec4 B, out vec4 C, out vec4 D) {
@@ -72,12 +75,15 @@ void galaxy_read_settings(sampler2D overlay, out vec4 A, out vec4 B, out vec4 C,
     vec4 t8 = texelFetch(overlay, ivec2(8, galaxy_row), 0);
     vec4 t9 = texelFetch(overlay, ivec2(9, galaxy_row), 0);
     vec4 t10 = texelFetch(overlay, ivec2(10, galaxy_row), 0);
+    vec4 t11 = texelFetch(overlay, ivec2(11, galaxy_row), 0);
     bool valid = abs(galaxy_u16(t3.b, t3.a) * 65535.0 - 43981.0) < 0.5;   // 0xABCD
     if (!valid) {
         galaxy_default_settings(A, B, C, D);
         return;
     }
-    A = vec4(floor(galaxy_u16(t0.r, t0.g) * 31.0 + 0.5) + 32.0 * floor(galaxy_u16(t8.b, t8.a) * 65535.0 + 0.5),
+    // Held items can have a design and colour of their own.
+    float design = galaxy_is_item ? galaxy_u16(t11.b, t11.a) : galaxy_u16(t11.r, t11.g);
+    A = vec4(floor(design * 65535.0 + 0.5) + 2048.0 * floor(galaxy_u16(t8.b, t8.a) * 65535.0 + 0.5),
              galaxy_u16(t0.b, t0.a) * 3.0,
              galaxy_u32(t10),
              galaxy_u16(t1.b, t1.a));

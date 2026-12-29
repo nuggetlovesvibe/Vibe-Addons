@@ -8,6 +8,11 @@ public final class GalaxyTag {
       return packedLight & -16 | 3;
    }
 
+   /** Held item: may have its own design and colour. Light that isn't tagged stays as it is. */
+   public static int item(int packedLight) {
+      return (packedLight & 15) == 0 ? packedLight : packedLight & -16 | 1;
+   }
+
    /** Whole-body tag: same shader, but uses the body outline setting. */
    public static int tagBody(int packedLight) {
       return packedLight & -16 | 2;

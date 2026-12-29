@@ -80,9 +80,9 @@ public final class GalaxyData {
       }
    }
 
-   /** Writes one set of galaxy settings into texels 0..10 of a row of the overlay texture. outline: line on the item model. */
+   /** Writes one set of galaxy settings into texels 0..11 of a row of the overlay texture. outline: line on the item model. */
    private static void writeRow(NativeImage img, int y, GalaxySettings s, boolean outline, double phase, double yaw01, double pitch01) {
-      write(img, 0, y, s.style / 31.0, s.brightness / 3.0);
+      write(img, 0, y, 0.0, s.brightness / 3.0);
       write(img, 1, y, 0.0, s.vaporOpacity);
       write(img, 2, y, 0.0, yaw01);
       writeRaw(img, 3, y, u16(pitch01), MARKER);
@@ -90,9 +90,10 @@ public final class GalaxyData {
       write(img, 5, y, outline ? 1.0 : 0.0, s.backgroundMode == 0 ? 1.0 : 0.0);
       write(img, 6, y, s.twinkleBrightness, s.twinkle ? 1.0 : 0.0);
       write(img, 7, y, s.starDrift / 15.0, s.bodyOutline ? 1.0 : 0.0);
-      writeRaw(img, 8, y, u16(s.outlineBrightness / 2.0), s.look + 16 * Math.round(s.transparency * 100.0F) + 2048 * s.lineStyle);
+      writeRaw(img, 8, y, u16(s.outlineBrightness / 2.0), Math.round(s.transparency * 100.0F) + 128 * s.lineStyle);
       writePrecise(img, 9, y, seconds);
       writePrecise(img, 10, y, phase);
+      writeRaw(img, 11, y, s.styleOf(false) + 32 * s.lookOf(false), s.styleOf(true) + 32 * s.lookOf(true));
    }
 
    /** One number up to 4294 in a whole texel, in millionths (galaxy_u32 in the shader). */
