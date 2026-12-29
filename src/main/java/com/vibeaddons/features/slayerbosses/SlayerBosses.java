@@ -63,7 +63,22 @@ public final class SlayerBosses {
    private static long spawnedByTick = -1L;
    private static Object spawnedByLevel;
 
-   /** "Spawned by: name" tags near you. Searched once per tick for all the boss modules. */
+   private static final Pattern OWNER_TAG = Pattern.compile("^(.{1,40}?)['’]s\\s+SLAYER BOSS", Pattern.CASE_INSENSITIVE);
+
+   /** Owner in a "<Name>'s SLAYER BOSS" tag (current Hypixel) or "Spawned by: <Name>" (older), or null. */
+   public static String owner(String tag) {
+      if (tag.regionMatches(true, 0, "spawned by", 0, 10)) return tag.substring(10).replaceFirst("^:?\\s*", "");
+      Matcher m = OWNER_TAG.matcher(tag);
+      return m.find() ? m.group(1) : null;
+   }
+
+   /** Whether an owner text (possibly with a rank in front) is this player. */
+   public static boolean isName(String owner, String player) {
+      String o = owner.trim();
+      return o.equalsIgnoreCase(player) || o.toLowerCase(Locale.ROOT).endsWith(" " + player.toLowerCase(Locale.ROOT));
+   }
+
+   /** Owner tags near you. Searched once per tick for all the boss modules. */
    private static List<Entity> spawnedBy(Minecraft mc, double range) {
       long now = com.vibeaddons.core.util.Ticks.now();
       if (spawnedByTick != now || spawnedByLevel != mc.level) {
@@ -72,7 +87,7 @@ public final class SlayerBosses {
          spawnedBy = mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(SPAWNED_BY_RANGE), x -> {
             if (!(x instanceof ArmorStand || x instanceof Display.TextDisplay)) return false;
             String t = tag(x);
-            return t != null && t.regionMatches(true, 0, "spawned by", 0, 10);
+            return t != null && owner(t) != null;
          });
       }
       if (range >= SPAWNED_BY_RANGE) return spawnedBy;
@@ -118,8 +133,8 @@ public final class SlayerBosses {
       public int revColor = 10;
       public boolean taraHighlight = true, taraInvincible = true, taraLine = false, taraEggSacs = true, taraPhase = true;
       public int taraColor = 16, taraInvColor = 7, taraEggColor = 12;
-      public boolean svenHighlight = true, svenLine = false, svenFrenzyHud = true, svenFrenzyAlert = true, svenMuteRepellent = false;
-      public int svenColor = 15, svenFrenzyStacks = 5;
+      public boolean svenHighlight = true, svenLine = false, svenFrenzyHud = true, svenFrenzyAlert = true, svenMuteRepellent = false, svenTarget = true, svenTargetLine = true;
+      public int svenColor = 15, svenFrenzyStacks = 5, svenTargetColor = 14;
       public HudPos svenFrenzyPos = new HudPos(0.45F, 0.30F);
       public boolean voidHighlight = true, voidLine = false, voidBeacon = true, voidBeaconWarn = true, voidBeaconLine = true, voidSkulls = true, voidSkullLine = false, voidPhase = true;
       public int voidColor = 17, voidBeaconColor = 12, voidSkullColor = 16;
@@ -202,13 +217,14 @@ public final class SlayerBosses {
       }
 
       private void scan(Minecraft mc) {
-         String me = "spawned by: " + mc.player.getGameProfile().name().toLowerCase(Locale.ROOT);
+         String me = mc.player.getGameProfile().name();
          this.nearbyTags.clear();
          LivingEntity found = null;
          Entity foundName = null;
          for (Entity e : spawnedBy(mc, 40.0)) {
             String t = tag(e);
-            if (t == null || !t.toLowerCase(Locale.ROOT).equals(me)) continue;
+            String owner = t == null ? null : owner(t);
+            if (owner == null || !isName(owner, me)) continue;
             for (Entity n : bossTags(mc, e)) {
                String nt = tag(n);
                for (String b : this.names) {
@@ -420,9 +436,10 @@ public final class SlayerBosses {
       private static final Pattern TIMER = Pattern.compile(".*?(?:(\\d+) )?\\d+:\\d+");
       private int frenzy = -1;
       private boolean alerted;
+      private final SvenPack pack = new SvenPack();
 
       private Sven() {
-         super("svenslayer", "Sven Slayer", "Sven Packmaster: highlight, line, Bloodfrenzy stacks display and alert, mute Wolf Repellent", "Sven Packmaster", "Packmaster Soul", "Sven Alpha");
+         super("svenslayer", "Sven Slayer", "Sven Packmaster: highlight, line, the wolf to kill in T5, Bloodfrenzy stacks display and alert, mute Wolf Repellent", "Sven Packmaster", "Packmaster Soul", "Sven Alpha");
       }
 
       @Override
@@ -431,11 +448,35 @@ public final class SlayerBosses {
       }
 
       boolean highlight() {
-         return Cfg.get().svenHighlight;
+         return Cfg.get().svenHighlight && !this.hiding();
       }
 
       boolean line() {
-         return Cfg.get().svenLine;
+         return Cfg.get().svenLine && !this.hiding();
+      }
+
+      /** While the wolf to kill is marked, the boss inside it isn't. */
+      private boolean hiding() {
+         return Cfg.get().svenTarget && this.pack.target(Minecraft.getInstance()) != null;
+      }
+
+      @Override
+      protected void onToggle(boolean enabled) {
+         super.onToggle(enabled);
+         this.pack.reset();
+      }
+
+      @Override
+      void render(LevelRenderContext ctx, Minecraft mc, float pt) {
+         Cfg c = Cfg.get();
+         Entity wolf = c.svenTarget ? this.pack.target(mc) : null;
+         if (wolf == null) return;
+         AABB box = box(wolf, pt);
+         int argb = Palette.argb(c.svenTargetColor);
+         WorldBoxes.filled(ctx, box, 0x50000000 | Palette.rgb(c.svenTargetColor), true);
+         WorldBoxes.outline(ctx, box, argb, c.lineWidth, true);
+         WorldBoxes.text(ctx, new Vec3(box.getCenter().x, box.maxY + 1.2, box.getCenter().z), "§c§lKILL §f" + this.pack.targetName(), 1.5F, true);
+         if (c.svenTargetLine) drawLine(ctx, mc, pt, box.getCenter(), argb);
       }
 
       int color() {
@@ -461,6 +502,8 @@ public final class SlayerBosses {
 
       @Override
       void tick(Minecraft mc) {
+         if (Cfg.get().svenTarget) this.pack.tick(mc);
+         else this.pack.reset();
          if (this.boss == null) {
             this.frenzy = -1;
             this.alerted = false;
@@ -485,6 +528,9 @@ public final class SlayerBosses {
          r.add(s.new Toggle("Highlight boss", () -> c.svenHighlight, v -> c.svenHighlight = v));
          r.add(s.new ColorPicker("Highlight color", () -> c.svenColor, v -> c.svenColor = v));
          r.add(s.new Toggle("Line to boss", () -> c.svenLine, v -> c.svenLine = v));
+         r.add(s.new Toggle("Highlight wolf to kill (T5)", () -> c.svenTarget, v -> c.svenTarget = v));
+         r.add(s.new ColorPicker("Wolf to kill color", () -> c.svenTargetColor, v -> c.svenTargetColor = v));
+         r.add(s.new Toggle("Line to wolf to kill", () -> c.svenTargetLine, v -> c.svenTargetLine = v));
          r.add(s.new Toggle("Bloodfrenzy display", () -> c.svenFrenzyHud, v -> c.svenFrenzyHud = v));
          r.add(s.new Toggle("Bloodfrenzy alert", () -> c.svenFrenzyAlert, v -> c.svenFrenzyAlert = v));
          r.add(s.new Slider("Alert stacks", 1.0, 20.0, 1.0, () -> c.svenFrenzyStacks, v -> c.svenFrenzyStacks = (int) Math.round(v), v -> String.valueOf(Math.round(v))));
@@ -766,18 +812,20 @@ public final class SlayerBosses {
       }
 
       private void scan(Minecraft mc) {
-         String me = "spawned by: " + mc.player.getGameProfile().name().toLowerCase(Locale.ROOT);
+         String me = mc.player.getGameProfile().name();
          for (Entity e : spawnedBy(mc, 48.0)) {
             String t = tag(e);
             if (t == null) continue;
-            String low = t.toLowerCase(Locale.ROOT);
-            if (!low.startsWith("spawned by")) continue;
-            boolean ours = low.contains(me.substring(12));
+            String owner = owner(t);
+            if (owner == null) continue;
+            boolean ours = isName(owner, me);
             for (String m : new ArrayList<>(com.vibeaddons.core.util.PartyTracker.MEMBERS)) {
-               if (m != null && !m.isBlank() && low.contains(m.toLowerCase(Locale.ROOT))) ours = true;
+               if (m != null && !m.isBlank() && isName(owner, m)) ours = true;
             }
             if (!ours) continue;
             List<Entity> tags = new ArrayList<>(bossTags(mc, e));
+            // Sven T5's Alpha Chiefs can carry the owner tag too.
+            if (tags.stream().anyMatch(x -> SvenPack.chiefName(tag(x)) != null) && tags.stream().noneMatch(x -> tag(x).contains("Packmaster Soul"))) continue;
             LivingEntity mob = below(mc, e, 5.0);
             if (mob != null && mob.hasCustomName() && !tags.contains(mob)) tags.add(mob);
             tags.remove(e);
