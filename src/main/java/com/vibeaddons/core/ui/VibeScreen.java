@@ -853,6 +853,75 @@ public abstract class VibeScreen extends VibeBaseScreen {
       }
    }
 
+   /** A few options side by side, for choices short enough not to need a list. */
+   public class Choice extends Row {
+      final String[] options;
+      final IntSupplier get;
+      final IntConsumer set;
+
+      public Choice(String label, String[] options, IntSupplier get, IntConsumer set) {
+         super(label);
+         this.options = options;
+         this.get = get;
+         this.set = set;
+      }
+
+      private int widthOf(int i) {
+         return Fonts.width(VibeScreen.this.font, Draw.title(this.options[i])) + 12;
+      }
+
+      /** Left edge of the first option: they end at the right side of the row. */
+      private int left() {
+         int left = this.x + this.w - 3;
+         for (int i = 0; i < this.options.length; i++) {
+            left -= this.widthOf(i);
+         }
+         return left;
+      }
+
+      private int optionAt(double mx, double my) {
+         int left = this.left();
+         for (int i = 0; i < this.options.length; i++) {
+            int right = left + this.widthOf(i);
+            if (mx >= left && mx < right && my >= this.y && my < this.y + this.h) {
+               return i;
+            }
+            left = right;
+         }
+         return -1;
+      }
+
+      @Override
+      protected String value() {
+         return "";
+      }
+
+      @Override
+      protected void click(double mx, double my) {
+         int i = this.optionAt(mx, my);
+         if (i >= 0) {
+            this.set.accept(i);
+         }
+      }
+
+      @Override
+      protected void draw(GuiGraphicsExtractor g) {
+         super.draw(g);
+         int left = this.left();
+         Draw.roundFill(g, left, this.y + 3, this.x + this.w - 3 - left, this.h - 6, Theme.radius(), 0x40000000);
+         int over = this.hoverAnim > 0.5F ? this.optionAt(VibeScreen.this.mouseX, VibeScreen.this.mouseY) : -1;
+         for (int i = 0; i < this.options.length; i++) {
+            int width = this.widthOf(i);
+            boolean on = i == this.get.getAsInt();
+            if (on || i == over) {
+               Draw.roundFill(g, left, this.y + 3, width, this.h - 6, Theme.radius(), on ? Theme.accent(0.75F) : HOVER);
+            }
+            Fonts.text(g, VibeScreen.this.font, Draw.title(this.options[i]), left + 6, this.y + (this.h - 8) / 2, on || i == over ? TEXT : TEXT_DIM, false);
+            left += width;
+         }
+      }
+   }
+
    /** Row that rebinds a key mapping. Click, then press a key (Esc clears it). */
    public class Keybind extends Row {
       final net.minecraft.client.KeyMapping mapping;

@@ -106,7 +106,7 @@ public final class GalaxySync {
       Integer slot = slots.get(entityId);
       if (slot == null) {
          // Past the slot limit: fall back to your own settings.
-         return body ? GalaxyTag.tagBody(packedLight) : GalaxyTag.tag(packedLight);
+         return body ? GalaxyTag.tagBody(packedLight) : GalaxyTag.item(GalaxyTag.tag(packedLight));
       }
       return (packedLight & -16) | (4 + slot * 2 + (body ? 1 : 0));
    }
@@ -153,7 +153,9 @@ public final class GalaxySync {
       a.add(s.brightness);
       a.add(s.vaporSpeed);
       a.add(s.vaporOpacity);
-      a.add(1); // was the opacity over the original texture, until 1.34.88
+      // 1 = items look like the hand, otherwise 2 + their colour + 32 * their design. Until 1.34.88 this was the opacity
+      // over the original texture, and versions from before that read any number from 1 up as "fully".
+      a.add(s.itemOwn ? 2 + s.itemStyle + 32 * s.itemLook : 1);
       a.add(s.starDensity);
       a.add(s.vaporDirection);
       a.add(s.backgroundMode);
@@ -175,6 +177,12 @@ public final class GalaxySync {
       s.brightness = a.get(1).getAsFloat();
       s.vaporSpeed = a.get(2).getAsFloat();
       s.vaporOpacity = a.get(3).getAsFloat();
+      int item = Math.round(a.get(4).getAsFloat()) - 2;
+      if (item >= 0) {
+         s.itemOwn = true;
+         s.itemStyle = item % 32;
+         s.itemLook = item / 32;
+      }
       s.starDensity = a.get(5).getAsFloat();
       s.vaporDirection = a.get(6).getAsInt();
       s.backgroundMode = a.get(7).getAsInt();

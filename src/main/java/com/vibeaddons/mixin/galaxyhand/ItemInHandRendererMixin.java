@@ -26,7 +26,7 @@ public class ItemInHandRendererMixin {
       at = {@At("HEAD")},
       argsOnly = true
    )
-   private int galaxyhand$untagWhitelisted(int packedLight, @Local(argsOnly = true) ItemStack stack) {
-      return GalaxyWhitelist.isWhitelisted(stack) ? GalaxyTag.untag(packedLight) : packedLight;
+   private int galaxyhand$tagItem(int packedLight, @Local(argsOnly = true) ItemStack stack) {
+      return GalaxyWhitelist.isWhitelisted(stack) ? GalaxyTag.untag(packedLight) : GalaxyTag.item(packedLight);
    }
 }

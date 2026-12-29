@@ -16,7 +16,7 @@ public final class ShaderPatcher {
    private static final String VERTEX = "\n#include <minecraft:projection.glsl>\n#include <minecraft:globals.glsl>\n#include <minecraft:galaxyhand_vertex.glsl>\n"
       + VERTEX_ID
       + "\nlayout(location = @L0@) out vec4 galaxyClip;\nlayout(location = @L1@) out vec4 galaxyQuadUV;\nlayout(location = @L2@) out vec4 galaxySurface;\nlayout(location = @L3@) flat out float galaxyMask;\nlayout(location = @L4@) flat out vec4 galaxyA;\nlayout(location = @L5@) flat out vec4 galaxyB;\nlayout(location = @L6@) flat out vec4 galaxyC;\nlayout(location = @L7@) flat out vec4 galaxyD;\n\nvoid main() {\n    galaxy_original_main();\n    galaxyClip = gl_Position;\n    galaxyQuadUV = vec4(galaxy_quad_corner(GALAXY_VERTEX_ID), UV0);\n    galaxySurface = vec4(galaxy_shade(Normal), (ModelViewMat * vec4(Position, 1.0)).xyz);\n    galaxyMask = galaxy_mask(UV2, Position);\n#if defined(GALAXY_NO_DATA) || defined(NO_OVERLAY) || defined(OIT_ALPHA_ONLY)\n    galaxy_default_settings(galaxyA, galaxyB, galaxyC, galaxyD);\n#else\n    galaxyA = galaxyB = galaxyC = galaxyD = vec4(0.0);\n    if (galaxyMask > 0.5) galaxy_read_settings(Sampler1, galaxyA, galaxyB, galaxyC, galaxyD);\n#endif\n}\n";
-   private static final String FRAGMENT_HEADER = "\n#include <minecraft:globals.glsl>\n#include <minecraft:galaxyhand_fragment.glsl>\n\nlayout(location = @L0@) in vec4 galaxyClip;\nlayout(location = @L1@) in vec4 galaxyQuadUV;\nlayout(location = @L2@) in vec4 galaxySurface;\nlayout(location = @L3@) flat in float galaxyMask;\nlayout(location = @L4@) flat in vec4 galaxyA;\nlayout(location = @L5@) flat in vec4 galaxyB;\nlayout(location = @L6@) flat in vec4 galaxyC;\nlayout(location = @L7@) flat in vec4 galaxyD;\n#define galaxyQuad (galaxyQuadUV.xy)\n#define galaxyUV (galaxyQuadUV.zw)\n";
+   private static final String FRAGMENT_HEADER = "\n#include <minecraft:globals.glsl>\n#include <minecraft:galaxyhand_designs.glsl>\n#include <minecraft:galaxyhand_fragment.glsl>\n\nlayout(location = @L0@) in vec4 galaxyClip;\nlayout(location = @L1@) in vec4 galaxyQuadUV;\nlayout(location = @L2@) in vec4 galaxySurface;\nlayout(location = @L3@) flat in float galaxyMask;\nlayout(location = @L4@) flat in vec4 galaxyA;\nlayout(location = @L5@) flat in vec4 galaxyB;\nlayout(location = @L6@) flat in vec4 galaxyC;\nlayout(location = @L7@) flat in vec4 galaxyD;\n#define galaxyQuad (galaxyQuadUV.xy)\n#define galaxyUV (galaxyQuadUV.zw)\n";
    private static final String FRAGMENT_ITEM = FRAGMENT_HEADER
       + "\nvoid main() {\n    galaxy_original_main();\n#ifndef OIT_ALPHA_ONLY\n    if (galaxyMask > 0.5) {\n        fragColor = galaxy_item_pixel(fragColor, Sampler0, galaxyClip, galaxyQuad, galaxyUV, galaxySurface, galaxyA, galaxyB, galaxyC, galaxyD);\n    }\n#endif\n}\n";
    private static final String FRAGMENT_ENTITY = FRAGMENT_HEADER
@@ -69,7 +69,7 @@ public final class ShaderPatcher {
       if (!path.contains("galaxyhand_")) {
          return source;
       }
-      String guard = "GALAXYHAND_" + (path.contains("vertex") ? "VERTEX" : "FRAGMENT") + "_GLSL";
+      String guard = path.substring(path.lastIndexOf('/') + 1).toUpperCase(java.util.Locale.ROOT).replaceAll("[^A-Z0-9]+", "_");
       return "#ifndef " + guard + "\n#define " + guard + "\n" + source.replaceFirst("(?m)^\\s*#version[^\\n]*\\n", "") + "\n#endif\n";
    }
 

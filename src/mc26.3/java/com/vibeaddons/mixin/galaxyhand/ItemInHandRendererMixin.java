@@ -25,7 +25,7 @@ public class ItemInHandRendererMixin {
       at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/item/ItemStackRenderState;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;III)V"),
       index = 2
    )
-   private int galaxyhand$untagWhitelisted(int packedLight, @Local(argsOnly = true) ItemStack stack) {
-      return GalaxyWhitelist.isWhitelisted(stack) ? GalaxyTag.untag(packedLight) : packedLight;
+   private int galaxyhand$tagItem(int packedLight, @Local(argsOnly = true) ItemStack stack) {
+      return GalaxyWhitelist.isWhitelisted(stack) ? GalaxyTag.untag(packedLight) : GalaxyTag.item(packedLight);
    }
 }

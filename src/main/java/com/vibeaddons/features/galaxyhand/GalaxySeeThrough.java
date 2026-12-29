@@ -51,7 +51,7 @@ public final class GalaxySeeThrough {
 
    /** Whose galaxy a light tag stands for (see GalaxyTag and GalaxySync.tagFor), or null if it isn't one. */
    private static GalaxySettings settingsFor(int tag) {
-      if (tag == 2 || tag == 3) {
+      if (tag >= 1 && tag <= 3) {
          return GalaxySettings.get();
       }
       return tag >= 4 ? GalaxySync.slotSettings()[(tag - 4) / 2] : null;
