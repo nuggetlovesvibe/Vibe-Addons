@@ -200,11 +200,12 @@ public final class SlayerTimer extends Feature {
          return;
       }
       if (this.bossDeath != 0L) return;
-      String me = "spawned by: " + mc.player.getGameProfile().name().toLowerCase(Locale.ROOT);
+      String me = mc.player.getGameProfile().name();
       for (net.minecraft.world.entity.Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(48),
             x -> x instanceof net.minecraft.world.entity.decoration.ArmorStand || x instanceof net.minecraft.world.entity.Display.TextDisplay)) {
          String t = com.vibeaddons.features.slayerbosses.SlayerBosses.tag(e);
-         if (t == null || !t.toLowerCase(Locale.ROOT).equals(me)) continue;
+         String owner = t == null ? null : com.vibeaddons.features.slayerbosses.SlayerBosses.owner(t);
+         if (owner == null || !com.vibeaddons.features.slayerbosses.SlayerBosses.isName(owner, me)) continue;
          net.minecraft.world.entity.LivingEntity mob = com.vibeaddons.features.slayerbosses.SlayerBosses.below(mc, e, 4.0);
          if (mob != null && mob.isAlive()) {
             this.bossMob = mob;
