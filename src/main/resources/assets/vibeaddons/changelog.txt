@@ -1,6 +1,9 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.103
+- Bubble notifications now pop in right where they sit and fade out, instead of sliding in from the side of the screen
+
 ## 1.34.102
 - Galaxy Hand: 11 new designs: Lava, Water, Lightning, Aurora, Fire, Holographic, Matrix, Crystal, Smoke, Black Hole and Neon Waves, each in all 17 colours
 - Galaxy Hand: your hand and your held items can each have their own design and colour

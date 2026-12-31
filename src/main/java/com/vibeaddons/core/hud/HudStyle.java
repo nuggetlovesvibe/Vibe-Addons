@@ -118,12 +118,17 @@ public final class HudStyle {
 
    /** {@code radius}: corner radius for the rounded styles (Wabi, Vibe), -1 for the style's default; e.g. a HUD's own Corner Roundness setting. */
    public static void box(GuiGraphicsExtractor g, int x, int y, int w, int h, int opacity, boolean outline, int radius) {
+      box(g, x, y, w, h, opacity, outline, radius, 1.0F);
+   }
+
+   /** {@code fade}: 0-1 on top of the opacity, for the whole box including its outline (popups fading out). */
+   public static void box(GuiGraphicsExtractor g, int x, int y, int w, int h, int opacity, boolean outline, int radius, float fade) {
       if (clear(false)) {
          return;
       }
       // Opacity 0 = this HUD's background is off, so it stays off.
       if (menuLook() && opacity > 0) {
-         menuBox(g, x, y, w, h, 1.0F);
+         menuBox(g, x, y, w, h, fade);
          return;
       }
       opacity = opacity(opacity);
@@ -133,46 +138,50 @@ public final class HudStyle {
          // Soft shadow: stacked rings fading outwards (~10px blur, peak alpha 0x50 scaled by opacity).
          for (int i = 5; i >= 1; i--) {
             int s = i * 2;
-            int sa = Math.round(0x50 * a * (6 - i) / 15.0F);
+            int sa = Math.round(0x50 * a * fade * (6 - i) / 15.0F);
             if (sa > 0) {
                Draw.roundFill(g, x - s / 2, y - s / 2 + 1, w + s, h + s, r + s / 2, sa << 24);
             }
          }
-         Draw.roundFill(g, x, y, w, h, r, Math.round(a * 255.0F) << 24);
+         Draw.roundFill(g, x, y, w, h, r, Math.round(a * fade * 255.0F) << 24);
          if (outline) {
             // wabisabi's optional border: text colour at 40% alpha.
-            Draw.roundOutline(g, x, y, w, h, r, 0x66EBEBEB);
+            Draw.roundOutline(g, x, y, w, h, r, faded(0x66EBEBEB, fade));
          }
          return;
       }
       if (style() == NA) {
          // Near-solid slab, square corners, accent bar on top.
          if (a > 0.0F) {
-            g.fill(x, y, x + w, y + h, Math.round(Math.min(1.0F, 0.35F + a * 0.6F) * 255.0F) << 24 | 0x0B0B0F);
+            g.fill(x, y, x + w, y + h, Math.round(Math.min(1.0F, 0.35F + a * 0.6F) * fade * 255.0F) << 24 | 0x0B0B0F);
          }
-         g.fill(x, y, x + w, y + 1, Theme.accent() | 0xFF000000);
+         g.fill(x, y, x + w, y + 1, faded(Theme.accent() | 0xFF000000, fade));
          if (outline) {
-            g.fill(x, y + h - 1, x + w, y + h, 0x40FFFFFF);
-            g.fill(x, y + 1, x + 1, y + h - 1, 0x40FFFFFF);
-            g.fill(x + w - 1, y + 1, x + w, y + h - 1, 0x40FFFFFF);
+            g.fill(x, y + h - 1, x + w, y + h, faded(0x40FFFFFF, fade));
+            g.fill(x, y + 1, x + 1, y + h - 1, faded(0x40FFFFFF, fade));
+            g.fill(x + w - 1, y + 1, x + w, y + h - 1, faded(0x40FFFFFF, fade));
          }
          return;
       }
       if (style() == SKYHANNI) {
          // Bare text; a flat square box only when the HUD's own background is on.
          if (a > 0.0F) {
-            g.fill(x, y, x + w, y + h, Math.round(a * 0.55F * 255.0F) << 24);
+            g.fill(x, y, x + w, y + h, Math.round(a * fade * 0.55F * 255.0F) << 24);
          }
          if (outline && a > 0.0F) {
-            Draw.roundOutline(g, x, y, w, h, 0, 0x30FFFFFF);
+            Draw.roundOutline(g, x, y, w, h, 0, faded(0x30FFFFFF, fade));
          }
          return;
       }
       int rr = radius < 0 ? Theme.radius() : radius;
-      Draw.roundFill(g, x, y, w, h, rr, Math.round(a * 200.0F) << 24 | 0x101014);
+      Draw.roundFill(g, x, y, w, h, rr, Math.round(a * fade * 200.0F) << 24 | 0x101014);
       if (outline) {
-         Draw.roundOutline(g, x, y, w, h, rr, Math.round(40 + a * 100 * 0.6F) << 24 | 0xE6E6EE);
+         Draw.roundOutline(g, x, y, w, h, rr, Math.round((40 + a * 100 * 0.6F) * fade) << 24 | 0xE6E6EE);
       }
+   }
+
+   private static int faded(int argb, float fade) {
+      return Math.round((argb >>> 24) * fade) << 24 | argb & 0xFFFFFF;
    }
 
    /** HUD text in the current style: Wabi uses off-white without a shadow; NA and SkyHanni always use a shadow. */

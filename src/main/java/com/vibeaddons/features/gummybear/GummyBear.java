@@ -290,7 +290,6 @@ public final class GummyBear extends Feature {
 
       private static Bubble.Style defaultStyle() {
          Bubble.Style s = new Bubble.Style();
-         s.slideFrom = 2;
          s.seconds = 4.0F;
          s.titleColor = 12;
          return s;

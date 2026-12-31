@@ -285,7 +285,6 @@ public final class Arrows extends Feature {
 
       private static Bubble.Style defaultStyle() {
          Bubble.Style s = new Bubble.Style();
-         s.slideFrom = 2;
          s.seconds = 3.0F;
          s.subColor = 12;
          return s;
