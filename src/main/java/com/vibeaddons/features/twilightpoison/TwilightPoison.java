@@ -253,7 +253,6 @@ public final class TwilightPoison extends Feature {
 
       private static Bubble.Style defaultStyle() {
          Bubble.Style s = new Bubble.Style();
-         s.slideFrom = 2;
          s.seconds = 3.0F;
          s.subColor = 15;
          return s;

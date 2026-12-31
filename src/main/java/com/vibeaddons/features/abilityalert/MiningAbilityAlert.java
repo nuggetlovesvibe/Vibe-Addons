@@ -5,6 +5,7 @@ import com.vibeaddons.VibeAddons;
 import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.JsonConfig;
+import com.vibeaddons.core.hud.Bubble;
 import com.vibeaddons.core.hud.HudEditorScreen;
 import com.vibeaddons.core.hud.HudLayout;
 import com.vibeaddons.core.hud.HudPos;
@@ -139,31 +140,14 @@ public final class MiningAbilityAlert extends Feature {
          }
          Config c = c();
          float age = (System.nanoTime() - this.bubbleAt) / 1.0E9F;
-         float hold = Math.max(0.5F, c.bubbleSeconds);
-         float slide = 0.35F;
-         if (age > hold + slide * 2) {
+         float alpha = Bubble.alpha(age, c.bubbleSeconds);
+         if (alpha <= 0.0F) {
             this.bubbleAt = -1L;
             return;
          }
-         // 0 -> 1 sliding in, 1 while held, 1 -> 0 swiping out.
-         float k = age < slide ? ease(age / slide) : age > hold + slide ? 1.0F - easeIn((age - hold - slide) / slide) : 1.0F;
-         int sw = mc.getWindow().getGuiScaledWidth();
-         int sh = mc.getWindow().getGuiScaledHeight();
-         int[] sz = this.bubbleSize();
-         float sc = c.bubblePos.scale;
-         float bx = c.bubblePos.x(sw);
-         float by = c.bubblePos.y(sh);
-         float off = 1.0F - k;
-         switch (c.slideFrom) {
-            case 1 -> bx -= off * (bx + sz[0] * sc + 4);          // left
-            case 2 -> by -= off * (by + sz[1] * sc + 4);          // top
-            case 3 -> by += off * (sh - by + 4);                  // bottom
-            default -> bx += off * (sw - bx + 4);                 // right
-         }
          g.pose().pushMatrix();
-         g.pose().translate(bx, by);
-         g.pose().scale(sc, sc);
-         this.drawBubble(g, this.bubbleName, Math.max(0.05F, k));
+         Bubble.place(g, c.bubblePos, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), this.bubbleSize(), age);
+         this.drawBubble(g, this.bubbleName, alpha);
          g.pose().popMatrix();
       });
       SafeEvents.END_CLIENT_TICK.register(mc -> {
@@ -457,17 +441,6 @@ public final class MiningAbilityAlert extends Feature {
       text(g, f, p[1], x, y, Colors.argb(ready ? c.readyColor : c.cooldownColor), c.textShadow);
    }
 
-   private static float ease(float t) {
-      t = Math.max(0.0F, Math.min(1.0F, t));
-      float u = 1.0F - t;
-      return 1.0F - u * u * u;
-   }
-
-   private static float easeIn(float t) {
-      t = Math.max(0.0F, Math.min(1.0F, t));
-      return t * t * t;
-   }
-
    private static final int BUBBLE_ICON = 16;
 
    private String[] bubbleLines(String name) {
@@ -497,10 +470,8 @@ public final class MiningAbilityAlert extends Feature {
       int w = sz[0];
       int h = sz[1];
       int a = Math.round(alpha * 255.0F);
-      if (HudStyle.menuLook() && c.opacity > 0 && !c.transparent) {
-         HudStyle.menuBox(g, w, h, alpha);
-      } else {
-         HudStyle.box(g, w, h, Math.round(c.opacity * alpha), c.outline, c.transparent);
+      if (!c.transparent) {
+         HudStyle.box(g, 0, 0, w, h, c.opacity, c.outline, -1, alpha);
       }
       int accent = Theme.accent();
       int x = 0;
@@ -563,9 +534,7 @@ public final class MiningAbilityAlert extends Feature {
       public static final int BUBBLE = 0;
       public static final int TITLE = 1;
       public static final String[] STYLES = {"Bubble", "Title"};
-      public static final String[] SLIDES = {"Right", "Left", "Top", "Bottom"};
       public int alertStyle = BUBBLE;
-      public int slideFrom = 0;
       public float bubbleSeconds = 3.0F;
       public boolean bubbleIcon = true;
       public boolean bubbleAccent = true;
@@ -604,7 +573,6 @@ public final class MiningAbilityAlert extends Feature {
          this.rows.add(new Toggle("Only while holding a mining tool", () -> c.toolOnly, v -> c.toolOnly = v));
          this.rows.add(new Header("Bubble"));
          this.rows.add(new Link("Move / resize bubble", () -> "Edit GUI", () -> new HudEditorScreen(this)));
-         this.rows.add(new Dropdown("Slide in from", Config.SLIDES, () -> c.slideFrom, v -> c.slideFrom = v));
          this.rows.add(new Slider("Show for", 1.0, 10.0, 0.5, () -> c.bubbleSeconds, v -> c.bubbleSeconds = (float)v, v -> String.format(Locale.ROOT, "%.1fs", v)));
          this.rows.add(new TextInput("Subtitle", "is ready!", 32, () -> c.bubbleSubtitle, v -> c.bubbleSubtitle = v));
          this.rows.add(new Toggle("Icon", () -> c.bubbleIcon, v -> c.bubbleIcon = v));

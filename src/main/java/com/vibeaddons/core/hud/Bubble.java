@@ -17,16 +17,16 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
  * Bubble notification: a fully rounded pill with a round icon and one or two
- * lines, that slides in, waits and swipes out. Each feature makes one, registers it, and calls {@link #show}.
+ * lines, that pops in where it sits, waits and fades out. Each feature makes one, registers it, and calls {@link #show}.
  */
 public final class Bubble {
-   public static final String[] SLIDES = {"Right", "Left", "Top", "Bottom"};
    public static final int ICON = 16;
-   private static final float SLIDE = 0.35F;
+   private static final float POP = 0.22F;
+   private static final float FADE_IN = 0.08F;
+   private static final float FADE_OUT = 0.5F;
 
    /** Look and timing; embed one in a feature's config. */
    public static final class Style {
-      public int slideFrom = 0;
       public float seconds = 3.0F;
       public boolean icon = true;
       public boolean accent = true;
@@ -69,30 +69,15 @@ public final class Bubble {
          }
          Style s = this.style.get();
          float age = (System.nanoTime() - this.at) / 1.0E9F;
-         float hold = Math.max(0.5F, s.seconds);
-         if (age > hold + SLIDE * 2) {
+         float alpha = alpha(age, s.seconds);
+         if (alpha <= 0.0F) {
             this.at = -1L;
             return;
          }
-         float k = age < SLIDE ? ease(age / SLIDE) : age > hold + SLIDE ? 1.0F - easeIn((age - hold - SLIDE) / SLIDE) : 1.0F;
-         int sw = mc.getWindow().getGuiScaledWidth();
-         int sh = mc.getWindow().getGuiScaledHeight();
          int[] sz = size(s, this.top, this.sub);
-         HudPos p = this.pos.get();
-         float sc = p.scale;
-         float bx = p.x(sw);
-         float by = p.y(sh);
-         float off = 1.0F - k;
-         switch (s.slideFrom) {
-            case 1 -> bx -= off * (bx + sz[0] * sc + 4);
-            case 2 -> by -= off * (by + sz[1] * sc + 4);
-            case 3 -> by += off * (sh - by + 4);
-            default -> bx += off * (sw - bx + 4);
-         }
          g.pose().pushMatrix();
-         g.pose().translate(bx, by);
-         g.pose().scale(sc, sc);
-         draw(g, s, this.icon, this.top, this.sub, Math.max(0.05F, k));
+         place(g, this.pos.get(), mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), sz, age);
+         draw(g, s, this.icon, this.top, this.sub, alpha);
          g.pose().popMatrix();
       });
    }
@@ -159,7 +144,6 @@ public final class Bubble {
 
    /** Settings rows for a Style, to drop into a VibeScreen. */
    public static void rows(VibeScreen screen, List<VibeScreen.Row> rows, Style s) {
-      rows.add(screen.new Dropdown("Slide in from", SLIDES, () -> s.slideFrom, v -> s.slideFrom = v));
       rows.add(screen.new Slider("Bubble time", 1.0, 10.0, 0.5, () -> s.seconds, v -> s.seconds = (float)v, v -> String.format("%.1fs", v)));
       rows.add(screen.new Toggle("Bubble icon", () -> s.icon, v -> s.icon = v));
       rows.add(screen.new ColorPicker("Bubble title colour", () -> s.titleColor, v -> s.titleColor = v));
@@ -170,15 +154,27 @@ public final class Bubble {
       rows.add(screen.new Toggle("Bubble text shadow", () -> s.textShadow, v -> s.textShadow = v));
    }
 
-   private static float ease(float t) {
-      t = Math.max(0.0F, Math.min(1.0F, t));
-      float u = 1.0F - t;
-      return 1.0F - u * u * u;
+   /** Opacity {@code age} seconds after showing: there almost at once, held for {@code seconds}, then faded out. 0 = finished. */
+   public static float alpha(float age, float seconds) {
+      float end = POP + Math.max(0.5F, seconds);
+      if (age < end) {
+         return Math.max(0.05F, Math.min(1.0F, age / FADE_IN));
+      }
+      return Math.max(0.0F, 1.0F - (age - end) / FADE_OUT);
    }
 
-   private static float easeIn(float t) {
-      t = Math.max(0.0F, Math.min(1.0F, t));
-      return t * t * t;
+   /** Size {@code age} seconds after showing: grows from 70%, goes slightly past full size and settles. */
+   static float pop(float age) {
+      float u = Math.max(0.0F, Math.min(1.0F, age / POP)) - 1.0F;
+      return 1.0F + 0.3F * (2.7F * u * u * u + 1.7F * u * u);
+   }
+
+   /** Moves the pose to the bubble's own spot, popping around its centre. */
+   public static void place(GuiGraphicsExtractor g, HudPos p, int screenW, int screenH, int[] size, float age) {
+      float pop = pop(age);
+      float sc = p.scale * pop;
+      g.pose().translate(p.x(screenW) + size[0] * p.scale * (1.0F - pop) / 2.0F, p.y(screenH) + size[1] * p.scale * (1.0F - pop) / 2.0F);
+      g.pose().scale(sc, sc);
    }
 
    static int withAlpha(int argb, int a) {
