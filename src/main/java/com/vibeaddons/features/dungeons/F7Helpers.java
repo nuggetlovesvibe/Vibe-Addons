@@ -5,6 +5,8 @@ import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.JsonConfig;
 import com.vibeaddons.core.hud.HudPos;
 import com.vibeaddons.core.hud.TextHud;
+import com.vibeaddons.core.opts.Opts;
+import com.vibeaddons.core.opts.OptsScreen;
 import com.vibeaddons.core.render.WorldBoxes;
 import com.vibeaddons.core.ui.HudMessage;
 import com.vibeaddons.core.util.Chat;
@@ -15,16 +17,20 @@ import com.vibeaddons.core.util.PacketHooks;
 import com.vibeaddons.core.util.SafeEvents;
 import com.vibeaddons.core.util.Skyblock;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -61,34 +67,52 @@ public final class F7Helpers {
 
    // ---------------------------------------------------------------- dragons
    enum Drag {
-      RED('R', "Red", "§c", 27, 59), ORANGE('O', "Orange", "§6", 85, 56), GREEN('G', "Green", "§a", 27, 94), BLUE('B', "Blue", "§b", 84, 94), PURPLE('P', "Purple", "§5", 56, 125);
+      RED('R', "Red", "§c", 0xFFFF5555, 27, 59, new AABB(14.5, 13, 45.5, 39.5, 28, 70.5)),
+      ORANGE('O', "Orange", "§6", 0xFFFFAA00, 85, 56, new AABB(72, 8, 47, 102, 28, 77)),
+      GREEN('G', "Green", "§a", 0xFF55FF55, 27, 94, new AABB(7, 8, 80, 37, 28, 110)),
+      BLUE('B', "Blue", "§b", 0xFF55FFFF, 84, 94, new AABB(71.5, 13, 82.5, 96.5, 26, 107.5)),
+      PURPLE('P', "Purple", "§5", 0xFFAA00AA, 56, 125, new AABB(45.5, 13, 113.5, 68.5, 23, 136.5));
 
       final char letter;
       final String name, color;
-      final int x, z;
+      final int argb, x, z;
+      /** Where it has to die to count (values from Odin). */
+      final AABB area;
 
-      Drag(char letter, String name, String color, int x, int z) {
+      Drag(char letter, String name, String color, int argb, int x, int z, AABB area) {
          this.letter = letter;
          this.name = name;
          this.color = color;
+         this.argb = argb;
          this.x = x;
          this.z = z;
+         this.area = area;
       }
    }
 
-   /** Wither Dragons: spawn timers for each dragon in P5 and which one to go for. */
+   /** Wither Dragons: spawn timers for each dragon in P5, which one to go for, and the area it has to die in. */
    public static final class Dragons extends Feature {
       public static final Dragons INSTANCE = new Dragons();
       /** dragon -> time (ms) it spawns. */
       final Map<Drag, Long> spawning = new LinkedHashMap<>();
+      private final DragonAreas areas = new DragonAreas();
+      private Object level;
 
       private Dragons() {
-         super("witherdragons", "Wither Dragons", "M7 P5: spawn timers for each dragon, alerts which dragon to go for by your priority (R O G B P)", Category.DUNGEONS, false);
+         super("witherdragons", "Wither Dragons", "M7 P5: spawn timers for each dragon, alerts which dragon to go for by your priority (R O G B P), and boxes the area each one has to be killed in", Category.DUNGEONS, false);
       }
 
       @Override
       public String icon() {
          return "🐉";
+      }
+
+      @Override
+      public Screen createSettingsScreen(Screen parent) {
+         return new OptsScreen(parent, this, s -> s
+            .toggle("killbox", "Kill area box", true)
+            .toggle("tracer", "Line to the spawning dragon", true)
+            .slider("width", "Line width", 1, 8, 0.5, 3, v -> String.format(java.util.Locale.ROOT, "%.1f", v)));
       }
 
       @Override
@@ -111,12 +135,41 @@ public final class F7Helpers {
                      Long at = this.spawning.get(d);
                      if (at == null || at < now) {
                         this.spawning.put(d, now + 5000L);
-                        Minecraft.getInstance().execute(this::announce);
+                        Minecraft.getInstance().execute(() -> {
+                           this.areas.spawning(d, now + 5000L);
+                           this.announce();
+                        });
                      }
                   }
                }
             }
             return false;
+         });
+         SafeEvents.END_CLIENT_TICK.register(mc -> {
+            if (mc.level != this.level || !this.isEnabled()) {
+               this.level = mc.level;
+               this.areas.clear();
+            }
+            if (mc.level == null || !this.isEnabled() || F7.phase() != 5) return;
+            Map<Integer, Vec3> alive = new HashMap<>();
+            for (Entity e : mc.level.entitiesForRendering()) {
+               if (e instanceof EnderDragon dragon && !dragon.isDeadOrDying()) alive.put(dragon.getId(), dragon.position());
+            }
+            this.areas.update(alive, System.currentTimeMillis());
+         });
+         SafeEvents.COLLECT_SUBMITS.register(ctx -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (!this.isEnabled() || this.areas.active().isEmpty() || F7.phase() != 5) return;
+            float width = (float)Opts.n(this.id, "width", 3);
+            if (Opts.b(this.id, "killbox", true)) {
+               for (Drag d : this.areas.active()) WorldBoxes.outline(ctx, d.area, d.argb, width, true);
+            }
+            Drag next = Opts.b(this.id, "tracer", true) ? this.areas.next(Cfg.get().priority.toUpperCase()) : null;
+            if (next != null) {
+               float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+               Vec3 eye = mc.player.getEyePosition(pt).add(mc.player.getViewVector(pt).scale(0.5));
+               WorldBoxes.line(ctx, eye, new Vec3(next.x + 0.5, 14.5, next.z + 0.5), next.argb, width, true);
+            }
          });
          TextHud.register("Wither Dragons", "witherdragons", () -> Cfg.get().dragons, new HudPos(0.45F, 0.20F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 90, preview -> {
             List<String> out = new ArrayList<>();
