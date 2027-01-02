@@ -180,7 +180,7 @@ public final class ChestProfit extends Feature {
       if (!this.isEnabled() || slot.container instanceof Inventory) return;
       Value v = this.scan(s).chests().get(slot.index);
       if (v == null || v.opened()) return;
-      if (v.profit() > 0 && Opts.b(ID, "frame", true)) {
+      if (v.profit() >= 1 && Opts.b(ID, "frame", true)) {
          int c = Opts.color(ID, "framecolor", FRAME);
          Gui2D.border(g, slot.x - 1, slot.y - 1, 18, 18, c);
          Gui2D.border(g, slot.x, slot.y, 16, 16, c);

@@ -150,7 +150,7 @@ public final class F7Helpers {
                this.level = mc.level;
                this.areas.clear();
             }
-            if (mc.level == null || this.areas.active().isEmpty()) return;
+            if (mc.level == null || !this.isEnabled() || F7.phase() != 5) return;
             Map<Integer, Vec3> alive = new HashMap<>();
             for (Entity e : mc.level.entitiesForRendering()) {
                if (e instanceof EnderDragon dragon && !dragon.isDeadOrDying()) alive.put(dragon.getId(), dragon.position());
@@ -164,7 +164,7 @@ public final class F7Helpers {
             if (Opts.b(this.id, "killbox", true)) {
                for (Drag d : this.areas.active()) WorldBoxes.outline(ctx, d.area, d.argb, width, true);
             }
-            Drag next = Opts.b(this.id, "tracer", true) ? this.areas.next(Cfg.get().priority.toUpperCase(), System.currentTimeMillis()) : null;
+            Drag next = Opts.b(this.id, "tracer", true) ? this.areas.next(Cfg.get().priority.toUpperCase()) : null;
             if (next != null) {
                float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
                Vec3 eye = mc.player.getEyePosition(pt).add(mc.player.getViewVector(pt).scale(0.5));

@@ -2,7 +2,8 @@ package com.vibeaddons.features.dungeons;
 
 import com.vibeaddons.features.dungeons.F7Helpers.Drag;
 import java.util.EnumMap;
-import java.util.HashMap;
+import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.world.phys.Vec3;
@@ -10,53 +11,53 @@ import net.minecraft.world.phys.Vec3;
 /** Which M7 dragons are up, from the moment they start spawning until they die. Client thread only. */
 final class DragonAreas {
    /** How long after its spawn time a dragon may still show up (lag) before it's forgotten. */
-   private static final long LATE_MS = 5000L;
-   /** dragon -> time (ms) it spawns. Present while its area matters. */
+   private static final long LATE_MS = 3000L;
+   /** Dragons about to spawn -> time (ms) they should. */
    private final Map<Drag, Long> due = new EnumMap<>(Drag.class);
-   /** dragon -> its entity id, once it is in the world. */
+   /** dragon -> its entity id, kept while it's out of sight so its area comes back with it. */
    private final Map<Drag, Integer> ids = new EnumMap<>(Drag.class);
+   /** Every dragon entity seen so far: only a new one can be the one that was about to spawn. */
+   private final Set<Integer> seen = new HashSet<>();
+   private final Set<Drag> active = EnumSet.noneOf(Drag.class);
 
    void spawning(Drag d, long at) {
-      this.due.putIfAbsent(d, at);
+      if (this.active.add(d)) this.due.put(d, at);
    }
 
-   /** @param alive id and position of every living dragon in the world */
+   /** @param alive id and position of every living dragon the client knows */
    void update(Map<Integer, Vec3> alive, long now) {
-      Map<Integer, Vec3> fresh = new HashMap<>(alive);
-      fresh.keySet().removeAll(this.ids.values());
-      this.due.entrySet().removeIf(e -> {
-         Drag d = e.getKey();
-         Integer id = this.ids.get(d);
-         if (id == null) {
-            for (Map.Entry<Integer, Vec3> f : fresh.entrySet()) {
-               Vec3 p = f.getValue();
-               if (p.x >= d.area.minX && p.x <= d.area.maxX && p.z >= d.area.minZ && p.z <= d.area.maxZ) id = f.getKey();
+      for (Map.Entry<Integer, Vec3> e : alive.entrySet()) {
+         if (!this.seen.add(e.getKey())) continue;
+         Vec3 p = e.getValue();
+         for (Drag d : Drag.values()) {
+            if (this.due.containsKey(d) && p.x >= d.area.minX && p.x <= d.area.maxX && p.z >= d.area.minZ && p.z <= d.area.maxZ) {
+               this.due.remove(d);
+               this.ids.put(d, e.getKey());
             }
-            if (id == null) return now > e.getValue() + LATE_MS;
-            this.ids.put(d, id);
-            return false;
          }
-         if (alive.containsKey(id)) return false;
-         this.ids.remove(d);
-         return true;
+      }
+      this.due.values().removeIf(at -> now > at + LATE_MS);
+      this.active.clear();
+      this.active.addAll(this.due.keySet());
+      this.ids.forEach((d, id) -> {
+         if (alive.containsKey(id)) this.active.add(d);
       });
    }
 
    Set<Drag> active() {
-      return this.due.keySet();
+      return this.active;
    }
 
-   /** The dragon still to spawn that comes first in the priority ("ROBPG"), or null. */
-   Drag next(String priority, long now) {
+   /** The dragon still to appear that comes first in the priority ("ROBPG"), or null. */
+   Drag next(String priority) {
       Drag best = null;
       int bestRank = Integer.MAX_VALUE;
-      for (Map.Entry<Drag, Long> e : this.due.entrySet()) {
-         if (e.getValue() <= now || this.ids.containsKey(e.getKey())) continue;
-         int r = priority.indexOf(e.getKey().letter);
+      for (Drag d : this.due.keySet()) {
+         int r = priority.indexOf(d.letter);
          if (r < 0) r = 50;
          if (r < bestRank) {
             bestRank = r;
-            best = e.getKey();
+            best = d;
          }
       }
       return best;
@@ -65,5 +66,7 @@ final class DragonAreas {
    void clear() {
       this.due.clear();
       this.ids.clear();
+      this.seen.clear();
+      this.active.clear();
    }
 }
