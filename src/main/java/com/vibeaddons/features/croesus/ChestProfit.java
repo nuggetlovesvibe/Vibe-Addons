@@ -4,6 +4,7 @@ import com.vibeaddons.core.Category;
 import com.vibeaddons.core.Feature;
 import com.vibeaddons.core.opts.Opts;
 import com.vibeaddons.core.opts.OptsScreen;
+import com.vibeaddons.core.render.Gui2D;
 import com.vibeaddons.core.ui.Fonts;
 import com.vibeaddons.core.ui.Theme;
 import com.vibeaddons.core.util.Chat;
@@ -48,7 +49,7 @@ public final class ChestProfit extends Feature {
    private static int byNameSize = -1;
 
    private ChestProfit() {
-      super(ID, "Chest Profit", "Value, cost and profit of every dungeon reward chest, in Croesus and at the end of a run. Also highlights unopened runs in Croesus", Category.DUNGEONS, false);
+      super(ID, "Chest Profit", "Value, cost and profit of every dungeon reward chest, in Croesus and at the end of a run. Also frames the profitable chests and highlights unopened runs in Croesus", Category.DUNGEONS, false);
    }
 
    @Override
@@ -92,11 +93,15 @@ public final class ChestProfit extends Feature {
          .header("Croesus")
          .toggle("highlight", "Highlight unopened runs", true)
          .color("unopened", "Unopened, kismet used", GREEN)
-         .color("nokismet", "Unopened, no kismet used", PURPLE));
+         .color("nokismet", "Unopened, no kismet used", PURPLE)
+         .header("Reward chests")
+         .toggle("frame", "Frame profitable chests", true)
+         .color("framecolor", "Frame", FRAME));
    }
 
    private static final int GREEN = 0xC02ECC55;
    private static final int PURPLE = 0xC0A040FF;
+   private static final int FRAME = 0xFF2ECC55;
 
    /** What the open menu holds, re-read a few times a second. */
    private record Scan(Panel panel, Map<Integer, Value> chests, Map<Integer, CroesusRuns.State> runs) {
@@ -175,6 +180,11 @@ public final class ChestProfit extends Feature {
       if (!this.isEnabled() || slot.container instanceof Inventory) return;
       Value v = this.scan(s).chests().get(slot.index);
       if (v == null || v.opened()) return;
+      if (v.profit() > 0 && Opts.b(ID, "frame", true)) {
+         int c = Opts.color(ID, "framecolor", FRAME);
+         Gui2D.border(g, slot.x - 1, slot.y - 1, 18, 18, c);
+         Gui2D.border(g, slot.x, slot.y, 16, 16, c);
+      }
       Font font = Minecraft.getInstance().font;
       String t = short_(v.profit()) + (v.unknown() > 0 ? "?" : "");
       int color = v.profit() >= 0 ? 0xFF6BFF8A : 0xFFFF6B6B;
