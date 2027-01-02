@@ -1,6 +1,11 @@
 # Vibe Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.34.104
+- Item List: clicking an item with no recipe, like the Runebook, now shows how to get it: drops, events, bundles and which NPC sells it. The text comes from the SkyBlock wiki, with buttons for the wiki page and the Bazaar or Auction House
+- Item List: NPC shop pages show where the NPC stands, with island and coordinates
+- Item List: potion brewing and anvil recipes are now included
+
 ## 1.34.103
 - Bubble notifications now pop in right where they sit and fade out, instead of sliding in from the side of the screen
 
