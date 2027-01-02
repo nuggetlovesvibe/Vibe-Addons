@@ -136,7 +136,7 @@ final class WikiObtain {
    private static String tables(String html, UnaryOperator<String> place) {
       return TABLE.matcher(html).replaceAll(t -> {
          String table = t.group();
-         if (table.contains("???")) return "";
+         String other = table.contains("???") ? "" : Matcher.quoteReplacement(table);
          List<String> head = List.of();
          StringBuilder shop = new StringBuilder("<ul>");
          Matcher rows = ROW.matcher(table);
@@ -144,7 +144,7 @@ final class WikiObtain {
             List<String> th = cells(rows.group(), "th"), td = cells(rows.group(), "td");
             if (td.isEmpty() && !th.isEmpty()) {
                head = th.stream().map(WikiObtain::text).toList();
-               if (!head.getFirst().equalsIgnoreCase("Merchant")) return Matcher.quoteReplacement(table);
+               if (!head.getFirst().equalsIgnoreCase("Merchant")) return other;
             } else if (head.size() > 1 && td.size() == head.size()) {
                String npc = text(td.getFirst()), need = head.contains("Requirement") ? text(td.get(head.indexOf("Requirement"))) : "";
                String at = place.apply(npc);
@@ -154,13 +154,18 @@ final class WikiObtain {
                shop.append("</li>");
             }
          }
-         return Matcher.quoteReplacement(shop.length() > 4 ? shop + "</ul>" : table);
+         return shop.length() > 4 ? Matcher.quoteReplacement(shop + "</ul>") : other;
       });
+   }
+
+   /** A name without symbols and punctuation, so the repo's and the wiki's spelling compare equal. */
+   private static String plain(String name) {
+      return name.replaceAll("[^\\p{L}\\p{N} ]", "").replaceAll(" +", " ").trim();
    }
 
    /** The table row about one item, on a page that lists many: "Header: value" per cell. */
    private static String row(String html, String item) {
-      String name = item.replaceAll("[^\\p{L}\\p{N}' ]", "").replaceFirst(" [IVX]+$", "").trim();
+      String name = plain(item).replaceFirst(" [IVX]+$", "");
       String brief = name.replaceFirst(" (Minion Skin|Rune)$", "");
       StringBuilder b = new StringBuilder();
       int found = 0;
@@ -177,14 +182,14 @@ final class WikiObtain {
             }
             boolean mine = false;
             for (String c : td) {
-               String x = text(c);
+               String x = plain(text(c));
                mine |= x.equalsIgnoreCase(name) || x.equalsIgnoreCase(brief);
             }
             if (!mine) continue;
             found++;
             for (int i = 0; i < td.size(); i++) {
                String x = text(td.get(i));
-               if (x.isEmpty() || x.equalsIgnoreCase(name) || x.equalsIgnoreCase(brief)) continue;
+               if (x.isEmpty() || plain(x).equalsIgnoreCase(name) || plain(x).equalsIgnoreCase(brief)) continue;
                b.append("<li>").append(td.size() == head.size() && !head.get(i).isEmpty() ? head.get(i) + ": " : "").append(x).append("</li>");
             }
          }

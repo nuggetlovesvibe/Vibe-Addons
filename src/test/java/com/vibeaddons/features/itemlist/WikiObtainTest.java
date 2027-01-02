@@ -31,4 +31,18 @@ class WikiObtainTest {
          "<p>Minion Skins are cosmetic.</p><h2>Minion Skins</h2><table><tr><th>Name</th><th>Source</th></tr>"
             + "<tr><td>Beheaded</td><td>Black Friday</td></tr><tr><td>Fishy Penguin</td><td>Winter Bundle</td></tr></table>", "Fishy Penguin Minion Skin"));
    }
+
+   @Test
+   void punctuationInNamesStillMatches() {
+      assertEquals(List.of("§7• §fSource: Fire Sale"), parse(
+         "<h2>List</h2><table><tr><th>Name</th><th>Source</th></tr><tr><td>Rat-stronaut Jr.</td><td>Fire Sale</td></tr></table>", "◆ Rat-stronaut Jr."));
+   }
+
+   @Test
+   void unknownPriceKeepsTheShop() {
+      assertEquals(List.of("§7• §fBuy from Rusty for ???", "§fGold Mine (1, 2, 3)", "§7• §fBuy from Ann for 5 Coins"), parse(
+         "<h2>Obtaining</h2><table><tr><th>Merchant</th><th>Cost</th></tr><tr><td>Rusty</td><td>???</td></tr><tr><td>Ann</td><td>5 Coins</td></tr></table>", "X"));
+      assertEquals(List.of("§fSold."), parse(
+         "<h2>Obtaining</h2><p>Sold.</p><table><tr><th>Buy</th></tr><tr><td>??? coins</td></tr></table>", "X"));
+   }
 }
