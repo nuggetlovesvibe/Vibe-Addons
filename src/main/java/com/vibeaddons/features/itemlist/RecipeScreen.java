@@ -45,6 +45,11 @@ public final class RecipeScreen extends Screen {
       Screen base = from instanceof RecipeScreen r ? r.parent : from;
       List<ItemRepo.Recipe> list = list(id, usage);
       if (list.isEmpty()) {
+         // Nothing to craft or buy it with: say how it is obtained instead.
+         if (list(id, false).isEmpty() && ItemRepo.get(id) != null) {
+            Minecraft.getInstance().gui.setScreen(new ObtainScreen(from, ItemRepo.get(id)));
+            return;
+         }
          com.vibeaddons.core.ui.HudMessage.show("§7No " + (usage ? "usages" : "recipes") + " for that item");
          return;
       }
@@ -121,7 +126,9 @@ public final class RecipeScreen extends Screen {
          if (oe != null && !oe.requires.isEmpty()) out.add("§c" + oe.requires);
       }
       if (r.type == ItemRepo.RecipeType.FORGE) out.add("§e⌚ Forge time: §f" + r.note);
-      else if (r.type != ItemRepo.RecipeType.CRAFTING && !r.note.isEmpty()) out.add("§7" + r.note);
+      else if (r.type != ItemRepo.RecipeType.CRAFTING && !r.note.isEmpty()) {
+         for (String line : r.note.split("\\|")) out.add("§7" + line);
+      }
       return out;
    }
 
@@ -195,6 +202,8 @@ public final class RecipeScreen extends Screen {
             case TRADE -> "Trade";
             case KAT -> "Kat";
             case DROPS -> "Mob Drops";
+            case BREWING -> "Brewing";
+            case ANVIL -> "Anvil";
          };
          g.text(this.font, "§7" + kind, x + 8, y + 20, 0xFFFFFFFF, false);
          this.drawRecipe(g, r, x, y + GRID_Y, w);
@@ -352,7 +361,7 @@ public final class RecipeScreen extends Screen {
       Hit h = this.hitAt(mx, my);
       if (h != null && !h.stack().id().equals("SKYBLOCK_COIN")) {
          boolean usage = com.vibeaddons.core.util.Keys.button(e) == 1;
-         if (!list(h.stack().id(), usage).isEmpty() && !(h.stack().id().equals(this.view.id()) && usage == this.view.usage())) {
+         if (!(h.stack().id().equals(this.view.id()) && usage == this.view.usage())) {
             open(this, h.stack().id(), usage);
          }
       }

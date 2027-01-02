@@ -71,6 +71,8 @@ public final class ItemRepo {
       public final String wiki;
       public final List<Recipe> recipes = new ArrayList<>();
       public String requires = "";
+      /** Where an NPC stands ("Hub (12, 70, -5)"), or empty. */
+      public String place = "";
       /** Leather dye colour from the repo's nbt, or -1. */
       public int color = -1;
       /** The item model Hypixel gives this item (its SkyBlock pack or a vanilla one), or null. */
@@ -102,7 +104,7 @@ public final class ItemRepo {
       }
    }
 
-   public enum RecipeType { CRAFTING, FORGE, NPC_SHOP, TRADE, KAT, DROPS }
+   public enum RecipeType { CRAFTING, FORGE, NPC_SHOP, TRADE, KAT, DROPS, BREWING, ANVIL }
 
    /** One way to get an item: inputs (id + amount), the output and extra text (time, coins, mob level). */
    public static final class Recipe {
@@ -270,10 +272,19 @@ public final class ItemRepo {
    static void parse(Path zip) throws Exception {
       Map<String, Entry> map = new HashMap<>();
       Map<String, JsonObject> raw = new HashMap<>();
+      Map<String, String> areas = new HashMap<>();
       try (ZipInputStream in = new ZipInputStream(Files.newInputStream(zip))) {
          ZipEntry e;
          while ((e = in.getNextEntry()) != null) {
             String n = e.getName();
+            if (n.endsWith("/constants/islands.json")) {
+               try {
+                  JsonParser.parseReader(new InputStreamReader(new NonClosing(in), StandardCharsets.UTF_8)).getAsJsonObject()
+                     .getAsJsonObject("area_names").entrySet().forEach(a -> areas.put(a.getKey(), a.getValue().getAsString()));
+               } catch (Exception ignored) {
+               }
+               continue;
+            }
             int i = n.indexOf("/items/");
             if (i < 0 || !n.endsWith(".json") || n.indexOf('/', i + 7) >= 0) {
                continue;
@@ -321,6 +332,7 @@ public final class ItemRepo {
             } catch (NumberFormatException ignored) {
             }
          }
+         ent.place = place(o, areas);
          ent.requires = str(o, "crafttext").replaceAll("§.", "");
          map.put(id, ent);
       }
@@ -395,6 +407,14 @@ public final class ItemRepo {
       LOG.info("Item List loaded {} items", list.size());
    }
 
+   /** "Hub (12, 70, -5)" for an entry with a position, or empty. */
+   static String place(JsonObject o, Map<String, String> names) {
+      String code = str(o, "island");
+      if (code.isEmpty()) return "";
+      String area = names.getOrDefault(code, code);
+      return o.has("x") && o.has("y") && o.has("z") ? area + " (" + str(o, "x") + ", " + str(o, "y") + ", " + str(o, "z") + ")" : area;
+   }
+
    private static Recipe crafting(JsonObject r, String out) {
       List<Stack> in = new ArrayList<>();
       for (String row : new String[]{"A", "B", "C"}) {
@@ -425,7 +445,7 @@ public final class ItemRepo {
             if (r.get("cost") instanceof JsonArray a) {
                a.forEach(x -> in.add(Stack.parse(x.getAsString())));
             }
-            return new Recipe(RecipeType.NPC_SHOP, in, Stack.parse(str(r, "result")), "Sold by " + ent.name.replaceAll("§.", ""), ent.id);
+            return new Recipe(RecipeType.NPC_SHOP, in, Stack.parse(str(r, "result")), "Sold by §f" + ent.name.replaceAll("§.", "") + (ent.place.isEmpty() ? "" : "|§7" + ent.place), ent.id);
          }
          case "trade":
             return new Recipe(RecipeType.TRADE, List.of(Stack.parse(str(r, "cost"))), Stack.parse(str(r, "result")), "Trade", null);
@@ -440,6 +460,10 @@ public final class ItemRepo {
             }
             return new Recipe(RecipeType.KAT, in, Stack.parse(str(r, "output")), "Kat upgrade: " + duration(r.has("time") ? r.get("time").getAsLong() : 0), null);
          }
+         case "brewing":
+            return new Recipe(RecipeType.BREWING, List.of(Stack.parse(str(r, "base")), Stack.parse(str(r, "ingredient"))), Stack.parse(str(r, "output")), "Brewing Stand", null);
+         case "anvil":
+            return new Recipe(RecipeType.ANVIL, List.of(Stack.parse(str(r, "base")), Stack.parse(str(r, "input"))), Stack.parse(str(r, "output")), "Combined in an anvil", null);
          case "drops": {
             List<Stack> in = new ArrayList<>();
             StringBuilder chances = new StringBuilder();
